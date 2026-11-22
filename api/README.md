@@ -71,10 +71,17 @@ Las rutas con token necesitan la cabecera `Authorization: Bearer <token>`. Las r
 | PUT    | `/favorites/:eventId/plan` | Sí       | Agrega o quita un evento del plan de salida                     |
 | GET    | `/plan`                    | Sí       | Plan de salida ordenado por fecha, con los tramos entre paradas |
 | GET    | `/recommendations`         | Sí       | Los 10 eventos más recomendados para el usuario                 |
+| GET    | `/routes/popular`          | Opcional | Rutas populares ordenadas por popularidad                       |
+| GET    | `/routes/suggested`        | Opcional | Hasta 3 rutas armadas con los eventos cerca de ti               |
+| GET    | `/routes/:id`              | Opcional | Detalle de una ruta con sus eventos en orden y tramos           |
+| POST   | `/routes/:id/save`         | Sí       | Guarda una ruta                                                 |
+| DELETE | `/routes/:id/save`         | Sí       | Quita una ruta de guardadas                                     |
+| GET    | `/me/routes`               | Sí       | Rutas guardadas del usuario                                     |
+| POST   | `/routes/:id/plan`         | Sí       | Agrega todos los eventos de la ruta al plan de salida           |
 
 `GET /categorias` y `PUT /me/intereses` siguen funcionando con sus nombres anteriores, porque la app los usa desde el Sprint 1.
 
-**Token opcional:** en `/events`, `/events/near` y `/events/:id`, si llega un token válido cada evento trae `esFavorito`. Sin token, o con un token inválido, responden igual pero sin ese campo.
+**Token opcional:** en `/events`, `/events/near`, `/events/:id` y las rutas, si llega un token válido cada evento trae `esFavorito` (y cada ruta, `esGuardada`). Sin token, o con un token inválido, responden igual pero sin ese campo.
 
 ### Cómo viene un evento
 
@@ -254,6 +261,135 @@ Recomendador propio basado en contenido (sin IA externa), en `src/services/recom
 - Las coincidencias no distinguen mayúsculas ni tildes ("Electrónica" = "electronica").
 - Devuelve los 10 mejores con `puntaje`, `motivo` (por ejemplo `"Coincide con: rock, indie"`, `"Está cerca de ti"` o `"Es pronto"`), `distanciaKm` si enviaste ubicación y `esFavorito`.
 - `lat` y `lng` son opcionales, pero deben ir juntos.
+
+### Rutas
+
+Una **ruta** es una lista ordenada de 1 a 4 eventos para hacer en una salida. Hay dos tipos:
+
+- **Populares:** están guardadas en la base (tablas `rutas` y `rutas_eventos`) y el seed crea 8.
+- **Sugeridas:** se arman al momento con los eventos cercanos al usuario y no se guardan.
+
+Las rutas no venden nada ni agregan precios: cada evento conserva su precio referencial. Solo se muestran los eventos que todavía no terminan. Si una ruta popular se queda sin eventos próximos, deja de aparecer; vuelve al correr el seed otra vez, porque el seed calcula las fechas desde hoy.
+
+#### GET /routes/popular
+
+```
+GET /routes/popular
+GET /routes/popular?page=2&limit=5
+```
+
+- `page` empieza en 1. `limit` va de 1 a 50 y por defecto es 10.
+- Vienen ordenadas por `popularidad` = guardadas × 2 + veces agregada al plan + coincidencias con tus intereses.
+- Las coincidencias son los eventos de la ruta cuya categoría o etiqueta coincide con un interés del usuario, y solo cuentan si hay sesión.
+
+```json
+{
+  "ok": true,
+  "rutas": [
+    {
+      "id": 7,
+      "nombre": "Del Centro al mar en transporte",
+      "descripcion": "Del Cercado a Barranco pasando por Miraflores, con música en cada parada.",
+      "totalEventos": 3,
+      "guardadas": 4,
+      "esGuardada": false,
+      "popularidad": 11,
+      "eventos": [
+        {
+          "id": 5,
+          "titulo": "Jazz de Medianoche en el Centro",
+          "categoria": { "id": 3, "nombre": "Jazz" },
+          "fechaInicio": "2026-11-29T02:00:00.000Z",
+          "distrito": "Cercado de Lima"
+        }
+      ]
+    }
+  ],
+  "pagina": 1,
+  "porPagina": 10,
+  "total": 8,
+  "totalPaginas": 1
+}
+```
+
+`esGuardada` solo viene si hay sesión.
+
+#### GET /routes/suggested
+
+```
+GET /routes/suggested?lat=-12.1211&lng=-77.0296   (Miraflores)
+GET /routes/suggested?lat=-12.1495&lng=-77.0228   (Barranco)
+```
+
+`lat` y `lng` son obligatorios. Toma los eventos próximos a **5 km o menos** y arma **hasta 3 rutas de 1 a 4 eventos**:
+
+- **Con sesión:** la primera ruta junta los eventos que coinciden con tus intereses (hasta 4, los mejor puntuados por el recomendador). Su motivo es, por ejemplo, `"Coincide con: rock, indie"`.
+- **Las demás rutas, o todas si no hay sesión:** se arman con los eventos más cercanos que sobran, con el motivo `"Cerca de ti"`.
+- **Orden de cada ruta:** vecino más cercano. Desde tu ubicación va al evento más próximo, desde ahí al siguiente más próximo, y así.
+- **Nombre:** sale de una plantilla.
+  - Si todos los eventos comparten categoría, "Tarde de jazz en Barranco" (Mañana antes de las 12, Tarde hasta las 19 y Noche después, en hora de Lima).
+  - Si la ruta sale de tus intereses, "Tu plan de rock e indie".
+  - Si no, "Plan cerca de ti", "Plan en Miraflores" o "Más planes cerca de ti".
+- **Tramos:** se calculan igual que en el plan, a pie (5 km/h) si es menos de 1 km y en transporte público (20 km/h) desde 1 km.
+
+```json
+{
+  "ok": true,
+  "radioKm": 5,
+  "rutas": [
+    {
+      "nombre": "Tu plan de indie, jazz y rock",
+      "motivo": "Coincide con: indie, jazz, rock",
+      "totalEventos": 4,
+      "eventos": [{ "id": 4, "...": "...", "distanciaKm": 0.15 }],
+      "tramos": [
+        { "desdeEventoId": 4, "hastaEventoId": 6, "distanciaKm": 0, "minutos": 1, "modo": "A_PIE" }
+      ],
+      "minutosTotales": 12
+    }
+  ]
+}
+```
+
+Si no hay eventos cerca, responde `"rutas": []`. Si `lat` o `lng` no son válidos, responde `400`.
+
+#### GET /routes/:id
+
+```
+GET /routes/7
+```
+
+Responde `{ "ok": true, "ruta": {...} }` con los mismos datos de la lista, más:
+
+- los eventos completos en orden, igual que en `/events`
+- los `tramos` entre paradas y `minutosTotales`
+
+Si no existe o está inactiva, responde `404` con `"No encontramos esa ruta"`. Si el id no es un número, responde `400`.
+
+#### Guardar rutas
+
+```
+POST   /routes/7/save   → 201 { "ok": true, "rutaId": 7, "esGuardada": true }
+DELETE /routes/7/save   → { "ok": true, "rutaId": 7, "esGuardada": false }
+GET    /me/routes       → { "ok": true, "rutas": [...], "total": 2 }
+```
+
+- Guardar dos veces la misma ruta no la duplica.
+- Quitar una ruta que no estaba guardada también responde `ok`.
+- En `/me/routes`, cada ruta trae `guardadaEn` y vienen de la más reciente a la más antigua.
+
+#### POST /routes/:id/plan
+
+```
+POST /routes/7/plan
+→ { "ok": true, "rutaId": 7, "agregados": [6, 3], "yaEstaban": [5] }
+```
+
+Agrega al plan de salida todos los eventos próximos de la ruta, con la misma lógica que `PUT /favorites/:eventId/plan`, así que también quedan en favoritos.
+
+- Los eventos que ya estaban en el plan no se duplican.
+- `vecesAgregada` de la ruta sube en 1 solo cuando entró al menos un evento nuevo.
+- Si la ruta ya no tiene eventos próximos, responde `409`.
 
 ## Roles
 

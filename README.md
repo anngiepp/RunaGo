@@ -4,30 +4,22 @@ Plataforma web y Android para descubrir eventos, lugares y experiencias en Perú
 
 Proyecto de titulación (línea StartUp) de Tecsup.
 
-## Esta rama: `feature/favoritos-plan-perfil`
+## Esta rama: `feature/rutas-api`
 
-**Objetivo:** que el explorador pueda guardar lo que le gusta, armar su salida y manejar su cuenta desde la app.
+**Objetivo:** que la API ofrezca "Rutas": salidas armadas de 1 a 4 eventos, para que el explorador no tenga que juntarlos uno por uno.
 
-**Qué cambió:**
+**Qué cambió (solo `api/`):**
 
-- **Favoritos:**
-  - corazón en las tarjetas de Explorar y "Guardar" en el Detalle
-  - pantalla "Mis favoritos" con su estado vacío
-  - un contexto (`FavoritosContext`) para que el corazón se vea igual en todas las pantallas
-- **Plan de salida** (pestaña Plan):
-  - botón "Al plan" en el Detalle; agregar al plan también guarda el evento en favoritos
-  - paradas en orden, con los tramos "N min a pie" o "N min en transporte" entre ellas
-  - quitar del plan y estado vacío
-  - "Abrir ruta en Google Maps" con todas las paradas
-- **Perfil:**
-  - carnet con nombre, rol y correo
-  - nombre editable (`PATCH /me`) e intereses editables, con mínimo 3 (`PUT /me/interests`)
-  - los últimos 3 favoritos, "Ver todos (N)" y cerrar sesión
-- Si la sesión vence, las pantallas piden volver a ingresar en vez de fallar.
+- Migración que solo agrega 3 tablas: `rutas`, `rutas_eventos` (eventos en orden) y `rutas_guardadas`.
+- El seed crea 8 rutas populares solo con eventos que ya existen, y se puede correr varias veces sin duplicar.
+- **Rutas populares** (`GET /routes/popular`): ordenadas por guardadas, veces agregadas al plan y coincidencias con tus intereses.
+- **Rutas sugeridas** (`GET /routes/suggested`): hasta 3 rutas con eventos a 5 km o menos de tu ubicación. Si hay sesión, primero van los que coinciden con tus intereses. Los eventos se ordenan por cercanía y traen los tramos a pie o en transporte.
+- Detalle de una ruta, guardar y quitar (`/routes/:id/save`), mis rutas (`GET /me/routes`) y agregar una ruta completa al plan (`POST /routes/:id/plan`), sin duplicar eventos.
+- 18 pruebas nuevas; en total, 64 pruebas en la API.
 
-**Qué representa en la aplicación:** RunaGo pasa de mostrar eventos a ayudarte a salir. Guardas lo que te interesa, armas el recorrido del día y sabes cuánto demoras entre un lugar y otro.
+**Qué representa en la aplicación:** el explorador va a poder elegir una salida ya armada ("Del Centro al mar en transporte"), o una que se arma cerca de donde está, y pasarla a su plan con un toque. Las pantallas se conectan en una rama siguiente.
 
-**Cómo verlo:** con la API corriendo y el seed aplicado, en `app/` corre `npx expo start --clear` y presiona `w`. Guarda un evento con el corazón, ábrelo y toca "Al plan". Agrega otro y entra a la pestaña Plan. Después ve a Perfil y cambia tu nombre e intereses.
+**Cómo verlo:** en `api/`, `npx prisma migrate deploy`, `npm run db:seed` y `npm test`. Con la API corriendo, abre http://localhost:3000/routes/popular o http://localhost:3000/routes/suggested?lat=-12.1495&lng=-77.0228.
 
 ## ¿Qué es RunaGo?
 

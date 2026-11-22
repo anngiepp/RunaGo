@@ -15,7 +15,7 @@ Los modelos usan nombres en español sin tildes. En la base, las tablas y column
 | rol            | Enum: `EXPLORADOR` · `ORGANIZADOR` · `ADMIN` | Por defecto `EXPLORADOR` |
 | creadoEn       | DateTime                                     | Fecha de registro        |
 
-**Relaciones:** publica muchos `Evento` (como organizador), tiene muchos `Favorito`, `InteresUsuario`, `Membresia` y `Resena`. Si se borra un usuario, se borran sus eventos, favoritos, intereses, membresías y reseñas.
+**Relaciones:** publica muchos `Evento` (como organizador), tiene muchos `Favorito`, `InteresUsuario`, `Membresia`, `Resena` y `RutaGuardada`. Si se borra un usuario, se borran sus eventos, favoritos, intereses, membresías, reseñas y rutas guardadas.
 
 ## Categoria (`categorias`)
 
@@ -63,7 +63,7 @@ Las categorías también son los intereses de los usuarios (géneros, subcultura
 | precioReferencia | Decimal(8,2)?                | Opcional, solo informativo (no se venden entradas) |
 | estado           | Enum: `PUBLICADO` · `OCULTO` | Por defecto `PUBLICADO`                            |
 
-**Relaciones:** pertenece a un `Usuario` (organizador), una `Categoria` y un `Lugar`. Tiene muchos `Favorito` y `Resena`, que se borran si se borra el evento.
+**Relaciones:** pertenece a un `Usuario` (organizador), una `Categoria` y un `Lugar`. Tiene muchos `Favorito`, `Resena` y `RutaEvento`, que se borran si se borra el evento.
 
 **Índices:** `fechaInicio`, `categoriaId`, `lugarId`.
 
@@ -121,13 +121,52 @@ Los pagos son simulados (Stripe en modo test); aquí solo se guarda el resultado
 | resenaId | Int    | FK → Resena         |
 | url      | String |                     |
 
+## Ruta (`rutas`)
+
+| Campo         | Tipo     | Notas                                            |
+| ------------- | -------- | ------------------------------------------------ |
+| id            | Int      | PK, autoincremental                              |
+| nombre        | String   | Único                                            |
+| descripcion   | String   | Una frase                                        |
+| activa        | Boolean  | Por defecto `true`. Las inactivas no se muestran |
+| vecesAgregada | Int      | Veces que se agregó al plan. Por defecto `0`     |
+| creadaEn      | DateTime | Fecha de creación                                |
+
+Son las rutas populares (curadas). Las rutas sugeridas no se guardan: se calculan al momento.
+
+**Relaciones:** tiene muchos `RutaEvento` y `RutaGuardada`, que se borran si se borra la ruta.
+
+## RutaEvento (`rutas_eventos`)
+
+| Campo    | Tipo | Notas                         |
+| -------- | ---- | ----------------------------- |
+| rutaId   | Int  | PK compuesta, FK → Ruta       |
+| eventoId | Int  | PK compuesta, FK → Evento     |
+| orden    | Int  | Posición en la ruta, de 1 a 4 |
+
+**Restricción única:** `rutaId` + `orden` (no hay dos eventos en la misma posición). La PK evita repetir un evento en la misma ruta.
+
+**Índices:** `eventoId`.
+
+## RutaGuardada (`rutas_guardadas`)
+
+| Campo     | Tipo     | Notas                      |
+| --------- | -------- | -------------------------- |
+| usuarioId | Int      | PK compuesta, FK → Usuario |
+| rutaId    | Int      | PK compuesta, FK → Ruta    |
+| creadaEn  | DateTime | Fecha en que se guardó     |
+
+Un usuario guarda cada ruta una sola vez (PK `usuarioId` + `rutaId`).
+
+**Índices:** `rutaId`.
+
 ## Seguridad en Supabase
 
 La migración inicial activa RLS (Row Level Security) en todas las tablas. Así nadie puede leerlas directamente con la clave anónima de Supabase; todo pasa por la API, que se conecta con Prisma.
 
 ## Datos de ejemplo (seed)
 
-`npm run db:seed` crea 15 categorías, 8 lugares de Lima (coordenadas y ficha de transporte aproximadas), 30 eventos ficticios con fechas en los próximos 30 días, 1 administrador (`ADMIN_EMAIL` / `ADMIN_PASSWORD`) y 2 organizadores de prueba (`organizador1@runago.test` y `organizador2@runago.test`).
+`npm run db:seed` crea 15 categorías, 8 lugares de Lima (coordenadas y ficha de transporte aproximadas), 30 eventos ficticios con fechas en los próximos 30 días, 8 rutas populares armadas solo con esos eventos, 1 administrador (`ADMIN_EMAIL` / `ADMIN_PASSWORD`) y 2 organizadores de prueba (`organizador1@runago.test` y `organizador2@runago.test`).
 
 Se puede correr varias veces sin duplicar datos. La contraseña de los organizadores sale de `ORGANIZADOR_PASSWORD` o, si no existe, se genera al azar y se muestra una sola vez en la consola, al crearlos.
 

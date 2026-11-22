@@ -10,6 +10,10 @@ erDiagram
   USUARIOS ||--o{ RESENAS : escribe
   EVENTOS ||--o{ RESENAS : recibe
   RESENAS ||--o{ FOTOS : incluye
+  RUTAS ||--o{ RUTAS_EVENTOS : ordena
+  EVENTOS ||--o{ RUTAS_EVENTOS : "forma parte"
+  USUARIOS ||--o{ RUTAS_GUARDADAS : guarda
+  RUTAS ||--o{ RUTAS_GUARDADAS : "es guardada"
   USUARIOS {
     int id PK
     string nombre
@@ -74,4 +78,22 @@ erDiagram
     int id PK
     int resena_id FK
     string url
+  }
+  RUTAS {
+    int id PK
+    string nombre
+    string descripcion
+    boolean activa
+    int veces_agregada
+    datetime creada_en
+  }
+  RUTAS_EVENTOS {
+    int ruta_id PK
+    int evento_id PK
+    int orden
+  }
+  RUTAS_GUARDADAS {
+    int usuario_id PK
+    int ruta_id PK
+    datetime creada_en
   }
