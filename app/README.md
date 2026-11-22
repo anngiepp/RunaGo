@@ -48,7 +48,7 @@ npx expo start --tunnel
 ```bash
 npm run android   # abre directo en Android (teléfono conectado o emulador)
 npm run lint      # ESLint con la configuración de la raíz
-npm test          # pruebas con vitest (por ahora, la URL de "Cómo llegar")
+npm test          # pruebas con vitest (las URLs de "Cómo llegar" y de la ruta del plan)
 npx expo export -p web   # compila la versión web en dist/
 npx tsc --noEmit         # revisa los tipos (antes corre una vez npx expo start para generar los tipos de rutas)
 ```
@@ -99,6 +99,17 @@ La API ya permite el origen `http://localhost:8081` (la web de Expo en desarroll
 - **Explorar** (`app/(tabs)/index.tsx`) lista los eventos próximos de `GET /events`, de 10 en 10 con "Ver más eventos". Los chips de arriba filtran por categoría y empiezan por los intereses del usuario. Tiene estados de cargando, vacío y error con "Reintentar".
 - **Detalle** (`app/evento/[id].tsx`) muestra `GET /events/:id`: categoría, etiquetas, fecha y horario, lugar, precio referencial, organizador, descripción, la ficha de transporte del lugar (solo si existe) y el botón "Cómo llegar". En celular el botón queda fijo abajo; en web va en la columna derecha.
 - Las llamadas están en `services/eventos.ts`. Si un evento no tiene imagen, se muestra el ícono de su categoría (`components/PortadaEvento.tsx`), sin fotos inventadas.
+
+## Favoritos, plan y perfil
+
+- **Favoritos:** `context/FavoritosContext.tsx` carga `GET /favorites` al iniciar sesión y guarda qué eventos son favoritos y cuáles están en el plan. Así el corazón (`components/BotonFavorito.tsx`) y "Al plan" (`components/BotonPlan.tsx`) se ven igual en Explorar, el Detalle, Favoritos y Perfil. Los cambios se ven al instante y, si la API falla, se deshacen y se muestra el error.
+- **Plan** (`app/(tabs)/plan.tsx`): usa `GET /plan`, que devuelve las paradas ordenadas por fecha y los tramos entre ellas. Los minutos son estimados por la API (a pie bajo 1 km, en transporte público desde 1 km).
+- **Rutas en Google Maps:**
+  - cada tramo se abre en transporte público, desde la parada anterior hasta la siguiente
+  - "Abrir ruta en Google Maps" abre todas las paradas en orden (hasta 10)
+  - Google Maps no calcula transporte público con paradas intermedias, por eso ese enlace no fija el modo; con una sola parada sí usa transporte público
+- **Perfil** (`app/(tabs)/perfil.tsx`): edita el nombre con `PATCH /me` y los intereses con `PUT /me/interests`, con un mínimo de 3. Muestra los últimos 3 favoritos y el total.
+- Las llamadas están en `services/favoritos.ts`, `services/perfil.ts` y `services/intereses.ts`. Si la API responde 401, la pantalla muestra `components/PideSesion.tsx`.
 
 ## Cómo llegar
 

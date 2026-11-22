@@ -4,26 +4,30 @@ Plataforma web y Android para descubrir eventos, lugares y experiencias en Perú
 
 Proyecto de titulación (línea StartUp) de Tecsup.
 
-## Esta rama: `feature/pantallas-explorador`
+## Esta rama: `feature/favoritos-plan-perfil`
 
-**Objetivo:** que la app muestre los eventos reales de la base de datos, en las pantallas Explorar y Detalle.
+**Objetivo:** que el explorador pueda guardar lo que le gusta, armar su salida y manejar su cuenta desde la app.
 
 **Qué cambió:**
 
-- `services/eventos.ts` con las llamadas a `GET /events`, `GET /events/:id` y `GET /categories`.
-- **Explorar:**
-  - tarjetas de eventos reales con categoría, título, fecha, distrito y precio referencial ("Libre" si es gratis)
-  - chips para filtrar por categoría, que empiezan por los intereses del usuario
-  - "Ver más eventos" y estados de cargando, vacío y error con "Reintentar"
-- **Detalle del evento:**
-  - fecha y horario, lugar, precio referencial y organizador
-  - descripción y ficha de transporte (paradero, servicio y minutos a pie)
-  - botón "Cómo llegar" con las coordenadas reales del lugar
-- Se quitó el botón de prueba temporal de "Cómo llegar".
+- **Favoritos:**
+  - corazón en las tarjetas de Explorar y "Guardar" en el Detalle
+  - pantalla "Mis favoritos" con su estado vacío
+  - un contexto (`FavoritosContext`) para que el corazón se vea igual en todas las pantallas
+- **Plan de salida** (pestaña Plan):
+  - botón "Al plan" en el Detalle; agregar al plan también guarda el evento en favoritos
+  - paradas en orden, con los tramos "N min a pie" o "N min en transporte" entre ellas
+  - quitar del plan y estado vacío
+  - "Abrir ruta en Google Maps" con todas las paradas
+- **Perfil:**
+  - carnet con nombre, rol y correo
+  - nombre editable (`PATCH /me`) e intereses editables, con mínimo 3 (`PUT /me/interests`)
+  - los últimos 3 favoritos, "Ver todos (N)" y cerrar sesión
+- Si la sesión vence, las pantallas piden volver a ingresar en vez de fallar.
 
-**Qué representa en la aplicación:** es lo que más se ve. El explorador entra, ve qué hay para hacer, filtra por lo que le gusta, abre un evento y sabe cómo llegar.
+**Qué representa en la aplicación:** RunaGo pasa de mostrar eventos a ayudarte a salir. Guardas lo que te interesa, armas el recorrido del día y sabes cuánto demoras entre un lugar y otro.
 
-**Cómo verlo:** con la API corriendo y el seed aplicado, en `app/` corre `npx expo start --clear` y presiona `w`. Inicia sesión → Explorar → toca un chip → abre un evento → "Cómo llegar".
+**Cómo verlo:** con la API corriendo y el seed aplicado, en `app/` corre `npx expo start --clear` y presiona `w`. Guarda un evento con el corazón, ábrelo y toca "Al plan". Agrega otro y entra a la pestaña Plan. Después ve a Perfil y cambia tu nombre e intereses.
 
 ## ¿Qué es RunaGo?
 
