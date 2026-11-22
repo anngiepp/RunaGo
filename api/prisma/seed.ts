@@ -463,6 +463,79 @@ const eventos: EventoEjemplo[] = [
   },
 ];
 
+// Rutas populares: solo con eventos que existen arriba (por título), en el orden de la salida
+const rutas = [
+  {
+    nombre: 'Noche de jazz y luces en el Centro',
+    descripcion: 'Jazz de medianoche y un festival de luces en pleno Centro de Lima.',
+    eventos: ['Jazz de Medianoche en el Centro', 'Festival de Luces y Música del Centro'],
+  },
+  {
+    nombre: 'Ruta de ferias y mercados',
+    descripcion: 'Sabores de mercado, libros independientes y diseño joven en tres distritos.',
+    eventos: [
+      'Feria de Sabores de Mercado',
+      'Feria del Libro Independiente de Miraflores',
+      'Mercadito de Diseño Joven',
+    ],
+  },
+  {
+    nombre: 'Sabores e historia de Lima',
+    descripcion: 'Cebiche, comida de mercado y una charla sobre la historia de la ciudad.',
+    eventos: [
+      'Ruta del Cebiche Imaginario',
+      'Feria de Sabores de Mercado',
+      'Charla: Historia Secreta de Lima (Ficticia)',
+    ],
+  },
+  {
+    nombre: 'Rock y buena vibra',
+    descripcion: 'Guitarras eléctricas, bandas emergentes y un festival universitario.',
+    eventos: [
+      'Noche de Guitarras Eléctricas Vol. 3',
+      'Rock en la Reserva: Bandas Emergentes',
+      'Festival Ficticio de Bandas Universitarias',
+    ],
+  },
+  {
+    nombre: 'Arte urbano sin prisa',
+    descripcion: 'Grafiti en Barranco, stencil en el MALI y skate en Miraflores.',
+    eventos: [
+      'Muros que Hablan: Recorrido de Grafiti',
+      'Stencil Lab para Principiantes',
+      'Skate Jam en el Parque',
+    ],
+  },
+  {
+    nombre: 'Plan gratis, noche memorable',
+    descripcion: 'Cine, luces e historia de Lima sin gastar un sol en la entrada.',
+    eventos: [
+      'Ciclo de Cine Peruano Inventado',
+      'Festival de Luces y Música del Centro',
+      'Charla: Historia Secreta de Lima (Ficticia)',
+    ],
+  },
+  {
+    nombre: 'Del Centro al mar en transporte',
+    descripcion: 'Del Cercado a Barranco pasando por Miraflores, con música en cada parada.',
+    eventos: [
+      'Jazz de Medianoche en el Centro',
+      'Cuarteto Imaginario: Jazz y Bossa',
+      'Sesiones Indie al Atardecer',
+    ],
+  },
+  {
+    nombre: 'Cultura de la mañana a la noche',
+    descripcion: 'Meditación, tejido andino, zampoñas y monólogos para un día completo.',
+    eventos: [
+      'Meditación Guiada en el Museo',
+      'Taller de Tejido Andino',
+      'Sonidos de los Andes: Concierto de Zampoñas',
+      'Monólogos de Medianoche',
+    ],
+  },
+];
+
 // Lima está en UTC-5 todo el año
 function fechaLima(dias: number, hora: number) {
   const hoyLima = new Date(Date.now() - 5 * 60 * 60 * 1000);
@@ -555,6 +628,26 @@ async function main() {
     }
   }
 
+  // Rutas: se actualizan por nombre y se vuelven a armar sus eventos, sin duplicar
+  for (const ruta of rutas) {
+    const guardada = await prisma.ruta.upsert({
+      where: { nombre: ruta.nombre },
+      update: { descripcion: ruta.descripcion },
+      create: { nombre: ruta.nombre, descripcion: ruta.descripcion },
+    });
+    const eventosRuta = await Promise.all(
+      ruta.eventos.map((titulo) => prisma.evento.findFirstOrThrow({ where: { titulo } })),
+    );
+    await prisma.rutaEvento.deleteMany({ where: { rutaId: guardada.id } });
+    await prisma.rutaEvento.createMany({
+      data: eventosRuta.map((evento, i) => ({
+        rutaId: guardada.id,
+        eventoId: evento.id,
+        orden: i + 1,
+      })),
+    });
+  }
+
   const conteo = {
     usuarios: await prisma.usuario.count(),
     categorias: await prisma.categoria.count(),
@@ -565,6 +658,8 @@ async function main() {
     membresias: await prisma.membresia.count(),
     resenas: await prisma.resena.count(),
     fotos: await prisma.foto.count(),
+    rutas: await prisma.ruta.count(),
+    rutas_eventos: await prisma.rutaEvento.count(),
   };
 
   console.info('Seed terminado. Registros por tabla:');

@@ -44,6 +44,7 @@ model Usuario {
   intereses  InteresUsuario[]
   membresias Membresia[]
   resenas    Resena[]
+  rutas      RutaGuardada[]
 
   @@map("usuarios")
 }
@@ -98,6 +99,7 @@ model Evento {
 
   favoritos Favorito[]
   resenas   Resena[]
+  rutas     RutaEvento[]
 
   @@index([fechaInicio])
   @@index([categoriaId])
@@ -167,4 +169,46 @@ model Foto {
   resena Resena @relation(fields: [resenaId], references: [id], onDelete: Cascade)
 
   @@map("fotos")
+}
+
+// Rutas populares: listas curadas de 1 a 4 eventos para una salida
+model Ruta {
+  id            Int      @id @default(autoincrement())
+  nombre        String   @unique
+  descripcion   String
+  activa        Boolean  @default(true)
+  vecesAgregada Int      @default(0) @map("veces_agregada")
+  creadaEn      DateTime @default(now()) @map("creada_en")
+
+  eventos   RutaEvento[]
+  guardadas RutaGuardada[]
+
+  @@map("rutas")
+}
+
+model RutaEvento {
+  rutaId   Int @map("ruta_id")
+  eventoId Int @map("evento_id")
+  orden    Int
+
+  ruta   Ruta   @relation(fields: [rutaId], references: [id], onDelete: Cascade)
+  evento Evento @relation(fields: [eventoId], references: [id], onDelete: Cascade)
+
+  @@id([rutaId, eventoId])
+  @@unique([rutaId, orden])
+  @@index([eventoId])
+  @@map("rutas_eventos")
+}
+
+model RutaGuardada {
+  usuarioId Int      @map("usuario_id")
+  rutaId    Int      @map("ruta_id")
+  creadaEn  DateTime @default(now()) @map("creada_en")
+
+  usuario Usuario @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+  ruta    Ruta    @relation(fields: [rutaId], references: [id], onDelete: Cascade)
+
+  @@id([usuarioId, rutaId])
+  @@index([rutaId])
+  @@map("rutas_guardadas")
 }
