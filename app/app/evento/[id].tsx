@@ -3,7 +3,15 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useLocalSearchParams } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Alerta, BotonFavorito, Button, Cargando, Insignia, PortadaEvento } from '@/components';
+import {
+  Alerta,
+  BotonFavorito,
+  BotonPlan,
+  Button,
+  Cargando,
+  Insignia,
+  PortadaEvento,
+} from '@/components';
 import { useEsMovil } from '@/hooks/useEsMovil';
 import { ApiError } from '@/lib/api';
 import { abrirComoLlegar } from '@/lib/comoLlegar';
@@ -182,6 +190,9 @@ export default function DetalleEventoScreen() {
     <View style={styles.acciones}>
       <View style={styles.accion}>
         <BotonFavorito eventoId={evento.id} conTexto onError={setErrorMapa} />
+      </View>
+      <View style={styles.accion}>
+        <BotonPlan eventoId={evento.id} onError={setErrorMapa} />
       </View>
     </View>
   );

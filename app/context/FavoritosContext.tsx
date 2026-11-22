@@ -12,16 +12,18 @@ import { useAuth } from './AuthContext';
 
 type FavoritosContextValue = {
   esFavorito: (eventoId: number) => boolean;
+  estaEnPlan: (eventoId: number) => boolean;
   totalFavoritos: number;
   alternarFavorito: (eventoId: number) => Promise<void>;
+  alternarPlan: (eventoId: number) => Promise<void>;
   recargar: () => void;
 };
 
 const FavoritosContext = createContext<FavoritosContextValue | null>(null);
 
-type Guardados = { usuarioId: number; favoritos: Set<number> };
+type Guardados = { usuarioId: number; favoritos: Set<number>; enPlan: Set<number> };
 
-// Guarda qué eventos son favoritos para que el corazón se vea igual en todas las pantallas
+// Guarda qué eventos son favoritos y cuáles están en el plan, para que se vean igual en todas las pantallas
 export function FavoritosProvider({ children }: { children: ReactNode }) {
   const { usuario } = useAuth();
   const usuarioId = usuario?.rol === 'EXPLORADOR' ? usuario.id : undefined;
@@ -33,26 +35,44 @@ export function FavoritosProvider({ children }: { children: ReactNode }) {
     favoritosService
       .listarFavoritos()
       .then((lista) =>
-        setGuardados({ usuarioId, favoritos: new Set(lista.map((evento) => evento.id)) }),
+        setGuardados({
+          usuarioId,
+          favoritos: new Set(lista.map((evento) => evento.id)),
+          enPlan: new Set(lista.filter((evento) => evento.enPlan).map((evento) => evento.id)),
+        }),
       )
-      .catch(() => setGuardados({ usuarioId, favoritos: new Set() }));
+      .catch(() => setGuardados({ usuarioId, favoritos: new Set(), enPlan: new Set() }));
   }, [usuarioId, intento]);
 
   // Si cambia la sesión, no se muestran los favoritos de la cuenta anterior
-  const favoritos = useMemo(
+  const actuales = useMemo(
     () =>
-      guardados && guardados.usuarioId === usuarioId ? guardados.favoritos : new Set<number>(),
+      guardados && guardados.usuarioId === usuarioId
+        ? guardados
+        : { favoritos: new Set<number>(), enPlan: new Set<number>() },
     [guardados, usuarioId],
   );
+  const { favoritos, enPlan } = actuales;
 
+  // Cambia un evento en favoritos y/o en el plan sin esperar a la API
   const actualizar = useCallback(
-    (eventoId: number, guardar: boolean) => {
+    (eventoId: number, cambios: { favorito?: boolean; plan?: boolean }) => {
       setGuardados((actual) => {
         if (!usuarioId) return actual;
-        const nuevos = new Set(actual?.usuarioId === usuarioId ? actual.favoritos : []);
-        if (guardar) nuevos.add(eventoId);
-        else nuevos.delete(eventoId);
-        return { usuarioId, favoritos: nuevos };
+        const mismo = actual?.usuarioId === usuarioId;
+        const nuevosFavoritos = new Set(mismo ? actual.favoritos : []);
+        const nuevosEnPlan = new Set(mismo ? actual.enPlan : []);
+        if (cambios.favorito === true) nuevosFavoritos.add(eventoId);
+        if (cambios.favorito === false) {
+          nuevosFavoritos.delete(eventoId);
+          nuevosEnPlan.delete(eventoId);
+        }
+        if (cambios.plan === true) {
+          nuevosEnPlan.add(eventoId);
+          nuevosFavoritos.add(eventoId);
+        }
+        if (cambios.plan === false) nuevosEnPlan.delete(eventoId);
+        return { usuarioId, favoritos: nuevosFavoritos, enPlan: nuevosEnPlan };
       });
     },
     [usuarioId],
@@ -61,22 +81,40 @@ export function FavoritosProvider({ children }: { children: ReactNode }) {
   const alternarFavorito = useCallback(
     async (eventoId: number) => {
       const guardar = !favoritos.has(eventoId);
-      actualizar(eventoId, guardar);
+      const estabaEnPlan = enPlan.has(eventoId);
+      actualizar(eventoId, { favorito: guardar });
       try {
         if (guardar) await favoritosService.agregarFavorito(eventoId);
         else await favoritosService.quitarFavorito(eventoId);
       } catch (error) {
-        actualizar(eventoId, !guardar);
+        actualizar(eventoId, { favorito: !guardar, plan: estabaEnPlan || undefined });
         throw error;
       }
     },
-    [favoritos, actualizar],
+    [favoritos, enPlan, actualizar],
+  );
+
+  const alternarPlan = useCallback(
+    async (eventoId: number) => {
+      const agregar = !enPlan.has(eventoId);
+      const eraFavorito = favoritos.has(eventoId);
+      actualizar(eventoId, { plan: agregar });
+      try {
+        await favoritosService.cambiarPlan(eventoId, agregar);
+      } catch (error) {
+        actualizar(eventoId, { plan: !agregar, favorito: eraFavorito ? undefined : false });
+        throw error;
+      }
+    },
+    [favoritos, enPlan, actualizar],
   );
 
   const valor: FavoritosContextValue = {
     esFavorito: (eventoId) => favoritos.has(eventoId),
+    estaEnPlan: (eventoId) => enPlan.has(eventoId),
     totalFavoritos: favoritos.size,
     alternarFavorito,
+    alternarPlan,
     recargar: () => setIntento((n) => n + 1),
   };
 

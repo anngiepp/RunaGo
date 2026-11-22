@@ -67,3 +67,8 @@ export function iniciales(nombre: string) {
     .map((palabra) => palabra[0].toUpperCase())
     .join('');
 }
+
+// "20:00", en hora de Lima
+export function horaCorta(fechaIso: string) {
+  return hora(enLima(fechaIso));
+}

@@ -19,3 +19,4 @@ export { PortadaEvento } from './PortadaEvento';
 export { TarjetaEvento } from './TarjetaEvento';
 export { BotonFavorito } from './BotonFavorito';
 export { PideSesion } from './PideSesion';
+export { BotonPlan } from './BotonPlan';

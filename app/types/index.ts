@@ -60,3 +60,17 @@ export type EventoFavorito = Evento & {
   enPlan: boolean;
   guardadoEn: string;
 };
+
+export type Tramo = {
+  desdeEventoId: number;
+  hastaEventoId: number;
+  distanciaKm: number;
+  minutos: number;
+  modo: 'A_PIE' | 'TRANSPORTE_PUBLICO';
+};
+
+export type Plan = {
+  paradas: (Evento & { enPlan: true })[];
+  tramos: Tramo[];
+  minutosTotales: number;
+};

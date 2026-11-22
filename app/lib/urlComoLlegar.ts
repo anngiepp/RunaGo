@@ -31,3 +31,31 @@ export function construirUrlComoLlegar(destino: Coordenadas, origen?: Coordenada
   }
   return url;
 }
+
+// Google Maps acepta hasta 9 paradas intermedias en un enlace
+export const MAXIMO_PARADAS = 10;
+
+// Ruta con varias paradas, en orden, desde la ubicación actual.
+// Google Maps no calcula transporte público con paradas intermedias, así que este
+// enlace no fija el modo: cada tramo en transporte público se abre con construirUrlComoLlegar.
+export function construirUrlRutaPlan(paradas: Coordenadas[]) {
+  if (paradas.length === 0) {
+    throw new Error('El plan no tiene paradas.');
+  }
+  if (paradas.length > MAXIMO_PARADAS) {
+    throw new Error(`Google Maps admite hasta ${MAXIMO_PARADAS} paradas por ruta.`);
+  }
+  if (!paradas.every(esCoordenadaValida)) {
+    throw new Error('Las coordenadas de una parada no son válidas.');
+  }
+  if (paradas.length === 1) {
+    return construirUrlComoLlegar(paradas[0]);
+  }
+
+  const destino = paradas[paradas.length - 1];
+  const intermedias = paradas
+    .slice(0, -1)
+    .map((parada) => `${parada.latitud},${parada.longitud}`)
+    .join('%7C');
+  return `${URL_BASE}&destination=${destino.latitud},${destino.longitud}&waypoints=${intermedias}`;
+}
