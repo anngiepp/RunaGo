@@ -46,6 +46,7 @@ export function puntuarEvento(
   return {
     puntaje: redondear(coincidencias.length * PUNTOS_POR_INTERES + puntosCercania + puntosFecha),
     motivo,
+    coincidencias: coincidencias.map((interes) => interes.toLowerCase()),
     distanciaKm: distancia === undefined ? undefined : redondear(distancia),
   };
 }

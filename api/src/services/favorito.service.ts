@@ -73,6 +73,18 @@ export function estimarTramo(distancia: number) {
   };
 }
 
+// Un tramo entre cada par de paradas seguidas (lo usan el plan y las rutas)
+export function calcularTramos(paradas: { id: number; latitud: number; longitud: number }[]) {
+  return paradas.slice(1).map((hasta, i) => {
+    const desde = paradas[i];
+    return {
+      desdeEventoId: desde.id,
+      hastaEventoId: hasta.id,
+      ...estimarTramo(distanciaKm(desde, hasta)),
+    };
+  });
+}
+
 export async function obtenerPlan(usuarioId: number) {
   const favoritos = await prisma.favorito.findMany({
     where: { usuarioId, enPlan: true, evento: eventosProximos() },
@@ -86,14 +98,7 @@ export async function obtenerPlan(usuarioId: number) {
     enPlan: true,
   }));
 
-  const tramos = paradas.slice(1).map((hasta, i) => {
-    const desde = paradas[i];
-    return {
-      desdeEventoId: desde.id,
-      hastaEventoId: hasta.id,
-      ...estimarTramo(distanciaKm(desde, hasta)),
-    };
-  });
+  const tramos = calcularTramos(paradas);
 
   return {
     paradas,

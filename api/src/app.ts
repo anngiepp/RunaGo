@@ -10,6 +10,7 @@ import eventoRoutes from './routes/evento.routes';
 import favoritoRoutes from './routes/favorito.routes';
 import planRoutes from './routes/plan.routes';
 import recomendacionRoutes from './routes/recomendacion.routes';
+import rutaRoutes from './routes/ruta.routes';
 import { errorHandler, notFound } from './middlewares/error.middleware';
 
 const app = express();
@@ -27,6 +28,7 @@ app.use('/events', eventoRoutes);
 app.use('/favorites', favoritoRoutes);
 app.use('/plan', planRoutes);
 app.use('/recommendations', recomendacionRoutes);
+app.use('/routes', rutaRoutes);
 
 app.use(notFound);
 app.use(errorHandler);
