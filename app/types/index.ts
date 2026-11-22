@@ -54,3 +54,9 @@ export type PaginaEventos = {
   total: number;
   totalPaginas: number;
 };
+
+export type EventoFavorito = Evento & {
+  esFavorito: true;
+  enPlan: boolean;
+  guardadoEn: string;
+};

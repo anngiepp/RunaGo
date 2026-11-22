@@ -34,6 +34,7 @@ export default function ExplorarScreen() {
   const [cargando, setCargando] = useState(true);
   const [cargandoMas, setCargandoMas] = useState(false);
   const [error, setError] = useState('');
+  const [errorFavorito, setErrorFavorito] = useState('');
 
   const cargar = useCallback((categoria?: number) => {
     return listarEventos({ categoriaId: categoria })
@@ -124,6 +125,8 @@ export default function ExplorarScreen() {
         </ScrollView>
       ) : null}
 
+      {errorFavorito ? <Alerta mensaje={errorFavorito} /> : null}
+
       <View style={styles.encabezado}>
         <Text style={text.tituloMd}>
           {categoriaElegida ? categoriaElegida.nombre : 'Próximos eventos'}
@@ -168,6 +171,7 @@ export default function ExplorarScreen() {
                 evento={evento}
                 style={{ width: esMovil ? '100%' : anchoTarjeta }}
                 onPress={() => router.push(`/evento/${evento.id}`)}
+                onErrorFavorito={setErrorFavorito}
               />
             ))}
           </View>

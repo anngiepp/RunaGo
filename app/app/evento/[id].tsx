@@ -3,7 +3,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useLocalSearchParams } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Alerta, Button, Cargando, Insignia, PortadaEvento } from '@/components';
+import { Alerta, BotonFavorito, Button, Cargando, Insignia, PortadaEvento } from '@/components';
 import { useEsMovil } from '@/hooks/useEsMovil';
 import { ApiError } from '@/lib/api';
 import { abrirComoLlegar } from '@/lib/comoLlegar';
@@ -178,6 +178,14 @@ export default function DetalleEventoScreen() {
     <Button titulo="Cómo llegar" iconoDerecha="navigate-outline" onPress={comoLlegar} />
   );
 
+  const acciones = (
+    <View style={styles.acciones}>
+      <View style={styles.accion}>
+        <BotonFavorito eventoId={evento.id} conTexto onError={setErrorMapa} />
+      </View>
+    </View>
+  );
+
   const datos = (
     <View style={styles.tarjetaDatos}>
       <Dato icono="calendar-outline" etiqueta="Fecha y horario">
@@ -210,6 +218,7 @@ export default function DetalleEventoScreen() {
       {!esMovil ? (
         <View style={styles.accionWeb}>
           {errorMapa ? <Alerta mensaje={errorMapa} /> : null}
+          {acciones}
           {botonComoLlegar}
         </View>
       ) : null}
@@ -271,6 +280,7 @@ export default function DetalleEventoScreen() {
         <ScrollView contentContainerStyle={styles.scrollMovil}>{principal}</ScrollView>
         <View style={styles.barra}>
           {errorMapa ? <Alerta mensaje={errorMapa} /> : null}
+          {acciones}
           {botonComoLlegar}
         </View>
       </SafeAreaView>
@@ -464,6 +474,13 @@ const styles = StyleSheet.create({
   },
   sobre: {
     gap: spacing.sm,
+  },
+  acciones: {
+    flexDirection: 'row',
+    gap: spacing.sm,
+  },
+  accion: {
+    flex: 1,
   },
   ficha: {
     padding: spacing.md,

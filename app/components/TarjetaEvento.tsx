@@ -3,16 +3,18 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { fechaCorta, precioReferencial } from '@/lib/formato';
 import { colors, fonts, radius, shadows, spacing, text } from '@/theme';
 import type { Evento } from '@/types';
+import { BotonFavorito } from './BotonFavorito';
 import { Insignia } from './Insignia';
 import { PortadaEvento } from './PortadaEvento';
 
 type Props = {
   evento: Evento;
   onPress: () => void;
+  onErrorFavorito?: (mensaje: string) => void;
   style?: StyleProp<ViewStyle>;
 };
 
-export function TarjetaEvento({ evento, onPress, style }: Props) {
+export function TarjetaEvento({ evento, onPress, onErrorFavorito, style }: Props) {
   return (
     <Pressable
       onPress={onPress}
@@ -28,6 +30,9 @@ export function TarjetaEvento({ evento, onPress, style }: Props) {
         />
         <View style={styles.insignia}>
           <Insignia texto={evento.categoria.nombre} />
+        </View>
+        <View style={styles.favorito}>
+          <BotonFavorito eventoId={evento.id} onError={onErrorFavorito} />
         </View>
       </View>
       <View style={styles.contenido}>
@@ -68,6 +73,11 @@ const styles = StyleSheet.create({
     position: 'absolute',
     top: spacing.sm,
     left: spacing.sm,
+  },
+  favorito: {
+    position: 'absolute',
+    top: spacing.sm,
+    right: spacing.sm,
   },
   contenido: {
     padding: spacing.md,

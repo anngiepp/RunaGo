@@ -17,3 +17,5 @@ export { Segmentado } from './Segmentado';
 export { TarjetaSeleccionable } from './TarjetaSeleccionable';
 export { PortadaEvento } from './PortadaEvento';
 export { TarjetaEvento } from './TarjetaEvento';
+export { BotonFavorito } from './BotonFavorito';
+export { PideSesion } from './PideSesion';

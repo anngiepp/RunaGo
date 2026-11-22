@@ -6,6 +6,7 @@ import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { Alerta, Button, Cargando, Screen } from '@/components';
 import { AuthProvider, useAuth } from '@/context/AuthContext';
+import { FavoritosProvider } from '@/context/FavoritosContext';
 import { colors, fonts, fuentesACargar, text } from '@/theme';
 
 SplashScreen.preventAutoHideAsync();
@@ -46,6 +47,7 @@ function Navegacion() {
       <Stack.Protected guard={esExplorador && !necesitaIntereses}>
         <Stack.Screen name="(tabs)" />
         <Stack.Screen name="evento/[id]" />
+        <Stack.Screen name="favoritos" />
         <Stack.Screen
           name="componentes"
           options={{ headerShown: true, title: 'Componentes (temporal)' }}
@@ -74,8 +76,10 @@ export default function RootLayout() {
 
   return (
     <AuthProvider>
-      <StatusBar style="dark" />
-      <Navegacion />
+      <FavoritosProvider>
+        <StatusBar style="dark" />
+        <Navegacion />
+      </FavoritosProvider>
     </AuthProvider>
   );
 }
