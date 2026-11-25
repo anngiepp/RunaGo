@@ -5,11 +5,11 @@ import { router } from 'expo-router';
 import { useAuth } from '@/context/AuthContext';
 import { useFavoritos } from '@/context/FavoritosContext';
 import { ApiError } from '@/lib/api';
-import { abrirComoLlegar, abrirRutaPlan } from '@/lib/comoLlegar';
 import { volver } from '@/lib/navegacion';
 import { guardarRuta, quitarRuta } from '@/services/rutas';
 import { colors, fonts, radius, spacing, text } from '@/theme';
-import type { Evento, Tramo } from '@/types';
+import type { Evento, TipoRuta, Tramo } from '@/types';
+import { AccionesMapa } from './AccionesMapa';
 import { Alerta } from './Alerta';
 import { Button } from './Button';
 import { ListaParadas } from './ListaParadas';
@@ -24,6 +24,8 @@ type Props = {
   eventos: Evento[];
   tramos: Tramo[];
   minutosTotales: number;
+  tipo: TipoRuta;
+  dias: number;
   // Solo las rutas populares tienen id y se pueden guardar
   rutaId?: number;
   esGuardada?: boolean;
@@ -51,6 +53,8 @@ export function DetalleRuta({
   eventos,
   tramos,
   minutosTotales,
+  tipo,
+  dias,
   rutaId,
   esGuardada = false,
   guardadas = 0,
@@ -115,19 +119,10 @@ export function DetalleRuta({
     }
   }
 
-  async function abrirMapa() {
-    limpiar();
-    try {
-      if (eventos.length === 1) await abrirComoLlegar(eventos[0].lugar);
-      else await abrirRutaPlan(eventos.map((evento) => evento.lugar));
-    } catch (e) {
-      mostrarError(e, 'No pudimos abrir Google Maps.');
-    }
-  }
-
   const palabras = nombre.split(' ');
   const ultima = palabras.pop();
   const datos = [
+    tipo === 'UN_DIA' ? 'Ruta de un día' : `Ruta de la semana · ${dias} días`,
     `${eventos.length} ${eventos.length === 1 ? 'parada' : 'paradas'}`,
     minutosTotales > 0 ? `${minutosTotales} min de traslados` : null,
     rutaId ? `${totalGuardadas} ${totalGuardadas === 1 ? 'la guardó' : 'la guardaron'}` : null,
@@ -162,7 +157,7 @@ export function DetalleRuta({
         <ListaParadas paradas={eventos} tramos={tramos} onError={setError} />
       )}
 
-      {eventos.length > 1 ? (
+      {tramos.length > 0 ? (
         <View style={styles.nota}>
           <Ionicons name="information-circle-outline" size={16} color={colors.textoSuave} />
           <Text style={[text.cuerpoSm, styles.textoNota]}>
@@ -199,43 +194,28 @@ export function DetalleRuta({
             cargando={agregando}
             onPress={agregar}
           />
-          <View style={styles.fila}>
-            {rutaId ? (
-              <Pressable
-                onPress={alternarGuardada}
-                disabled={guardando}
-                accessibilityRole="button"
-                accessibilityLabel={guardada ? 'Quitar de guardadas' : 'Guardar ruta'}
-                accessibilityState={{ selected: guardada, disabled: guardando }}
-                style={({ pressed }) => [
-                  styles.botonGuardar,
-                  guardada && styles.guardada,
-                  pressed && styles.presionado,
-                ]}
-              >
-                <Ionicons
-                  name={guardada ? 'bookmark' : 'bookmark-outline'}
-                  size={18}
-                  color={guardada ? colors.primario : colors.texto}
-                />
-                <Text style={styles.textoGuardar}>
-                  {guardada ? 'Ruta guardada' : 'Guardar ruta'}
-                </Text>
-              </Pressable>
-            ) : null}
-            <Button
-              titulo={eventos.length === 1 ? 'Cómo llegar' : 'Abrir ruta en Google Maps'}
-              variante="contorno"
-              iconoDerecha="navigate-outline"
-              onPress={abrirMapa}
-              style={styles.botonMapa}
-            />
-          </View>
-          <Text style={[text.cuerpoSm, styles.centro]}>
-            {eventos.length === 1
-              ? 'Ruta en transporte público desde tu ubicación'
-              : `${eventos.length} paradas en orden desde tu ubicación`}
-          </Text>
+          {rutaId ? (
+            <Pressable
+              onPress={alternarGuardada}
+              disabled={guardando}
+              accessibilityRole="button"
+              accessibilityLabel={guardada ? 'Quitar de guardadas' : 'Guardar ruta'}
+              accessibilityState={{ selected: guardada, disabled: guardando }}
+              style={({ pressed }) => [
+                styles.botonGuardar,
+                guardada && styles.guardada,
+                pressed && styles.presionado,
+              ]}
+            >
+              <Ionicons
+                name={guardada ? 'bookmark' : 'bookmark-outline'}
+                size={18}
+                color={guardada ? colors.primario : colors.texto}
+              />
+              <Text style={styles.textoGuardar}>{guardada ? 'Ruta guardada' : 'Guardar ruta'}</Text>
+            </Pressable>
+          ) : null}
+          <AccionesMapa paradas={eventos} onError={setError} />
         </View>
       ) : null}
     </Screen>
@@ -279,13 +259,7 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
     marginTop: spacing.sm,
   },
-  fila: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: spacing.sm,
-  },
   botonGuardar: {
-    flexGrow: 1,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
@@ -308,12 +282,5 @@ const styles = StyleSheet.create({
     fontFamily: fonts.semibold,
     fontSize: 14,
     color: colors.texto,
-  },
-  botonMapa: {
-    flexGrow: 1,
-  },
-  centro: {
-    textAlign: 'center',
-    color: colors.textoSuave,
   },
 });

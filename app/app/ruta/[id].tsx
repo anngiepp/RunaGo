@@ -67,6 +67,8 @@ export default function DetalleRutaPopularScreen() {
       eventos={ruta.eventos}
       tramos={ruta.tramos}
       minutosTotales={ruta.minutosTotales}
+      tipo={ruta.tipo}
+      dias={ruta.dias}
       rutaId={ruta.id}
       esGuardada={ruta.esGuardada}
       guardadas={ruta.guardadas}

@@ -20,9 +20,21 @@ export function textoTramo(tramo: Tramo) {
     : `${tramo.minutos} min en transporte`;
 }
 
-// Paradas numeradas con línea punteada y el tramo entre cada una (lo usan el Plan y las Rutas)
+function Dia({ texto }: { texto: string }) {
+  return (
+    <View style={styles.fila}>
+      <View style={styles.columnaLinea} />
+      <View style={styles.dia}>
+        <Ionicons name="calendar-outline" size={14} color={colors.primario} />
+        <Text style={styles.textoDia}>{texto}</Text>
+      </View>
+    </View>
+  );
+}
+
+// Paradas numeradas con línea punteada y el tramo entre cada una (lo usan el Plan y las Rutas).
+// Si hay varios días, se agrupan por día y entre días distintos no hay tramo
 export function ListaParadas({ paradas, tramos, onQuitar, quitando, onError }: Props) {
-  // Si las paradas son de varios días, cada una muestra también su fecha
   const variosDias = new Set(paradas.map((parada) => fechaCorta(parada.fechaInicio))).size > 1;
 
   async function abrirTramo(hasta: Evento, desde: Evento) {
@@ -36,10 +48,15 @@ export function ListaParadas({ paradas, tramos, onQuitar, quitando, onError }: P
   return (
     <View>
       {paradas.map((parada, i) => {
-        const tramo = tramos[i];
         const siguiente = paradas[i + 1];
+        const tramo = siguiente
+          ? tramos.find((t) => t.desdeEventoId === parada.id && t.hastaEventoId === siguiente.id)
+          : undefined;
+        const otroDia =
+          siguiente && fechaCorta(siguiente.fechaInicio) !== fechaCorta(parada.fechaInicio);
         return (
           <View key={parada.id}>
+            {variosDias && i === 0 ? <Dia texto={fechaCorta(parada.fechaInicio)} /> : null}
             <View style={styles.fila}>
               <View style={styles.columnaLinea}>
                 {i > 0 ? <View style={[styles.linea, styles.lineaArriba]} /> : null}
@@ -56,10 +73,7 @@ export function ListaParadas({ paradas, tramos, onQuitar, quitando, onError }: P
                   style={({ pressed }) => [styles.contenidoTarjeta, pressed && styles.presionada]}
                 >
                   <View style={styles.textoTarjeta}>
-                    <Text style={styles.hora}>
-                      {variosDias ? `${fechaCorta(parada.fechaInicio)} · ` : ''}
-                      {horaCorta(parada.fechaInicio)}
-                    </Text>
+                    <Text style={styles.hora}>{horaCorta(parada.fechaInicio)}</Text>
                     <Text style={styles.titulo} numberOfLines={2}>
                       {parada.titulo}
                     </Text>
@@ -86,6 +100,8 @@ export function ListaParadas({ paradas, tramos, onQuitar, quitando, onError }: P
                 ) : null}
               </View>
             </View>
+
+            {otroDia ? <Dia texto={`Otro día · ${fechaCorta(siguiente.fechaInicio)}`} /> : null}
 
             {tramo && siguiente ? (
               <View style={styles.fila}>
@@ -148,6 +164,24 @@ const styles = StyleSheet.create({
   lineaCompleta: {
     top: 0,
     bottom: 0,
+  },
+  dia: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    alignSelf: 'flex-start',
+    gap: spacing.xs,
+    marginVertical: spacing.sm,
+    paddingVertical: spacing.xs,
+    paddingHorizontal: spacing.md,
+    borderRadius: radius.pill,
+    borderWidth: 1,
+    borderColor: colors.primario,
+    backgroundColor: colors.blanco,
+  },
+  textoDia: {
+    fontFamily: fonts.bold,
+    fontSize: 13,
+    color: colors.primario,
   },
   numero: {
     width: 36,

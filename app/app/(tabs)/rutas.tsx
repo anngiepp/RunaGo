@@ -120,7 +120,7 @@ function CercaDeTi({ onVerPopulares }: { onVerPopulares: () => void }) {
     return (
       <Estado
         icono="map-outline"
-        titulo="No hay eventos a 5 km de ti"
+        titulo="No hay eventos a 5 km de ti esta semana"
         mensaje="Mira las rutas populares o vuelve a intentarlo desde otro lugar."
         boton="Ver rutas populares"
         onPress={onVerPopulares}
@@ -130,7 +130,9 @@ function CercaDeTi({ onVerPopulares }: { onVerPopulares: () => void }) {
 
   return (
     <View style={styles.lista}>
-      <Text style={text.cuerpoSm}>Rutas armadas con eventos a 5 km o menos de ti.</Text>
+      <Text style={text.cuerpoSm}>
+        Rutas armadas con eventos a 5 km o menos de ti, en los próximos 7 días.
+      </Text>
       {rutas.map((ruta, i) => (
         <TarjetaRuta
           key={`${ruta.nombre}-${i}`}
@@ -139,7 +141,7 @@ function CercaDeTi({ onVerPopulares }: { onVerPopulares: () => void }) {
           subtitulo={
             ruta.totalEventos === 1
               ? 'Un evento cerca de ti.'
-              : `${ruta.totalEventos} eventos en orden, del más cercano al más lejano.`
+              : `${ruta.totalEventos} eventos cerca de ti, en orden de fecha y hora.`
           }
           paradas={ruta.eventos.map((evento) => ({
             id: evento.id,
@@ -148,6 +150,8 @@ function CercaDeTi({ onVerPopulares }: { onVerPopulares: () => void }) {
             distrito: evento.lugar.distrito,
           }))}
           totalEventos={ruta.totalEventos}
+          tipo={ruta.tipo}
+          dias={ruta.dias}
           minutosTotales={ruta.minutosTotales}
           onPress={() => router.push(`/ruta/sugerida/${i}`)}
         />
@@ -219,6 +223,8 @@ function Populares() {
           subtitulo={ruta.descripcion}
           paradas={ruta.eventos}
           totalEventos={ruta.totalEventos}
+          tipo={ruta.tipo}
+          dias={ruta.dias}
           guardadas={ruta.guardadas}
           esGuardada={ruta.esGuardada}
           onPress={() => router.push(`/ruta/${ruta.id}`)}
@@ -290,6 +296,8 @@ function Guardadas({ onVerPopulares }: { onVerPopulares: () => void }) {
           subtitulo={ruta.descripcion}
           paradas={ruta.eventos}
           totalEventos={ruta.totalEventos}
+          tipo={ruta.tipo}
+          dias={ruta.dias}
           guardadas={ruta.guardadas}
           esGuardada
           onPress={() => router.push(`/ruta/${ruta.id}`)}
@@ -308,7 +316,7 @@ export default function RutasScreen() {
         Rutas para <Text style={text.acento}>salir</Text>
       </Text>
       <Text style={[text.cuerpo, styles.intro]}>
-        Salidas de 1 a 4 eventos, en orden y con el tiempo entre cada parada.
+        Salidas de un día o de una semana, con el tiempo entre cada parada.
       </Text>
 
       <Segmentado

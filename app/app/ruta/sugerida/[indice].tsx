@@ -45,11 +45,13 @@ export default function DetalleRutaSugeridaScreen() {
       descripcion={
         ruta.totalEventos === 1
           ? 'Un evento cerca de ti.'
-          : `${ruta.totalEventos} eventos en orden, del más cercano al más lejano.`
+          : `${ruta.totalEventos} eventos cerca de ti, en orden de fecha y hora.`
       }
       eventos={ruta.eventos}
       tramos={ruta.tramos}
       minutosTotales={ruta.minutosTotales}
+      tipo={ruta.tipo}
+      dias={ruta.dias}
       onAgregarPlan={agregarAlPlan}
     />
   );

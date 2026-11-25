@@ -2,10 +2,17 @@ import { useCallback, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router, useFocusEffect } from 'expo-router';
-import { Alerta, Button, Cargando, ListaParadas, PideSesion, Screen } from '@/components';
+import {
+  AccionesMapa,
+  Alerta,
+  Button,
+  Cargando,
+  ListaParadas,
+  PideSesion,
+  Screen,
+} from '@/components';
 import { useFavoritos } from '@/context/FavoritosContext';
 import { ApiError } from '@/lib/api';
-import { abrirRutaPlan } from '@/lib/comoLlegar';
 import { fechaCorta } from '@/lib/formato';
 import { obtenerPlan } from '@/services/favoritos';
 import { colors, fonts, radius, spacing, text } from '@/theme';
@@ -98,15 +105,6 @@ export default function PlanScreen() {
     }
   }
 
-  async function abrir(accion: () => Promise<void>) {
-    setErrorAccion('');
-    try {
-      await accion();
-    } catch (e) {
-      setErrorAccion(e instanceof Error ? e.message : 'No pudimos abrir Google Maps.');
-    }
-  }
-
   const paradas = plan?.paradas ?? [];
   const vacio = paradas.length === 0;
 
@@ -151,18 +149,7 @@ export default function PlanScreen() {
             </Text>
           </View>
 
-          <View style={styles.pie}>
-            <Button
-              titulo="Abrir ruta en Google Maps"
-              iconoDerecha="navigate-outline"
-              onPress={() => abrir(() => abrirRutaPlan(paradas.map((parada) => parada.lugar)))}
-            />
-            <Text style={[text.cuerpoSm, styles.centro]}>
-              {paradas.length === 1
-                ? '1 parada · transporte público'
-                : `${paradas.length} paradas en orden desde tu ubicación`}
-            </Text>
-          </View>
+          <AccionesMapa paradas={paradas} onError={setErrorAccion} />
         </>
       )}
     </Screen>
@@ -188,10 +175,6 @@ const styles = StyleSheet.create({
   },
   textoNota: {
     flex: 1,
-  },
-  pie: {
-    gap: spacing.sm,
-    marginTop: spacing.sm,
   },
   centro: {
     textAlign: 'center',

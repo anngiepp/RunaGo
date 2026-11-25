@@ -1,7 +1,8 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { fechaCorta } from '@/lib/formato';
+import { fechaCorta, horaCorta } from '@/lib/formato';
 import { colors, fonts, radius, shadows, spacing, text } from '@/theme';
+import type { TipoRuta } from '@/types';
 
 type Parada = { id: number; titulo: string; fechaInicio: string; distrito: string };
 
@@ -10,6 +11,8 @@ type Props = {
   subtitulo: string;
   paradas: Parada[];
   totalEventos: number;
+  tipo: TipoRuta;
+  dias: number;
   guardadas?: number;
   esGuardada?: boolean;
   motivo?: string;
@@ -23,6 +26,8 @@ export function TarjetaRuta({
   subtitulo,
   paradas,
   totalEventos,
+  tipo,
+  dias,
   guardadas,
   esGuardada,
   motivo,
@@ -56,6 +61,21 @@ export function TarjetaRuta({
         ) : null}
       </View>
 
+      <View style={styles.etiquetas}>
+        <View style={[styles.tipo, tipo === 'SEMANA' && styles.tipoSemana]}>
+          <Ionicons
+            name={tipo === 'UN_DIA' ? 'sunny-outline' : 'calendar-outline'}
+            size={14}
+            color={colors.texto}
+          />
+          <Text style={styles.textoTipo}>
+            {tipo === 'UN_DIA'
+              ? `Un día${paradas[0] ? ` · ${fechaCorta(paradas[0].fechaInicio)}` : ''}`
+              : `Semana · ${dias} días`}
+          </Text>
+        </View>
+      </View>
+
       {motivo ? (
         <View style={styles.motivo}>
           <Ionicons
@@ -79,7 +99,8 @@ export function TarjetaRuta({
                 {parada.titulo}
               </Text>
               <Text style={text.cuerpoSm}>
-                {fechaCorta(parada.fechaInicio)} · {parada.distrito}
+                {tipo === 'UN_DIA' ? horaCorta(parada.fechaInicio) : fechaCorta(parada.fechaInicio)}{' '}
+                · {parada.distrito}
               </Text>
             </View>
           </View>
@@ -114,6 +135,28 @@ const styles = StyleSheet.create({
     fontFamily: fonts.bold,
     fontSize: 18,
     lineHeight: 24,
+    color: colors.texto,
+  },
+  etiquetas: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: spacing.xs,
+  },
+  tipo: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xs,
+    paddingVertical: 2,
+    paddingHorizontal: spacing.sm,
+    borderRadius: radius.pill,
+    backgroundColor: colors.crema,
+  },
+  tipoSemana: {
+    backgroundColor: colors.bordeSuave,
+  },
+  textoTipo: {
+    fontFamily: fonts.semibold,
+    fontSize: 12,
     color: colors.texto,
   },
   motivo: {

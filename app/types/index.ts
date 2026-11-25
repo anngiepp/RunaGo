@@ -83,10 +83,14 @@ export type EventoResumido = {
   distrito: string;
 };
 
+export type TipoRuta = 'UN_DIA' | 'SEMANA';
+
 export type RutaResumen = {
   id: number;
   nombre: string;
   descripcion: string;
+  tipo: TipoRuta;
+  dias: number;
   totalEventos: number;
   guardadas: number;
   esGuardada?: boolean;
@@ -111,6 +115,8 @@ export type RutaDetalle = RutaResumen & {
 export type RutaSugerida = {
   nombre: string;
   motivo: string;
+  tipo: TipoRuta;
+  dias: number;
   totalEventos: number;
   eventos: (Evento & { distanciaKm: number })[];
   tramos: Tramo[];
