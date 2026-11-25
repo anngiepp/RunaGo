@@ -132,7 +132,7 @@ Los pagos son simulados (Stripe en modo test); aquí solo se guarda el resultado
 | vecesAgregada | Int      | Veces que se agregó al plan. Por defecto `0`     |
 | creadaEn      | DateTime | Fecha de creación                                |
 
-Son las rutas populares (curadas). Las rutas sugeridas no se guardan: se calculan al momento.
+Son las rutas populares (curadas). Las rutas sugeridas no se guardan: se calculan al momento. El tipo de ruta (de un día o de semana) tampoco se guarda: la API lo calcula con las fechas de sus eventos.
 
 **Relaciones:** tiene muchos `RutaEvento` y `RutaGuardada`, que se borran si se borra la ruta.
 
@@ -166,7 +166,7 @@ La migración inicial activa RLS (Row Level Security) en todas las tablas. Así 
 
 ## Datos de ejemplo (seed)
 
-`npm run db:seed` crea 15 categorías, 8 lugares de Lima (coordenadas y ficha de transporte aproximadas), 30 eventos ficticios con fechas en los próximos 30 días, 8 rutas populares armadas solo con esos eventos, 1 administrador (`ADMIN_EMAIL` / `ADMIN_PASSWORD`) y 2 organizadores de prueba (`organizador1@runago.test` y `organizador2@runago.test`).
+`npm run db:seed` crea 15 categorías, 8 lugares de Lima (coordenadas y ficha de transporte aproximadas), 30 eventos ficticios con fechas en los próximos 30 días, 8 rutas populares armadas solo con esos eventos (5 de un día y 3 de semana, ninguna de más de 7 días), 1 administrador (`ADMIN_EMAIL` / `ADMIN_PASSWORD`) y 2 organizadores de prueba (`organizador1@runago.test` y `organizador2@runago.test`).
 
 Se puede correr varias veces sin duplicar datos. La contraseña de los organizadores sale de `ORGANIZADOR_PASSWORD` o, si no existe, se genera al azar y se muestra una sola vez en la consola, al crearlos.
 

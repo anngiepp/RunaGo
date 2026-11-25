@@ -69,7 +69,7 @@ Las rutas con token necesitan la cabecera `Authorization: Bearer <token>`. Las r
 | POST   | `/favorites/:eventId`      | Sí       | Guarda un evento en favoritos                                   |
 | DELETE | `/favorites/:eventId`      | Sí       | Quita un evento de favoritos                                    |
 | PUT    | `/favorites/:eventId/plan` | Sí       | Agrega o quita un evento del plan de salida                     |
-| GET    | `/plan`                    | Sí       | Plan de salida ordenado por fecha, con los tramos entre paradas |
+| GET    | `/plan`                    | Sí       | Plan de salida ordenado por fecha, con los tramos del mismo día |
 | GET    | `/recommendations`         | Sí       | Los 10 eventos más recomendados para el usuario                 |
 | GET    | `/routes/popular`          | Opcional | Rutas populares ordenadas por popularidad                       |
 | GET    | `/routes/suggested`        | Opcional | Hasta 3 rutas armadas con los eventos cerca de ti               |
@@ -234,7 +234,7 @@ GET /plan
 ```
 
 - Las paradas son los eventos con `enPlan: true` que todavía no terminan, ordenados por fecha.
-- Hay un tramo entre cada par de paradas seguidas.
+- Hay un tramo entre cada par de paradas seguidas **del mismo día** (en hora de Lima). Entre paradas de días distintos no hay tramo, porque no tiene sentido calcular un traslado de un día a otro; por eso `tramos` puede tener menos elementos que paradas − 1.
 - **Supuestos para estimar los tramos:**
   - la distancia es en línea recta (Haversine), no por calles
   - menos de 1 km se camina a **5 km/h** (`modo: "A_PIE"`)
@@ -269,6 +269,19 @@ Una **ruta** es una lista ordenada de 1 a 4 eventos para hacer en una salida. Ha
 - **Populares:** están guardadas en la base (tablas `rutas` y `rutas_eventos`) y el seed crea 8.
 - **Sugeridas:** se arman al momento con los eventos cercanos al usuario y no se guardan.
 
+Cada ruta trae su `tipo`, que se calcula solo a partir de las fechas de sus eventos (en hora de Lima). No es un campo de la base:
+
+| `tipo`   | Cuándo                                            | Tramos                                           |
+| -------- | ------------------------------------------------- | ------------------------------------------------ |
+| `UN_DIA` | Todos los eventos caen el mismo día               | Entre cada par de paradas, a pie o en transporte |
+| `SEMANA` | Los eventos entran en **7 días seguidos o menos** | Solo entre paradas del mismo día                 |
+
+También trae `dias`, el número de días distintos que ocupa. Una ruta que pasa de 7 días no se permite:
+
+- el seed no la crea (se detiene con un error)
+- `GET /routes/popular` y `GET /me/routes` no la muestran
+- `GET /routes/:id` y `POST /routes/:id/plan` responden `409` con `"Esta ruta ya no entra en 7 días"`
+
 Las rutas no venden nada ni agregan precios: cada evento conserva su precio referencial. Solo se muestran los eventos que todavía no terminan. Si una ruta popular se queda sin eventos próximos, deja de aparecer; vuelve al correr el seed otra vez, porque el seed calcula las fechas desde hoy.
 
 #### GET /routes/popular
@@ -289,17 +302,19 @@ GET /routes/popular?page=2&limit=5
     {
       "id": 7,
       "nombre": "Del Centro al mar en transporte",
-      "descripcion": "Del Cercado a Barranco pasando por Miraflores, con música en cada parada.",
+      "descripcion": "Del Cercado a Barranco pasando por Miraflores, en un solo día.",
+      "tipo": "UN_DIA",
+      "dias": 1,
       "totalEventos": 3,
       "guardadas": 4,
       "esGuardada": false,
       "popularidad": 11,
       "eventos": [
         {
-          "id": 5,
-          "titulo": "Jazz de Medianoche en el Centro",
-          "categoria": { "id": 3, "nombre": "Jazz" },
-          "fechaInicio": "2026-11-29T02:00:00.000Z",
+          "id": 17,
+          "titulo": "Ciclo de Cine Peruano Inventado",
+          "categoria": { "id": 9, "nombre": "Cine" },
+          "fechaInicio": "2026-12-01T16:00:00.000Z",
           "distrito": "Cercado de Lima"
         }
       ]
@@ -321,16 +336,18 @@ GET /routes/suggested?lat=-12.1211&lng=-77.0296   (Miraflores)
 GET /routes/suggested?lat=-12.1495&lng=-77.0228   (Barranco)
 ```
 
-`lat` y `lng` son obligatorios. Toma los eventos próximos a **5 km o menos** y arma **hasta 3 rutas de 1 a 4 eventos**:
+`lat` y `lng` son obligatorios. Toma los eventos a **5 km o menos** que empiezan en los **próximos 7 días**, para que cada ruta se pueda hacer en una semana, y arma **hasta 3 rutas de 1 a 4 eventos**:
 
-- **Con sesión:** la primera ruta junta los eventos que coinciden con tus intereses (hasta 4, los mejor puntuados por el recomendador). Su motivo es, por ejemplo, `"Coincide con: rock, indie"`.
-- **Las demás rutas, o todas si no hay sesión:** se arman con los eventos más cercanos que sobran, con el motivo `"Cerca de ti"`.
-- **Orden de cada ruta:** vecino más cercano. Desde tu ubicación va al evento más próximo, desde ahí al siguiente más próximo, y así.
+1. **Con sesión:** la primera ruta junta los eventos que coinciden con tus intereses (hasta 4, los mejor puntuados por el recomendador). Su motivo es, por ejemplo, `"Coincide con: rock, indie"`.
+2. **Rutas de un día:** cada día que tiene 2 o más eventos cerca da una ruta de ese día, con los más cercanos. Primero van los días con más eventos. Su motivo es `"Cerca de ti"`.
+3. **Ruta de la semana:** con los eventos sueltos que sobran, una ruta con los más cercanos.
+
+- **Orden de cada ruta:** por fecha y hora, como se haría la salida. Si dos eventos empiezan a la misma hora, va primero el más cercano a ti.
 - **Nombre:** sale de una plantilla.
-  - Si todos los eventos comparten categoría, "Tarde de jazz en Barranco" (Mañana antes de las 12, Tarde hasta las 19 y Noche después, en hora de Lima).
-  - Si la ruta sale de tus intereses, "Tu plan de rock e indie".
-  - Si no, "Plan cerca de ti", "Plan en Miraflores" o "Más planes cerca de ti".
-- **Tramos:** se calculan igual que en el plan, a pie (5 km/h) si es menos de 1 km y en transporte público (20 km/h) desde 1 km.
+  - Ruta de un día con todos los eventos de la misma categoría: "Tarde de jazz en Barranco" (Mañana antes de las 12, Tarde hasta las 19 y Noche después, en hora de Lima).
+  - Ruta que sale de tus intereses: "Tu plan de rock e indie" si es de un día, o "Tu semana de rock e indie" si es de varios días.
+  - Si no: "Plan del sábado cerca de ti" (un día) o "Tu semana cerca de ti" (varios días).
+- **Tramos:** se calculan igual que en el plan, solo entre paradas del mismo día. A pie (5 km/h) si es menos de 1 km; en transporte público (20 km/h) desde 1 km.
 
 ```json
 {
@@ -340,6 +357,8 @@ GET /routes/suggested?lat=-12.1495&lng=-77.0228   (Barranco)
     {
       "nombre": "Tu plan de indie, jazz y rock",
       "motivo": "Coincide con: indie, jazz, rock",
+      "tipo": "UN_DIA",
+      "dias": 1,
       "totalEventos": 4,
       "eventos": [{ "id": 4, "...": "...", "distanciaKm": 0.15 }],
       "tramos": [
@@ -362,9 +381,9 @@ GET /routes/7
 Responde `{ "ok": true, "ruta": {...} }` con los mismos datos de la lista, más:
 
 - los eventos completos en orden, igual que en `/events`
-- los `tramos` entre paradas y `minutosTotales`
+- los `tramos` entre paradas del mismo día y `minutosTotales`
 
-Si no existe o está inactiva, responde `404` con `"No encontramos esa ruta"`. Si el id no es un número, responde `400`.
+Si no existe o está inactiva, responde `404` con `"No encontramos esa ruta"`. Si ya pasa de 7 días, responde `409`. Si el id no es un número, responde `400`.
 
 #### Guardar rutas
 

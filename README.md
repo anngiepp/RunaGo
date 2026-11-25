@@ -4,25 +4,26 @@ Plataforma web y Android para descubrir eventos, lugares y experiencias en Perú
 
 Proyecto de titulación (línea StartUp) de Tecsup.
 
-## Esta rama: `feature/rutas-pantallas`
+## Esta rama: `feature/rutas-dia-semana`
 
-**Objetivo:** que el explorador vea y use las Rutas en la app: salidas armadas de 1 a 4 eventos, cerca de él o curadas por RunaGo.
+**Objetivo:** que las rutas y el plan se puedan hacer de verdad. Un tramo "12 min a pie" entre un evento del sábado y otro del miércoles no tiene sentido, ni un recorrido que zigzaguea por la ciudad.
 
-**Qué cambió (solo `app/`):**
+**Qué cambió:**
 
-- Pestaña **Rutas** en la navegación, con tres secciones:
-  - **Cerca de ti:** pide la ubicación y muestra hasta 3 rutas sugeridas con su motivo. Si no hay permiso, muestra un aviso y "Reintentar".
-  - **Populares:** tarjetas con nombre, descripción, eventos, cuántos la guardaron e indicador de guardada.
-  - **Guardadas:** las rutas que guardaste, con su estado vacío.
-- **Detalle de ruta:**
-  - paradas numeradas con línea punteada y los tramos "N min a pie" o "N min en transporte", con el mismo componente que el Plan
-  - botones "Agregar a mi plan", "Guardar ruta" (solo las populares) y "Abrir ruta en Google Maps", o "Cómo llegar" si la ruta tiene un solo evento
-- Al agregar una ruta al plan, avisa cuántos eventos entraron y cuántos ya estaban.
-- Se agregó `expo-location` para pedir la ubicación en Android.
+- **Dos tipos de ruta:** **de un día** (varios eventos el mismo día, en horas seguidas) y **de semana** (eventos en 7 días o menos).
+  - La API calcula el tipo con las fechas, así que no hizo falta una migración.
+  - Una ruta de más de 7 días no se permite: el seed no la crea y la API no la muestra.
+- **Tramos solo entre eventos del mismo día**, en el plan y en las rutas. Entre días distintos, la app muestra "Otro día · Mié 2 dic".
+- **Rutas sugeridas:** solo usan eventos de los próximos 7 días, arman rutas de un día cuando hay varios eventos el mismo día y ordenan por fecha y hora.
+- **Seed:** 5 rutas de un día y 3 de semana, solo moviendo fechas y horas de eventos de prueba, siempre relativas a hoy.
+- **Botones de Google Maps:**
+  - el principal lleva a la primera parada en transporte público
+  - "Abrir ruta completa" queda como opción secundaria
+- 10 pruebas nuevas en la API (74 en total), incluido el cálculo del tipo.
 
-**Qué representa en la aplicación:** en vez de juntar eventos uno por uno, el explorador elige una salida ya armada y la pasa a su plan con un toque.
+**Qué representa en la aplicación:** una ruta de un día es una salida que se puede hacer en una tarde, y una de semana es un plan para varios días. Ninguna te pide un traslado imposible.
 
-**Cómo verlo:** en `app/` corre `npm install` (por `expo-location`). Con la API corriendo y el seed al día, corre `npx expo start --clear` y presiona `w`. Entra a Rutas y permite la ubicación. Abre una ruta popular, guárdala y agrégala al plan. Después revisa la pestaña Plan.
+**Cómo verlo:** en `api/` corre `npm run db:seed` (deja las fechas desde hoy) y `npm run dev`. En `app/` corre `npx expo start --clear` y presiona `w`. En Rutas → Populares, compara "Del Centro al mar en transporte" (un día) con "Ruta de ferias y mercados" (semana).
 
 ## ¿Qué es RunaGo?
 

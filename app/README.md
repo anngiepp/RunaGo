@@ -103,7 +103,7 @@ La API ya permite el origen `http://localhost:8081` (la web de Expo en desarroll
 ## Favoritos, plan y perfil
 
 - **Favoritos:** `context/FavoritosContext.tsx` carga `GET /favorites` al iniciar sesión y guarda qué eventos son favoritos y cuáles están en el plan. Así el corazón (`components/BotonFavorito.tsx`) y "Al plan" (`components/BotonPlan.tsx`) se ven igual en Explorar, el Detalle, Favoritos y Perfil. Los cambios se ven al instante y, si la API falla, se deshacen y se muestra el error.
-- **Plan** (`app/(tabs)/plan.tsx`): usa `GET /plan`, que devuelve las paradas ordenadas por fecha y los tramos entre ellas. Los minutos son estimados por la API (a pie bajo 1 km, en transporte público desde 1 km).
+- **Plan** (`app/(tabs)/plan.tsx`): usa `GET /plan`, que devuelve las paradas ordenadas por fecha y los tramos entre las del mismo día. Los minutos son estimados por la API (a pie bajo 1 km, en transporte público desde 1 km). Usa los mismos componentes de paradas y de Google Maps que las Rutas.
 - **Rutas en Google Maps:**
   - cada tramo se abre en transporte público, desde la parada anterior hasta la siguiente
   - "Abrir ruta en Google Maps" abre todas las paradas en orden (hasta 10)
@@ -113,24 +113,38 @@ La API ya permite el origen `http://localhost:8081` (la web de Expo en desarroll
 
 ## Rutas
 
-Pestaña **Rutas** (`app/(tabs)/rutas.tsx`), con tres secciones:
+Pestaña **Rutas** (`app/(tabs)/rutas.tsx`). Hay rutas de **un día** (varios eventos el mismo día, en horas seguidas) y de **semana** (eventos en 7 días o menos). La API calcula el tipo con las fechas, y cada tarjeta lo muestra: "Un día · Sáb 28 nov" o "Semana · 3 días".
 
-- **Cerca de ti:** pide la ubicación y muestra hasta 3 rutas sugeridas de `GET /routes/suggested`, con su nombre, el motivo ("Coincide con: …" o "Cerca de ti") y sus paradas.
+Tiene tres secciones:
+
+- **Cerca de ti:** pide la ubicación y muestra hasta 3 rutas sugeridas de `GET /routes/suggested`, armadas con eventos a 5 km o menos y de los próximos 7 días.
+  - Cada ruta muestra su nombre, el motivo ("Coincide con: …" o "Cerca de ti") y sus paradas.
   - En web usa la ubicación del navegador (`lib/ubicacion.web.ts`) y en Android, `expo-location` (`lib/ubicacion.ts`).
   - Si no hay permiso, muestra "Activa tu ubicación para ver rutas cerca de ti" con un botón para reintentar.
   - La ubicación no se guarda.
 - **Populares:** las rutas de `GET /routes/popular`, con su descripción, cantidad de eventos, cuántos la guardaron y el indicador de guardada.
 - **Guardadas:** las rutas de `GET /me/routes`, con su estado vacío ("Aún no guardas rutas").
 
+**Paradas y tramos** (`components/ListaParadas.tsx`, compartido con la pestaña Plan):
+
+- Las paradas van numeradas, en orden de fecha y hora.
+- Si son de varios días, se agrupan por día ("Vie 27 nov", "Otro día · Mié 2 dic").
+- Entre paradas del mismo día aparece el tramo ("N min a pie" o "N min en transporte"); entre días distintos no hay tramo.
+- Tocar una parada abre el Detalle del evento, y tocar un tramo abre ese tramo en transporte público.
+
+**Botones de Google Maps** (`components/AccionesMapa.tsx`, en el detalle de ruta y en el Plan):
+
+- **Principal:** "Cómo llegar a la primera parada", en transporte público desde tu ubicación ("Cómo llegar" si solo hay un evento).
+- **Secundario:** "Abrir ruta completa en Google Maps" en las rutas de un día. Si hay varios días, "Ver la ruta del Mié 2 dic", solo con las paradas del primer día.
+- Avisa que con varias paradas Google Maps muestra el recorrido en carro, porque no calcula transporte público con paradas intermedias.
+
 **Detalle de ruta** (`components/DetalleRuta.tsx`):
 
-- Muestra las paradas numeradas y los tramos con `components/ListaParadas.tsx`, el mismo componente de la pestaña Plan. Tocar una parada abre el Detalle del evento, y tocar un tramo abre la ruta en transporte público.
-- Tiene los botones "Agregar a mi plan" y "Abrir ruta en Google Maps" ("Cómo llegar" si la ruta tiene un solo evento).
 - **Rutas populares** (`app/ruta/[id].tsx`): se cargan con `GET /routes/:id`. Se pueden guardar ("Guardar ruta") y se agregan al plan con `POST /routes/:id/plan`.
 - **Rutas sugeridas** (`app/ruta/sugerida/[indice].tsx`): no tienen id en la API ni se guardan.
   - El detalle usa los datos que llegaron en la lista, que `services/rutas.ts` recuerda mientras la app está abierta.
   - Se agregan al plan evento por evento con `PUT /favorites/:eventId/plan`, sin repetir los que ya estaban.
-  - Si se recarga la página, el detalle pide volver a Rutas para armarlas de nuevo.
+  - Si se recarga la página, el detalle pide volver a Rutas.
 - Después de agregar, avisa cuántos eventos entraron y cuántos ya estaban, con un enlace a "Ver mi plan". Si la sesión venció, pide iniciar sesión.
 
 ## Cómo llegar
