@@ -146,7 +146,7 @@ const eventos: EventoEjemplo[] = [
     titulo: 'Rock en la Reserva: Bandas Emergentes',
     categoria: 'Rock',
     lugar: 2,
-    dias: 12,
+    dias: 5,
     hora: 17,
     horas: 5,
     precio: 25,
@@ -157,7 +157,7 @@ const eventos: EventoEjemplo[] = [
     titulo: 'Sesiones Indie al Atardecer',
     categoria: 'Indie',
     lugar: 6,
-    dias: 5,
+    dias: 6,
     hora: 18,
     horas: 3,
     precio: 20,
@@ -179,8 +179,8 @@ const eventos: EventoEjemplo[] = [
     titulo: 'Jazz de Medianoche en el Centro',
     categoria: 'Jazz',
     lugar: 0,
-    dias: 7,
-    hora: 21,
+    dias: 8,
+    hora: 22,
     horas: 2,
     precio: 45,
     etiquetas: ['jazz', 'noche'],
@@ -223,8 +223,8 @@ const eventos: EventoEjemplo[] = [
     titulo: 'Batalla de Rimas Lima Norte-Sur',
     categoria: 'Hip hop',
     lugar: 4,
-    dias: 4,
-    hora: 17,
+    dias: 6,
+    hora: 14,
     horas: 3,
     precio: null,
     etiquetas: ['hip hop', 'freestyle', 'gratis'],
@@ -245,8 +245,8 @@ const eventos: EventoEjemplo[] = [
     titulo: 'Muros que Hablan: Recorrido de Grafiti',
     categoria: 'Arte urbano',
     lugar: 6,
-    dias: 6,
-    hora: 10,
+    dias: 4,
+    hora: 14,
     horas: 2,
     precio: null,
     etiquetas: ['grafiti', 'recorrido', 'gratis'],
@@ -256,8 +256,8 @@ const eventos: EventoEjemplo[] = [
     titulo: 'Stencil Lab para Principiantes',
     categoria: 'Arte urbano',
     lugar: 1,
-    dias: 19,
-    hora: 15,
+    dias: 4,
+    hora: 10,
     horas: 3,
     precio: 20,
     etiquetas: ['stencil', 'taller'],
@@ -278,7 +278,7 @@ const eventos: EventoEjemplo[] = [
     titulo: 'Feria de Sabores de Mercado',
     categoria: 'Gastronomía',
     lugar: 7,
-    dias: 16,
+    dias: 2,
     hora: 9,
     horas: 6,
     precio: null,
@@ -300,7 +300,7 @@ const eventos: EventoEjemplo[] = [
     titulo: 'Monólogos de Medianoche',
     categoria: 'Teatro',
     lugar: 3,
-    dias: 22,
+    dias: 13,
     hora: 21,
     horas: 2,
     precio: 40,
@@ -311,8 +311,8 @@ const eventos: EventoEjemplo[] = [
     titulo: 'Ciclo de Cine Peruano Inventado',
     categoria: 'Cine',
     lugar: 1,
-    dias: 8,
-    hora: 19,
+    dias: 6,
+    hora: 11,
     horas: 3,
     precio: null,
     etiquetas: ['cine', 'gratis'],
@@ -333,7 +333,7 @@ const eventos: EventoEjemplo[] = [
     titulo: 'Feria del Libro Independiente de Miraflores',
     categoria: 'Ferias',
     lugar: 4,
-    dias: 11,
+    dias: 7,
     hora: 10,
     horas: 9,
     precio: null,
@@ -344,7 +344,7 @@ const eventos: EventoEjemplo[] = [
     titulo: 'Mercadito de Diseño Joven',
     categoria: 'Ferias',
     lugar: 6,
-    dias: 24,
+    dias: 8,
     hora: 11,
     horas: 8,
     precio: null,
@@ -366,7 +366,7 @@ const eventos: EventoEjemplo[] = [
     titulo: 'Taller de Tejido Andino',
     categoria: 'Cultura andina',
     lugar: 1,
-    dias: 20,
+    dias: 13,
     hora: 10,
     horas: 3,
     precio: 25,
@@ -388,8 +388,8 @@ const eventos: EventoEjemplo[] = [
     titulo: 'Skate Jam en el Parque',
     categoria: 'Deporte',
     lugar: 4,
-    dias: 27,
-    hora: 15,
+    dias: 4,
+    hora: 16,
     horas: 4,
     precio: null,
     etiquetas: ['skate', 'gratis'],
@@ -410,7 +410,7 @@ const eventos: EventoEjemplo[] = [
     titulo: 'Meditación Guiada en el Museo',
     categoria: 'Bienestar',
     lugar: 1,
-    dias: 23,
+    dias: 13,
     hora: 9,
     horas: 1,
     precio: 10,
@@ -421,7 +421,7 @@ const eventos: EventoEjemplo[] = [
     titulo: 'Festival Ficticio de Bandas Universitarias',
     categoria: 'Festivales',
     lugar: 2,
-    dias: 28,
+    dias: 8,
     hora: 14,
     horas: 8,
     precio: 40,
@@ -432,8 +432,8 @@ const eventos: EventoEjemplo[] = [
     titulo: 'Festival de Luces y Música del Centro',
     categoria: 'Festivales',
     lugar: 0,
-    dias: 30,
-    hora: 18,
+    dias: 8,
+    hora: 17,
     horas: 5,
     precio: null,
     etiquetas: ['festival', 'luces', 'gratis'],
@@ -443,7 +443,7 @@ const eventos: EventoEjemplo[] = [
     titulo: 'Charla: Historia Secreta de Lima (Ficticia)',
     categoria: 'Cultura general',
     lugar: 5,
-    dias: 26,
+    dias: 2,
     hora: 19,
     horas: 2,
     precio: null,
@@ -463,16 +463,18 @@ const eventos: EventoEjemplo[] = [
   },
 ];
 
-// Rutas populares: solo con eventos que existen arriba (por título), en el orden de la salida
+// Rutas populares: solo con eventos que existen arriba (por título), en orden de fecha y hora.
+// Las de un día tienen todos sus eventos el mismo día; las de semana, en 7 días o menos.
+// "antes" es el nombre anterior de una ruta renombrada, para actualizarla en vez de duplicarla
 const rutas = [
   {
     nombre: 'Noche de jazz y luces en el Centro',
-    descripcion: 'Jazz de medianoche y un festival de luces en pleno Centro de Lima.',
-    eventos: ['Jazz de Medianoche en el Centro', 'Festival de Luces y Música del Centro'],
+    descripcion: 'Un festival de luces al caer la tarde y jazz de medianoche en el Centro de Lima.',
+    eventos: ['Festival de Luces y Música del Centro', 'Jazz de Medianoche en el Centro'],
   },
   {
     nombre: 'Ruta de ferias y mercados',
-    descripcion: 'Sabores de mercado, libros independientes y diseño joven en tres distritos.',
+    descripcion: 'Una semana de ferias: sabores de mercado, libros independientes y diseño joven.',
     eventos: [
       'Feria de Sabores de Mercado',
       'Feria del Libro Independiente de Miraflores',
@@ -481,16 +483,18 @@ const rutas = [
   },
   {
     nombre: 'Sabores e historia de Lima',
-    descripcion: 'Cebiche, comida de mercado y una charla sobre la historia de la ciudad.',
+    descripcion:
+      'Feria de mercado, cebiche al mediodía y una charla sobre la historia de la ciudad.',
     eventos: [
-      'Ruta del Cebiche Imaginario',
       'Feria de Sabores de Mercado',
+      'Ruta del Cebiche Imaginario',
       'Charla: Historia Secreta de Lima (Ficticia)',
     ],
   },
   {
     nombre: 'Rock y buena vibra',
-    descripcion: 'Guitarras eléctricas, bandas emergentes y un festival universitario.',
+    descripcion:
+      'Una semana de guitarras eléctricas, bandas emergentes y un festival universitario.',
     eventos: [
       'Noche de Guitarras Eléctricas Vol. 3',
       'Rock en la Reserva: Bandas Emergentes',
@@ -499,34 +503,35 @@ const rutas = [
   },
   {
     nombre: 'Arte urbano sin prisa',
-    descripcion: 'Grafiti en Barranco, stencil en el MALI y skate en Miraflores.',
+    descripcion: 'Stencil en el MALI, grafiti en Barranco y skate en Miraflores, en un solo día.',
     eventos: [
-      'Muros que Hablan: Recorrido de Grafiti',
       'Stencil Lab para Principiantes',
+      'Muros que Hablan: Recorrido de Grafiti',
       'Skate Jam en el Parque',
     ],
   },
   {
-    nombre: 'Plan gratis, noche memorable',
-    descripcion: 'Cine, luces e historia de Lima sin gastar un sol en la entrada.',
+    nombre: 'Una semana de planes gratis',
+    antes: 'Plan gratis, noche memorable',
+    descripcion: 'Historia, rimas y luces en una semana sin pagar entrada.',
     eventos: [
-      'Ciclo de Cine Peruano Inventado',
-      'Festival de Luces y Música del Centro',
       'Charla: Historia Secreta de Lima (Ficticia)',
+      'Batalla de Rimas Lima Norte-Sur',
+      'Festival de Luces y Música del Centro',
     ],
   },
   {
     nombre: 'Del Centro al mar en transporte',
-    descripcion: 'Del Cercado a Barranco pasando por Miraflores, con música en cada parada.',
+    descripcion: 'Del Cercado a Barranco pasando por Miraflores, en un solo día.',
     eventos: [
-      'Jazz de Medianoche en el Centro',
-      'Cuarteto Imaginario: Jazz y Bossa',
+      'Ciclo de Cine Peruano Inventado',
+      'Batalla de Rimas Lima Norte-Sur',
       'Sesiones Indie al Atardecer',
     ],
   },
   {
     nombre: 'Cultura de la mañana a la noche',
-    descripcion: 'Meditación, tejido andino, zampoñas y monólogos para un día completo.',
+    descripcion: 'Meditación, tejido andino, zampoñas y monólogos en un día completo.',
     eventos: [
       'Meditación Guiada en el Museo',
       'Taller de Tejido Andino',
@@ -535,6 +540,31 @@ const rutas = [
     ],
   },
 ];
+
+const MAXIMO_DIAS_RUTA = 7;
+
+// Antes de guardar, revisa que cada ruta tenga de 1 a 4 eventos, en orden de fecha y en 7 días o menos
+function revisarRutas() {
+  for (const ruta of rutas) {
+    const datos = ruta.eventos.map((titulo) => {
+      const evento = eventos.find((e) => e.titulo === titulo);
+      if (!evento)
+        throw new Error(`La ruta "${ruta.nombre}" usa un evento que no existe: ${titulo}`);
+      return evento;
+    });
+    if (datos.length < 1 || datos.length > 4) {
+      throw new Error(`La ruta "${ruta.nombre}" debe tener de 1 a 4 eventos`);
+    }
+    const momentos = datos.map((evento) => evento.dias * 24 + evento.hora);
+    if (momentos.some((momento, i) => i > 0 && momento < momentos[i - 1])) {
+      throw new Error(`Los eventos de la ruta "${ruta.nombre}" no están en orden de fecha`);
+    }
+    const dias = datos.map((evento) => evento.dias);
+    if (Math.max(...dias) - Math.min(...dias) + 1 > MAXIMO_DIAS_RUTA) {
+      throw new Error(`La ruta "${ruta.nombre}" pasa de ${MAXIMO_DIAS_RUTA} días`);
+    }
+  }
+}
 
 // Lima está en UTC-5 todo el año
 function fechaLima(dias: number, hora: number) {
@@ -578,6 +608,7 @@ async function crearOrganizador(nombre: string, correo: string) {
 }
 
 async function main() {
+  revisarRutas();
   await crearAdmin();
   const organizadores = [
     await crearOrganizador('Colectivo Sonido Lima (prueba)', 'organizador1@runago.test'),
@@ -628,13 +659,21 @@ async function main() {
     }
   }
 
-  // Rutas: se actualizan por nombre y se vuelven a armar sus eventos, sin duplicar
+  // Rutas: se actualizan por nombre (o por su nombre anterior) y se vuelven a armar sus eventos
   for (const ruta of rutas) {
-    const guardada = await prisma.ruta.upsert({
-      where: { nombre: ruta.nombre },
-      update: { descripcion: ruta.descripcion },
-      create: { nombre: ruta.nombre, descripcion: ruta.descripcion },
-    });
+    const anterior = ruta.antes
+      ? await prisma.ruta.findUnique({ where: { nombre: ruta.antes } })
+      : null;
+    const guardada = anterior
+      ? await prisma.ruta.update({
+          where: { id: anterior.id },
+          data: { nombre: ruta.nombre, descripcion: ruta.descripcion },
+        })
+      : await prisma.ruta.upsert({
+          where: { nombre: ruta.nombre },
+          update: { descripcion: ruta.descripcion },
+          create: { nombre: ruta.nombre, descripcion: ruta.descripcion },
+        });
     const eventosRuta = await Promise.all(
       ruta.eventos.map((titulo) => prisma.evento.findFirstOrThrow({ where: { titulo } })),
     );
