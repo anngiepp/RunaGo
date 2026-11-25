@@ -48,24 +48,30 @@ export function ListaParadas({ paradas, tramos, onQuitar, quitando, onError }: P
                   <Text style={styles.textoNumero}>{i + 1}</Text>
                 </View>
               </View>
-              <Pressable
-                onPress={() => router.push(`/evento/${parada.id}`)}
-                accessibilityRole="button"
-                accessibilityLabel={`Ver ${parada.titulo}`}
-                style={({ pressed }) => [styles.tarjeta, pressed && styles.presionada]}
-              >
-                <View style={styles.textoTarjeta}>
-                  <Text style={styles.hora}>
-                    {variosDias ? `${fechaCorta(parada.fechaInicio)} · ` : ''}
-                    {horaCorta(parada.fechaInicio)}
-                  </Text>
-                  <Text style={styles.titulo} numberOfLines={2}>
-                    {parada.titulo}
-                  </Text>
-                  <Text style={text.cuerpoSm} numberOfLines={1}>
-                    {parada.lugar.nombre} · {parada.lugar.distrito}
-                  </Text>
-                </View>
+              <View style={styles.tarjeta}>
+                <Pressable
+                  onPress={() => router.push(`/evento/${parada.id}`)}
+                  accessibilityRole="button"
+                  accessibilityLabel={`Ver ${parada.titulo}`}
+                  style={({ pressed }) => [styles.contenidoTarjeta, pressed && styles.presionada]}
+                >
+                  <View style={styles.textoTarjeta}>
+                    <Text style={styles.hora}>
+                      {variosDias ? `${fechaCorta(parada.fechaInicio)} · ` : ''}
+                      {horaCorta(parada.fechaInicio)}
+                    </Text>
+                    <Text style={styles.titulo} numberOfLines={2}>
+                      {parada.titulo}
+                    </Text>
+                    <Text style={text.cuerpoSm} numberOfLines={1}>
+                      {parada.lugar.nombre} · {parada.lugar.distrito}
+                    </Text>
+                  </View>
+                  {!onQuitar ? (
+                    <Ionicons name="chevron-forward" size={18} color={colors.textoSuave} />
+                  ) : null}
+                </Pressable>
+                {/* La X va al lado del Pressable: en web no puede haber un botón dentro de otro */}
                 {onQuitar ? (
                   <Pressable
                     onPress={() => onQuitar(parada.id)}
@@ -77,10 +83,8 @@ export function ListaParadas({ paradas, tramos, onQuitar, quitando, onError }: P
                   >
                     <Ionicons name="close" size={20} color={colors.textoSuave} />
                   </Pressable>
-                ) : (
-                  <Ionicons name="chevron-forward" size={18} color={colors.textoSuave} />
-                )}
-              </Pressable>
+                ) : null}
+              </View>
             </View>
 
             {tramo && siguiente ? (
@@ -162,13 +166,18 @@ const styles = StyleSheet.create({
     flex: 1,
     flexDirection: 'row',
     alignItems: 'flex-start',
-    gap: spacing.sm,
-    padding: spacing.md,
     borderRadius: radius.lg,
     borderWidth: 1,
     borderColor: colors.borde,
     backgroundColor: colors.blanco,
     ...shadows.suave,
+  },
+  contenidoTarjeta: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: spacing.sm,
+    padding: spacing.md,
   },
   presionada: {
     opacity: 0.85,
@@ -189,7 +198,7 @@ const styles = StyleSheet.create({
     color: colors.texto,
   },
   quitar: {
-    padding: 2,
+    padding: spacing.md,
   },
   tramo: {
     flexDirection: 'row',

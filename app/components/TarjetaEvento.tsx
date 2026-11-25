@@ -16,41 +16,44 @@ type Props = {
 
 export function TarjetaEvento({ evento, onPress, onErrorFavorito, style }: Props) {
   return (
-    <Pressable
-      onPress={onPress}
-      accessibilityRole="button"
-      accessibilityLabel={`Ver ${evento.titulo}`}
-      style={({ pressed }) => [styles.tarjeta, pressed && styles.presionada, style]}
-    >
-      <View>
-        <PortadaEvento
-          imagenUrl={evento.imagenUrl}
-          categoria={evento.categoria.nombre}
-          style={styles.portada}
-        />
-        <View style={styles.insignia}>
-          <Insignia texto={evento.categoria.nombre} />
+    // El corazón va al lado del Pressable y no dentro: en web no puede haber un botón dentro de otro
+    <View style={[styles.tarjeta, style]}>
+      <Pressable
+        onPress={onPress}
+        accessibilityRole="button"
+        accessibilityLabel={`Ver ${evento.titulo}`}
+        style={({ pressed }) => pressed && styles.presionada}
+      >
+        <View>
+          <PortadaEvento
+            imagenUrl={evento.imagenUrl}
+            categoria={evento.categoria.nombre}
+            style={styles.portada}
+          />
+          <View style={styles.insignia}>
+            <Insignia texto={evento.categoria.nombre} />
+          </View>
         </View>
-        <View style={styles.favorito}>
-          <BotonFavorito eventoId={evento.id} onError={onErrorFavorito} />
+        <View style={styles.contenido}>
+          <Text style={styles.titulo} numberOfLines={2}>
+            {evento.titulo}
+          </Text>
+          <View style={styles.fila}>
+            <Ionicons name="calendar-outline" size={14} color={colors.textoSuave} />
+            <Text style={text.cuerpoSm}>{fechaCorta(evento.fechaInicio)}</Text>
+            <Text style={text.cuerpoSm}>·</Text>
+            <Ionicons name="location-outline" size={14} color={colors.textoSuave} />
+            <Text style={text.cuerpoSm}>{evento.lugar.distrito}</Text>
+          </View>
+          <Text style={styles.precio}>
+            Precio referencial: {precioReferencial(evento.precioReferencia)}
+          </Text>
         </View>
+      </Pressable>
+      <View style={styles.favorito}>
+        <BotonFavorito eventoId={evento.id} onError={onErrorFavorito} />
       </View>
-      <View style={styles.contenido}>
-        <Text style={styles.titulo} numberOfLines={2}>
-          {evento.titulo}
-        </Text>
-        <View style={styles.fila}>
-          <Ionicons name="calendar-outline" size={14} color={colors.textoSuave} />
-          <Text style={text.cuerpoSm}>{fechaCorta(evento.fechaInicio)}</Text>
-          <Text style={text.cuerpoSm}>·</Text>
-          <Ionicons name="location-outline" size={14} color={colors.textoSuave} />
-          <Text style={text.cuerpoSm}>{evento.lugar.distrito}</Text>
-        </View>
-        <Text style={styles.precio}>
-          Precio referencial: {precioReferencial(evento.precioReferencia)}
-        </Text>
-      </View>
-    </Pressable>
+    </View>
   );
 }
 

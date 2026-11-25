@@ -173,28 +173,30 @@ function EditarIntereses({ usuario, onListo }: { usuario: Usuario; onListo: () =
 
 function FilaFavorito({ evento }: { evento: EventoFavorito }) {
   return (
-    <Pressable
-      onPress={() => router.push(`/evento/${evento.id}`)}
-      accessibilityRole="button"
-      accessibilityLabel={`Ver ${evento.titulo}`}
-      style={({ pressed }) => [styles.favorito, pressed && styles.presionado]}
-    >
-      <PortadaEvento
-        imagenUrl={evento.imagenUrl}
-        categoria={evento.categoria.nombre}
-        style={styles.miniatura}
-      />
-      <View style={styles.textoFavorito}>
-        <Insignia texto={evento.categoria.nombre} />
-        <Text style={styles.tituloFavorito} numberOfLines={2}>
-          {evento.titulo}
-        </Text>
-        <Text style={text.cuerpoSm}>
-          {fechaCorta(evento.fechaInicio)} · {evento.lugar.distrito}
-        </Text>
-      </View>
+    <View style={styles.favorito}>
+      <Pressable
+        onPress={() => router.push(`/evento/${evento.id}`)}
+        accessibilityRole="button"
+        accessibilityLabel={`Ver ${evento.titulo}`}
+        style={({ pressed }) => [styles.enlaceFavorito, pressed && styles.presionado]}
+      >
+        <PortadaEvento
+          imagenUrl={evento.imagenUrl}
+          categoria={evento.categoria.nombre}
+          style={styles.miniatura}
+        />
+        <View style={styles.textoFavorito}>
+          <Insignia texto={evento.categoria.nombre} />
+          <Text style={styles.tituloFavorito} numberOfLines={2}>
+            {evento.titulo}
+          </Text>
+          <Text style={text.cuerpoSm}>
+            {fechaCorta(evento.fechaInicio)} · {evento.lugar.distrito}
+          </Text>
+        </View>
+      </Pressable>
       <BotonFavorito eventoId={evento.id} />
-    </Pressable>
+    </View>
   );
 }
 
@@ -422,6 +424,12 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.borde,
     backgroundColor: colors.blanco,
+  },
+  enlaceFavorito: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
   },
   presionado: {
     opacity: 0.85,
