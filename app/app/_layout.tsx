@@ -48,6 +48,8 @@ function Navegacion() {
         <Stack.Screen name="(tabs)" />
         <Stack.Screen name="evento/[id]" />
         <Stack.Screen name="favoritos" />
+        <Stack.Screen name="ruta/[id]" />
+        <Stack.Screen name="ruta/sugerida/[indice]" />
         <Stack.Screen
           name="componentes"
           options={{ headerShown: true, title: 'Componentes (temporal)' }}
