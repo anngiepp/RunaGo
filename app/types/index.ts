@@ -74,3 +74,50 @@ export type Plan = {
   tramos: Tramo[];
   minutosTotales: number;
 };
+
+export type EventoResumido = {
+  id: number;
+  titulo: string;
+  categoria: Categoria;
+  fechaInicio: string;
+  distrito: string;
+};
+
+export type RutaResumen = {
+  id: number;
+  nombre: string;
+  descripcion: string;
+  totalEventos: number;
+  guardadas: number;
+  esGuardada?: boolean;
+  eventos: EventoResumido[];
+};
+
+export type PaginaRutas = {
+  rutas: (RutaResumen & { popularidad: number })[];
+  pagina: number;
+  porPagina: number;
+  total: number;
+  totalPaginas: number;
+};
+
+export type RutaDetalle = RutaResumen & {
+  eventos: Evento[];
+  tramos: Tramo[];
+  minutosTotales: number;
+};
+
+// Las sugeridas se arman al momento: no tienen id ni se guardan
+export type RutaSugerida = {
+  nombre: string;
+  motivo: string;
+  totalEventos: number;
+  eventos: (Evento & { distanciaKm: number })[];
+  tramos: Tramo[];
+  minutosTotales: number;
+};
+
+export type ResultadoPlanRuta = {
+  agregados: number[];
+  yaEstaban: number[];
+};
