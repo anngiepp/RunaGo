@@ -1,6 +1,7 @@
 import { prisma } from '../lib/prisma';
 import { HttpError } from '../lib/http-error';
 import { distanciaKm, redondear } from '../lib/distancia';
+import { mismoDia } from '../lib/dias';
 import { eventosProximos, formatearEvento, incluirEvento } from './evento.service';
 
 // Supuestos para estimar los tramos del plan (distancia en línea recta):
@@ -73,15 +74,21 @@ export function estimarTramo(distancia: number) {
   };
 }
 
-// Un tramo entre cada par de paradas seguidas (lo usan el plan y las rutas)
-export function calcularTramos(paradas: { id: number; latitud: number; longitud: number }[]) {
-  return paradas.slice(1).map((hasta, i) => {
+// Un tramo entre cada par de paradas seguidas del mismo día (lo usan el plan y las rutas).
+// Entre días distintos no hay tramo: no tiene sentido calcular un traslado de un día a otro
+export function calcularTramos(
+  paradas: { id: number; latitud: number; longitud: number; fechaInicio: Date }[],
+) {
+  return paradas.slice(1).flatMap((hasta, i) => {
     const desde = paradas[i];
-    return {
-      desdeEventoId: desde.id,
-      hastaEventoId: hasta.id,
-      ...estimarTramo(distanciaKm(desde, hasta)),
-    };
+    if (!mismoDia(desde.fechaInicio, hasta.fechaInicio)) return [];
+    return [
+      {
+        desdeEventoId: desde.id,
+        hastaEventoId: hasta.id,
+        ...estimarTramo(distanciaKm(desde, hasta)),
+      },
+    ];
   });
 }
 
