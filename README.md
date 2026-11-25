@@ -4,22 +4,25 @@ Plataforma web y Android para descubrir eventos, lugares y experiencias en Perú
 
 Proyecto de titulación (línea StartUp) de Tecsup.
 
-## Esta rama: `feature/rutas-api`
+## Esta rama: `feature/rutas-pantallas`
 
-**Objetivo:** que la API ofrezca "Rutas": salidas armadas de 1 a 4 eventos, para que el explorador no tenga que juntarlos uno por uno.
+**Objetivo:** que el explorador vea y use las Rutas en la app: salidas armadas de 1 a 4 eventos, cerca de él o curadas por RunaGo.
 
-**Qué cambió (solo `api/`):**
+**Qué cambió (solo `app/`):**
 
-- Migración que solo agrega 3 tablas: `rutas`, `rutas_eventos` (eventos en orden) y `rutas_guardadas`.
-- El seed crea 8 rutas populares solo con eventos que ya existen, y se puede correr varias veces sin duplicar.
-- **Rutas populares** (`GET /routes/popular`): ordenadas por guardadas, veces agregadas al plan y coincidencias con tus intereses.
-- **Rutas sugeridas** (`GET /routes/suggested`): hasta 3 rutas con eventos a 5 km o menos de tu ubicación. Si hay sesión, primero van los que coinciden con tus intereses. Los eventos se ordenan por cercanía y traen los tramos a pie o en transporte.
-- Detalle de una ruta, guardar y quitar (`/routes/:id/save`), mis rutas (`GET /me/routes`) y agregar una ruta completa al plan (`POST /routes/:id/plan`), sin duplicar eventos.
-- 18 pruebas nuevas; en total, 64 pruebas en la API.
+- Pestaña **Rutas** en la navegación, con tres secciones:
+  - **Cerca de ti:** pide la ubicación y muestra hasta 3 rutas sugeridas con su motivo. Si no hay permiso, muestra un aviso y "Reintentar".
+  - **Populares:** tarjetas con nombre, descripción, eventos, cuántos la guardaron e indicador de guardada.
+  - **Guardadas:** las rutas que guardaste, con su estado vacío.
+- **Detalle de ruta:**
+  - paradas numeradas con línea punteada y los tramos "N min a pie" o "N min en transporte", con el mismo componente que el Plan
+  - botones "Agregar a mi plan", "Guardar ruta" (solo las populares) y "Abrir ruta en Google Maps", o "Cómo llegar" si la ruta tiene un solo evento
+- Al agregar una ruta al plan, avisa cuántos eventos entraron y cuántos ya estaban.
+- Se agregó `expo-location` para pedir la ubicación en Android.
 
-**Qué representa en la aplicación:** el explorador va a poder elegir una salida ya armada ("Del Centro al mar en transporte"), o una que se arma cerca de donde está, y pasarla a su plan con un toque. Las pantallas se conectan en una rama siguiente.
+**Qué representa en la aplicación:** en vez de juntar eventos uno por uno, el explorador elige una salida ya armada y la pasa a su plan con un toque.
 
-**Cómo verlo:** en `api/`, `npx prisma migrate deploy`, `npm run db:seed` y `npm test`. Con la API corriendo, abre http://localhost:3000/routes/popular o http://localhost:3000/routes/suggested?lat=-12.1495&lng=-77.0228.
+**Cómo verlo:** en `app/` corre `npm install` (por `expo-location`). Con la API corriendo y el seed al día, corre `npx expo start --clear` y presiona `w`. Entra a Rutas y permite la ubicación. Abre una ruta popular, guárdala y agrégala al plan. Después revisa la pestaña Plan.
 
 ## ¿Qué es RunaGo?
 

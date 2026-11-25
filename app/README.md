@@ -111,6 +111,28 @@ La API ya permite el origen `http://localhost:8081` (la web de Expo en desarroll
 - **Perfil** (`app/(tabs)/perfil.tsx`): edita el nombre con `PATCH /me` y los intereses con `PUT /me/interests`, con un mínimo de 3. Muestra los últimos 3 favoritos y el total.
 - Las llamadas están en `services/favoritos.ts`, `services/perfil.ts` y `services/intereses.ts`. Si la API responde 401, la pantalla muestra `components/PideSesion.tsx`.
 
+## Rutas
+
+Pestaña **Rutas** (`app/(tabs)/rutas.tsx`), con tres secciones:
+
+- **Cerca de ti:** pide la ubicación y muestra hasta 3 rutas sugeridas de `GET /routes/suggested`, con su nombre, el motivo ("Coincide con: …" o "Cerca de ti") y sus paradas.
+  - En web usa la ubicación del navegador (`lib/ubicacion.web.ts`) y en Android, `expo-location` (`lib/ubicacion.ts`).
+  - Si no hay permiso, muestra "Activa tu ubicación para ver rutas cerca de ti" con un botón para reintentar.
+  - La ubicación no se guarda.
+- **Populares:** las rutas de `GET /routes/popular`, con su descripción, cantidad de eventos, cuántos la guardaron y el indicador de guardada.
+- **Guardadas:** las rutas de `GET /me/routes`, con su estado vacío ("Aún no guardas rutas").
+
+**Detalle de ruta** (`components/DetalleRuta.tsx`):
+
+- Muestra las paradas numeradas y los tramos con `components/ListaParadas.tsx`, el mismo componente de la pestaña Plan. Tocar una parada abre el Detalle del evento, y tocar un tramo abre la ruta en transporte público.
+- Tiene los botones "Agregar a mi plan" y "Abrir ruta en Google Maps" ("Cómo llegar" si la ruta tiene un solo evento).
+- **Rutas populares** (`app/ruta/[id].tsx`): se cargan con `GET /routes/:id`. Se pueden guardar ("Guardar ruta") y se agregan al plan con `POST /routes/:id/plan`.
+- **Rutas sugeridas** (`app/ruta/sugerida/[indice].tsx`): no tienen id en la API ni se guardan.
+  - El detalle usa los datos que llegaron en la lista, que `services/rutas.ts` recuerda mientras la app está abierta.
+  - Se agregan al plan evento por evento con `PUT /favorites/:eventId/plan`, sin repetir los que ya estaban.
+  - Si se recarga la página, el detalle pide volver a Rutas para armarlas de nuevo.
+- Después de agregar, avisa cuántos eventos entraron y cuántos ya estaban, con un enlace a "Ver mi plan". Si la sesión venció, pide iniciar sesión.
+
 ## Cómo llegar
 
 `lib/comoLlegar.ts` abre Google Maps con la ruta en transporte público (`travelmode=transit`). No usa claves ni cuentas de Google: solo es un enlace.
