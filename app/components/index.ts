@@ -24,3 +24,4 @@ export { ListaParadas, textoTramo } from './ListaParadas';
 export { TarjetaRuta } from './TarjetaRuta';
 export { DetalleRuta } from './DetalleRuta';
 export { AccionesMapa } from './AccionesMapa';
+export { MapaEventos } from './MapaEventos';

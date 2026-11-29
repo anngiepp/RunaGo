@@ -1,8 +1,18 @@
 import { useEffect, useState } from 'react';
-import { ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { Platform, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
-import { Alerta, Button, Cargando, Chip, Input, Screen, TarjetaEvento } from '@/components';
+import {
+  Alerta,
+  Button,
+  Cargando,
+  Chip,
+  Input,
+  MapaEventos,
+  Screen,
+  Segmentado,
+  TarjetaEvento,
+} from '@/components';
 import { useEsMovil } from '@/hooks/useEsMovil';
 import { useRetrasado } from '@/hooks/useRetrasado';
 import { fechaCorta } from '@/lib/formato';
@@ -46,6 +56,7 @@ export default function BuscarScreen() {
   const [distrito, setDistrito] = useState<string>();
   const [filtroFecha, setFiltroFecha] = useState<FiltroFecha>('todas');
   const [dia, setDia] = useState<string>();
+  const [vista, setVista] = useState<'lista' | 'mapa'>('lista');
 
   const [categorias, setCategorias] = useState<Categoria[]>([]);
   const [distritos, setDistritos] = useState<string[]>([]);
@@ -118,6 +129,8 @@ export default function BuscarScreen() {
   const anchoContenido = Math.min(width, ANCHO_WEB) - spacing.md * 2;
   const anchoTarjeta = (anchoContenido - spacing.md * (columnas - 1)) / columnas;
   const verDetalle = (id: number) => router.push(`/evento/${id}`);
+  // En Android el mapa todavía no existe: debajo del aviso va la lista
+  const mostrarLista = vista === 'lista' || Platform.OS !== 'web';
 
   return (
     <Screen anchoMaximo={esMovil ? undefined : ANCHO_WEB}>
@@ -215,7 +228,20 @@ export default function BuscarScreen() {
         ) : null}
       </View>
 
+      <Segmentado
+        opciones={[
+          { valor: 'lista', etiqueta: 'Lista', icono: 'list-outline' },
+          { valor: 'mapa', etiqueta: 'Mapa', icono: 'map-outline' },
+        ]}
+        valor={vista}
+        onCambiar={setVista}
+      />
+
       {errorFavorito ? <Alerta mensaje={errorFavorito} /> : null}
+      {vista === 'mapa' && !error ? (
+        <MapaEventos eventos={eventos} onVerDetalle={verDetalle} />
+      ) : null}
+
       {cargando && eventos.length === 0 ? (
         <View style={styles.estado}>
           <Cargando mensaje="Buscando eventos..." />
@@ -242,7 +268,7 @@ export default function BuscarScreen() {
             <Button titulo="Limpiar filtros" variante="contorno" onPress={limpiarFiltros} />
           ) : null}
         </View>
-      ) : (
+      ) : mostrarLista ? (
         <View style={[styles.grilla, cargando && styles.actualizando]}>
           {eventos.map((evento) => (
             <TarjetaEvento
@@ -254,7 +280,7 @@ export default function BuscarScreen() {
             />
           ))}
         </View>
-      )}
+      ) : null}
     </Screen>
   );
 }
