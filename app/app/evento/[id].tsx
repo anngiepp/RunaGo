@@ -5,6 +5,7 @@ import { useLocalSearchParams } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import {
   Alerta,
+  AlertaLimite,
   BotonFavorito,
   BotonPlan,
   Button,
@@ -125,6 +126,7 @@ export default function DetalleEventoScreen() {
   const [error, setError] = useState('');
   const [noExiste, setNoExiste] = useState(false);
   const [errorMapa, setErrorMapa] = useState('');
+  const [limitePlan, setLimitePlan] = useState(false);
 
   const cargar = useCallback(() => {
     return obtenerEvento(Number(id))
@@ -151,6 +153,7 @@ export default function DetalleEventoScreen() {
   async function comoLlegar() {
     if (!evento) return;
     setErrorMapa('');
+    setLimitePlan(false);
     try {
       await abrirComoLlegar(evento.lugar);
     } catch (e) {
@@ -189,10 +192,23 @@ export default function DetalleEventoScreen() {
   const acciones = (
     <View style={styles.acciones}>
       <View style={styles.accion}>
-        <BotonFavorito eventoId={evento.id} conTexto onError={setErrorMapa} />
+        <BotonFavorito
+          eventoId={evento.id}
+          conTexto
+          onError={(mensaje) => {
+            setLimitePlan(false);
+            setErrorMapa(mensaje);
+          }}
+        />
       </View>
       <View style={styles.accion}>
-        <BotonPlan eventoId={evento.id} onError={setErrorMapa} />
+        <BotonPlan
+          eventoId={evento.id}
+          onError={(mensaje, esLimite) => {
+            setLimitePlan(esLimite);
+            setErrorMapa(mensaje);
+          }}
+        />
       </View>
     </View>
   );
@@ -228,7 +244,13 @@ export default function DetalleEventoScreen() {
       </View>
       {!esMovil ? (
         <View style={styles.accionWeb}>
-          {errorMapa ? <Alerta mensaje={errorMapa} /> : null}
+          {errorMapa ? (
+            limitePlan ? (
+              <AlertaLimite mensaje={errorMapa} />
+            ) : (
+              <Alerta mensaje={errorMapa} />
+            )
+          ) : null}
           {acciones}
           {botonComoLlegar}
         </View>
@@ -290,7 +312,13 @@ export default function DetalleEventoScreen() {
       <SafeAreaView style={styles.pantalla} edges={['bottom']}>
         <ScrollView contentContainerStyle={styles.scrollMovil}>{principal}</ScrollView>
         <View style={styles.barra}>
-          {errorMapa ? <Alerta mensaje={errorMapa} /> : null}
+          {errorMapa ? (
+            limitePlan ? (
+              <AlertaLimite mensaje={errorMapa} />
+            ) : (
+              <Alerta mensaje={errorMapa} />
+            )
+          ) : null}
           {acciones}
           {botonComoLlegar}
         </View>

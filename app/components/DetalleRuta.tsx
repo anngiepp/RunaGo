@@ -4,13 +4,14 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
 import { useAuth } from '@/context/AuthContext';
 import { useFavoritos } from '@/context/FavoritosContext';
-import { ApiError } from '@/lib/api';
+import { ApiError, esLimitePlan } from '@/lib/api';
 import { volver } from '@/lib/navegacion';
 import { guardarRuta, quitarRuta } from '@/services/rutas';
 import { colors, fonts, radius, spacing, text } from '@/theme';
 import type { Evento, TipoRuta, Tramo } from '@/types';
 import { AccionesMapa } from './AccionesMapa';
 import { Alerta } from './Alerta';
+import { AlertaLimite } from './AlertaLimite';
 import { Button } from './Button';
 import { ListaParadas } from './ListaParadas';
 import { Screen } from './Screen';
@@ -68,6 +69,7 @@ export function DetalleRuta({
   const [agregando, setAgregando] = useState(false);
   const [exito, setExito] = useState('');
   const [error, setError] = useState('');
+  const [limite, setLimite] = useState(false);
   const [sinSesion, setSinSesion] = useState(false);
 
   function mostrarError(e: unknown, porDefecto: string) {
@@ -75,6 +77,7 @@ export function DetalleRuta({
       setSinSesion(true);
       return;
     }
+    setLimite(esLimitePlan(e));
     setError(e instanceof Error ? e.message : porDefecto);
   }
 
@@ -178,7 +181,7 @@ export function DetalleRuta({
           />
         </View>
       ) : null}
-      {error ? <Alerta mensaje={error} /> : null}
+      {error ? limite ? <AlertaLimite mensaje={error} /> : <Alerta mensaje={error} /> : null}
       {sinSesion ? (
         <View style={styles.aviso}>
           <Alerta mensaje="Inicia sesión para guardar rutas o agregarlas a tu plan." />

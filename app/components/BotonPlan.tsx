@@ -2,11 +2,12 @@ import { useState } from 'react';
 import { Pressable, StyleSheet, Text } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useFavoritos } from '@/context/FavoritosContext';
+import { esLimitePlan } from '@/lib/api';
 import { colors, fonts, radius, spacing } from '@/theme';
 
 type Props = {
   eventoId: number;
-  onError?: (mensaje: string) => void;
+  onError?: (mensaje: string, esLimite: boolean) => void;
 };
 
 export function BotonPlan({ eventoId, onError }: Props) {
@@ -19,7 +20,7 @@ export function BotonPlan({ eventoId, onError }: Props) {
     try {
       await alternarPlan(eventoId);
     } catch (e) {
-      onError?.(e instanceof Error ? e.message : 'No pudimos cambiar tu plan');
+      onError?.(e instanceof Error ? e.message : 'No pudimos cambiar tu plan', esLimitePlan(e));
     } finally {
       setOcupado(false);
     }

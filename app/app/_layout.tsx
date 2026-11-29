@@ -29,6 +29,7 @@ function Navegacion() {
   }
 
   const esExplorador = usuario?.rol === 'EXPLORADOR';
+  const esOrganizador = usuario?.rol === 'ORGANIZADOR';
   const necesitaIntereses = esExplorador && usuario.intereses.length === 0;
 
   return (
@@ -57,6 +58,9 @@ function Navegacion() {
       </Stack.Protected>
       <Stack.Protected guard={Boolean(usuario) && !esExplorador}>
         <Stack.Screen name="panel" />
+      </Stack.Protected>
+      <Stack.Protected guard={(esExplorador && !necesitaIntereses) || esOrganizador}>
+        <Stack.Screen name="membresia" options={{ headerShown: true, title: 'Membresía' }} />
       </Stack.Protected>
     </Stack>
   );

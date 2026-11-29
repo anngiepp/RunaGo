@@ -137,3 +137,56 @@ export type ResultadoPlanRuta = {
   agregados: number[];
   yaEstaban: number[];
 };
+
+export type CodigoPlan =
+  'GRATUITO' | 'EXPLORADOR_PREMIUM' | 'ORGANIZADOR_BASICO' | 'ORGANIZADOR_PRO';
+
+export type PlanMembresia = {
+  codigo: CodigoPlan;
+  nombre: string;
+  precio: number;
+  limite: number | null;
+  beneficios: string[];
+};
+
+export type Membresia = {
+  plan: PlanMembresia;
+  vence: string | null;
+  uso: { usados: number; limite: number | null };
+  planes: PlanMembresia[];
+};
+
+export type PagoSimulado = {
+  id: number;
+  plan: CodigoPlan;
+  monto: number;
+  estado: 'SIMULADO';
+  creadoEn: string;
+};
+
+export type TarjetaPrueba = {
+  nombre: string;
+  numero: string;
+  vence: string;
+  cvc: string;
+};
+
+export type EventoOrganizador = Evento & {
+  estado: 'PUBLICADO' | 'OCULTO';
+  creadoEn: string;
+};
+
+export type DatosEvento = {
+  titulo: string;
+  descripcion: string;
+  categoriaId: number;
+  lugar: string;
+  direccion: string;
+  distrito: string;
+  fechaInicio: string;
+  fechaFin: string | null;
+  precio: number | null;
+  imagenUrl: string | null;
+  latitud: number;
+  longitud: number;
+};

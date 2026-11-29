@@ -13,12 +13,19 @@ export type ErrorCampo = { campo: string; mensaje: string };
 export class ApiError extends Error {
   status: number;
   detalles: ErrorCampo[];
+  codigo?: string;
 
-  constructor(status: number, mensaje: string, detalles: ErrorCampo[] = []) {
+  constructor(status: number, mensaje: string, detalles: ErrorCampo[] = [], codigo?: string) {
     super(mensaje);
     this.status = status;
     this.detalles = detalles;
+    this.codigo = codigo;
   }
+}
+
+// La API responde 403 con codigo LIMITE_PLAN cuando el plan no alcanza
+export function esLimitePlan(error: unknown) {
+  return error instanceof ApiError && error.codigo === 'LIMITE_PLAN';
 }
 
 let tokenActual: string | null = null;
@@ -62,7 +69,7 @@ export async function api<T>(ruta: string, { method = 'GET', body, mensajes }: O
       datos?.error ??
       mensajesPorEstado[respuesta.status] ??
       'Ocurrió un error inesperado. Inténtalo de nuevo';
-    throw new ApiError(respuesta.status, mensaje, datos?.detalles ?? []);
+    throw new ApiError(respuesta.status, mensaje, datos?.detalles ?? [], datos?.codigo);
   }
 
   return datos as T;
