@@ -2,7 +2,9 @@ import { prisma } from '../lib/prisma';
 import { HttpError } from '../lib/http-error';
 import { distanciaKm, redondear } from '../lib/distancia';
 import { mismoDia } from '../lib/dias';
+import type { Rol } from '../generated/prisma/client';
 import { eventosProximos, formatearEvento, incluirEvento } from './evento.service';
+import { verificarLimite } from './membresia.service';
 
 // Supuestos para estimar los tramos del plan (distancia en línea recta):
 // menos de 1 km se camina a 5 km/h; desde 1 km se va en transporte público a 20 km/h
@@ -50,9 +52,16 @@ export async function listarFavoritos(usuarioId: number) {
 }
 
 // Agregar al plan también lo guarda en favoritos
-export async function cambiarPlan(usuarioId: number, eventoId: number, enPlan: boolean) {
+export async function cambiarPlan(usuarioId: number, eventoId: number, enPlan: boolean, rol: Rol) {
   if (enPlan) {
     await verificarEvento(eventoId);
+    const actual = await prisma.favorito.findUnique({
+      where: { usuarioId_eventoId: { usuarioId, eventoId } },
+      select: { enPlan: true },
+    });
+    if (!actual?.enPlan) {
+      await verificarLimite(usuarioId, rol);
+    }
     await prisma.favorito.upsert({
       where: { usuarioId_eventoId: { usuarioId, eventoId } },
       update: { enPlan: true },

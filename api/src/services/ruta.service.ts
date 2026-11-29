@@ -1,4 +1,6 @@
 import { prisma } from '../lib/prisma';
+import type { Rol } from '../generated/prisma/client';
+import { verificarLimite } from './membresia.service';
 import { HttpError } from '../lib/http-error';
 import { distanciaKm, redondear, type Punto } from '../lib/distancia';
 import { contarDias, diaLima, MAXIMO_DIAS_RUTA, tipoDeRuta } from '../lib/dias';
@@ -180,7 +182,7 @@ export async function listarGuardadas(usuarioId: number) {
 
 // Agrega todos los eventos de la ruta al plan (y a favoritos), sin duplicar los que ya estaban.
 // vecesAgregada solo sube si entró al menos un evento nuevo
-export async function agregarRutaAlPlan(usuarioId: number, rutaId: number) {
+export async function agregarRutaAlPlan(usuarioId: number, rutaId: number, rol: Rol) {
   const ruta = await buscarRuta(rutaId);
   const eventoIds = ruta.eventos.map(({ evento }) => evento.id);
   if (eventoIds.length === 0) {
@@ -197,6 +199,7 @@ export async function agregarRutaAlPlan(usuarioId: number, rutaId: number) {
   if (nuevos.length === 0) {
     return { rutaId, agregados: [], yaEstaban: [...yaEstaban] };
   }
+  await verificarLimite(usuarioId, rol, nuevos.length);
 
   await prisma.$transaction([
     ...nuevos.map((eventoId) =>

@@ -4,7 +4,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 // Prisma falso: las pruebas nunca se conectan a una base real
 const prismaMock = vi.hoisted(() => ({
   evento: { findMany: vi.fn() },
-  favorito: { findMany: vi.fn(), upsert: vi.fn() },
+  favorito: { findMany: vi.fn(), upsert: vi.fn(), count: vi.fn() },
+  membresia: { findFirst: vi.fn() },
   interesUsuario: { findMany: vi.fn() },
   ruta: { findMany: vi.fn(), findFirst: vi.fn(), update: vi.fn() },
   rutaGuardada: { findMany: vi.fn(), upsert: vi.fn(), deleteMany: vi.fn() },
@@ -88,6 +89,8 @@ function crearRuta(
 
 beforeEach(() => {
   vi.clearAllMocks();
+  prismaMock.membresia.findFirst.mockResolvedValue(null);
+  prismaMock.favorito.count.mockResolvedValue(0);
   prismaMock.interesUsuario.findMany.mockResolvedValue([]);
   prismaMock.rutaGuardada.findMany.mockResolvedValue([]);
   prismaMock.favorito.findMany.mockResolvedValue([]);
