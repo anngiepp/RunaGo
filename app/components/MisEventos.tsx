@@ -136,7 +136,9 @@ export function MisEventos() {
             <Card key={evento.id} style={styles.evento}>
               <View style={styles.filaInsignias}>
                 <Insignia texto={evento.categoria.nombre} />
-                <Insignia texto={evento.estado === 'PUBLICADO' ? 'Publicado' : 'Oculto'} />
+                <Insignia
+                  texto={evento.estado === 'PUBLICADO' ? 'Publicado' : 'Oculto por administración'}
+                />
                 {new Date(evento.fechaInicio) < new Date() ? <Insignia texto="Ya pasó" /> : null}
               </View>
               <Text style={text.subtitulo}>{evento.titulo}</Text>

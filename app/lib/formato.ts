@@ -92,3 +92,8 @@ export function motivoRecomendacion(evento: {
       : primera[0].toUpperCase() + primera.slice(1);
   return `Porque te interesa ${nombre}`;
 }
+
+// 45.8 → "S/ 45,80"
+export function soles(monto: number) {
+  return `S/ ${monto.toFixed(2).replace('.', ',')}`;
+}

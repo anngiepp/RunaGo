@@ -190,3 +190,33 @@ export type DatosEvento = {
   latitud: number;
   longitud: number;
 };
+
+export type ResumenAdmin = {
+  usuarios: {
+    EXPLORADOR: number;
+    ORGANIZADOR: number;
+    ADMIN: number;
+    total: number;
+    desactivados: number;
+  };
+  eventos: { publicados: number; ocultos: number };
+  membresias: {
+    EXPLORADOR_PREMIUM: number;
+    ORGANIZADOR_BASICO: number;
+    ORGANIZADOR_PRO: number;
+    total: number;
+  };
+  ingresosDelMes: { total: number; pagos: number; desde: string };
+};
+
+export type UsuarioAdmin = {
+  id: number;
+  nombre: string;
+  correo: string;
+  rol: Rol;
+  activo: boolean;
+  creadoEn: string;
+  plan: string | null;
+};
+
+export type EventoAdmin = Evento & { estado: 'PUBLICADO' | 'OCULTO' };
