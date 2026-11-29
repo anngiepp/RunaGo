@@ -31,6 +31,11 @@ enum EstadoMembresia {
   CANCELADA
 }
 
+// Los pagos son de prueba: no se cobra nada ni se guarda la tarjeta
+enum EstadoPago {
+  SIMULADO
+}
+
 model Usuario {
   id             Int      @id @default(autoincrement())
   nombre         String
@@ -43,6 +48,7 @@ model Usuario {
   favoritos  Favorito[]
   intereses  InteresUsuario[]
   membresias Membresia[]
+  pagos      Pago[]
   resenas    Resena[]
   rutas      RutaGuardada[]
 
@@ -92,6 +98,7 @@ model Evento {
   imagenUrl        String?      @map("imagen_url")
   precioReferencia Decimal?     @map("precio_referencia") @db.Decimal(8, 2)
   estado           EstadoEvento @default(PUBLICADO)
+  creadoEn         DateTime     @default(now()) @map("creado_en")
 
   organizador Usuario   @relation(fields: [organizadorId], references: [id], onDelete: Cascade)
   categoria   Categoria @relation(fields: [categoriaId], references: [id], onDelete: Restrict)
@@ -104,6 +111,7 @@ model Evento {
   @@index([fechaInicio])
   @@index([categoriaId])
   @@index([lugarId])
+  @@index([organizadorId, creadoEn])
   @@map("eventos")
 }
 
@@ -142,6 +150,20 @@ model Membresia {
   usuario Usuario @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
 
   @@map("membresias")
+}
+
+model Pago {
+  id        Int           @id @default(autoincrement())
+  usuarioId Int           @map("usuario_id")
+  plan      PlanMembresia
+  monto     Decimal       @db.Decimal(8, 2)
+  estado    EstadoPago    @default(SIMULADO)
+  creadoEn  DateTime      @default(now()) @map("creado_en")
+
+  usuario Usuario @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+
+  @@index([usuarioId])
+  @@map("pagos")
 }
 
 model Resena {
