@@ -4,26 +4,30 @@ Plataforma web y Android para descubrir eventos, lugares y experiencias en Perú
 
 Proyecto de titulación (línea StartUp) de Tecsup.
 
-## Esta rama: `feature/rutas-dia-semana`
+## Esta rama: `feature/busqueda-mapa`
 
-**Objetivo:** que las rutas y el plan se puedan hacer de verdad. Un tramo "12 min a pie" entre un evento del sábado y otro del miércoles no tiene sentido, ni un recorrido que zigzaguea por la ciudad.
+**Objetivo:** que el explorador encuentre eventos por lo que busca, los vea en un mapa y reciba recomendaciones según sus intereses.
 
 **Qué cambió:**
 
-- **Dos tipos de ruta:** **de un día** (varios eventos el mismo día, en horas seguidas) y **de semana** (eventos en 7 días o menos).
-  - La API calcula el tipo con las fechas, así que no hizo falta una migración.
-  - Una ruta de más de 7 días no se permite: el seed no la crea y la API no la muestra.
-- **Tramos solo entre eventos del mismo día**, en el plan y en las rutas. Entre días distintos, la app muestra "Otro día · Mié 2 dic".
-- **Rutas sugeridas:** solo usan eventos de los próximos 7 días, arman rutas de un día cuando hay varios eventos el mismo día y ordenan por fecha y hora.
-- **Seed:** 5 rutas de un día y 3 de semana, solo moviendo fechas y horas de eventos de prueba, siempre relativas a hoy.
-- **Botones de Google Maps:**
-  - el principal lleva a la primera parada en transporte público
-  - "Abrir ruta completa" queda como opción secundaria
-- 10 pruebas nuevas en la API (74 en total), incluido el cálculo del tipo.
+- **Buscar:** texto con espera de 400 ms y filtros combinables de categoría, distrito y fecha (hoy, este fin de semana o un día de los próximos 14), con "Limpiar filtros". Las fechas se calculan en hora de Lima.
+- **Mapa web:** alterna Lista / Mapa con MapLibre GL JS y mosaicos de OpenStreetMap.
+  - Un marcador por evento, con mini tarjeta y "Ver detalle". Respeta los filtros.
+  - Si niegas la ubicación, se centra en Lima sin fallar.
+  - En Android se muestra la lista con el aviso "El mapa estará disponible pronto en Android".
+- **Recomendados para ti** en Explorar, con el motivo de cada evento ("Porque te interesa Jazz"). Sin coincidencias, muestra los populares.
+- **API:**
+  - `GET /recommendations` ahora responde `fuente` y, sin coincidencias, los eventos más guardados.
+  - Los filtros de `GET /events` ya existían; se agregó una prueba con todos combinados. 78 pruebas en total.
+- **Seed:** "Noche de Trivia Cultural" va hoy y dos eventos van el fin de semana, para que "Hoy" y "Este fin de semana" siempre tengan resultados. No toca ninguna ruta.
 
-**Qué representa en la aplicación:** una ruta de un día es una salida que se puede hacer en una tarde, y una de semana es un plan para varios días. Ninguna te pide un traslado imposible.
+**Paquete nuevo:** `maplibre-gl` 5 en `app/`, para el mapa web. Se usa la versión 5 porque la 6 solo viene como módulo ES y Metro no la empaqueta bien.
 
-**Cómo verlo:** en `api/` corre `npm run db:seed` (deja las fechas desde hoy) y `npm run dev`. En `app/` corre `npx expo start --clear` y presiona `w`. En Rutas → Populares, compara "Del Centro al mar en transporte" (un día) con "Ruta de ferias y mercados" (semana).
+**Cómo verlo:**
+
+1. En `app/.env` agrega `EXPO_PUBLIC_MAPA_TESELAS=https://tile.openstreetmap.org/{z}/{x}/{y}.png` (está en `.env.example`) y corre `npm install`.
+2. En `api/` corre `npm run db:seed` y `npm run dev`.
+3. En `app/` corre `npx expo start --clear` y presiona `w`. Ve a Buscar y prueba los filtros y el botón Mapa.
 
 ## ¿Qué es RunaGo?
 

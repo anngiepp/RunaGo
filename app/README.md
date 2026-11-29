@@ -55,9 +55,10 @@ npx tsc --noEmit         # revisa los tipos (antes corre una vez npx expo start 
 
 ## Variables de entorno
 
-| Variable              | Ejemplo                 | Para qué sirve |
-| --------------------- | ----------------------- | -------------- |
-| `EXPO_PUBLIC_API_URL` | `http://localhost:3000` | URL de la API  |
+| Variable                   | Ejemplo                                          | Para qué sirve                    |
+| -------------------------- | ------------------------------------------------ | --------------------------------- |
+| `EXPO_PUBLIC_API_URL`      | `http://localhost:3000`                          | URL de la API                     |
+| `EXPO_PUBLIC_MAPA_TESELAS` | `https://tile.openstreetmap.org/{z}/{x}/{y}.png` | Mosaicos del mapa de Buscar (web) |
 
 ⚠️ **Las variables `EXPO_PUBLIC_` son públicas.** Expo las mete dentro del código de la app, así que cualquiera puede leerlas. Nunca pongas ahí claves, contraseñas ni tokens.
 
@@ -99,6 +100,34 @@ La API ya permite el origen `http://localhost:8081` (la web de Expo en desarroll
 - **Explorar** (`app/(tabs)/index.tsx`) lista los eventos próximos de `GET /events`, de 10 en 10 con "Ver más eventos". Los chips de arriba filtran por categoría y empiezan por los intereses del usuario. Tiene estados de cargando, vacío y error con "Reintentar".
 - **Detalle** (`app/evento/[id].tsx`) muestra `GET /events/:id`: categoría, etiquetas, fecha y horario, lugar, precio referencial, organizador, descripción, la ficha de transporte del lugar (solo si existe) y el botón "Cómo llegar". En celular el botón queda fijo abajo; en web va en la columna derecha.
 - Las llamadas están en `services/eventos.ts`. Si un evento no tiene imagen, se muestra el ícono de su categoría (`components/PortadaEvento.tsx`), sin fotos inventadas.
+
+### Recomendados para ti
+
+En Explorar, arriba de los próximos eventos (solo con "Todos" elegido), aparece **Recomendados para ti** con `GET /recommendations`:
+
+- Cada tarjeta dice por qué aparece: "Porque te interesa Jazz", "Está cerca de ti" o "Es pronto".
+- Si tus intereses no coinciden con ningún evento, la sección se llama **Populares en RunaGo** y muestra los más guardados.
+- En celular las tarjetas se deslizan de lado; en web se ven en una fila.
+- Si la llamada falla, la sección no aparece y el resto de la pantalla sigue igual.
+
+## Buscar
+
+Pestaña **Buscar** (`app/(tabs)/buscar.tsx`), con `GET /events`:
+
+- **Texto:** busca en título, descripción y etiquetas. Espera 400 ms después de la última tecla (`hooks/useRetrasado.ts`).
+- **Filtros combinables:** categoría, distrito y fecha ("Hoy", "Este fin de semana" o "Elegir fecha" entre los próximos 14 días).
+  - Las fechas se calculan en hora de Lima en `lib/fechasBusqueda.ts`, que tiene sus pruebas. Si hoy es sábado o domingo, "Este fin de semana" es el que está pasando.
+  - "Limpiar filtros" aparece cuando hay algún filtro.
+- **Estados:** cargando, sin resultados (sugiere quitar filtros) y error con "Reintentar".
+- Trae hasta 50 eventos de una vez, para que la lista y el mapa muestren lo mismo.
+
+**Lista / Mapa:**
+
+- **Web** (`components/MapaEventos.web.tsx`): mapa de MapLibre GL JS con mosaicos de OpenStreetMap y la atribución "© OpenStreetMap contributors".
+  - Un marcador por evento. Los del mismo lugar se separan unos metros para poder tocarlos.
+  - Al tocar uno aparece una mini tarjeta con título, fecha, distrito y "Ver detalle".
+  - El mapa encuadra los resultados cada vez que cambian los filtros. Si diste tu ubicación, también te muestra a ti; si no, se centra en Lima y en los eventos, sin fallar.
+- **Android** (`components/MapaEventos.tsx`): todavía no hay mapa. Muestra el aviso "El mapa estará disponible pronto en Android" y la lista debajo. Al estar en archivos separados, MapLibre no entra en el build de Android.
 
 ## Favoritos, plan y perfil
 
@@ -167,7 +196,7 @@ app/
 ├── app/          → pantallas (expo-router: cada archivo es una ruta)
 │   ├── _layout.tsx       → fuentes, sesión y redirecciones
 │   ├── (auth)/           → bienvenida, login, registro, recuperar e intereses
-│   ├── (tabs)/           → pestañas Explorar, Buscar, Plan y Perfil
+│   ├── (tabs)/           → pestañas Explorar, Buscar, Rutas, Plan y Perfil
 │   ├── panel.tsx         → panel TEMPORAL de organizadores y administradores
 │   └── componentes.tsx   → vitrina TEMPORAL del sistema de diseño
 ├── components/   → componentes base: Button, Input, Card, Chip, Screen, AuthLayout, Checkbox, Segmentado, TarjetaSeleccionable, Alerta…

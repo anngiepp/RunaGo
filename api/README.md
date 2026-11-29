@@ -70,7 +70,7 @@ Las rutas con token necesitan la cabecera `Authorization: Bearer <token>`. Las r
 | DELETE | `/favorites/:eventId`      | Sí       | Quita un evento de favoritos                                    |
 | PUT    | `/favorites/:eventId/plan` | Sí       | Agrega o quita un evento del plan de salida                     |
 | GET    | `/plan`                    | Sí       | Plan de salida ordenado por fecha, con los tramos del mismo día |
-| GET    | `/recommendations`         | Sí       | Los 10 eventos más recomendados para el usuario                 |
+| GET    | `/recommendations`         | Sí       | Los 10 eventos recomendados para el usuario, o los populares    |
 | GET    | `/routes/popular`          | Opcional | Rutas populares ordenadas por popularidad                       |
 | GET    | `/routes/suggested`        | Opcional | Hasta 3 rutas armadas con los eventos cerca de ti               |
 | GET    | `/routes/:id`              | Opcional | Detalle de una ruta con sus eventos en orden y tramos           |
@@ -259,7 +259,8 @@ Recomendador propio basado en contenido (sin IA externa), en `src/services/recom
 | Cercanía de la fecha        | De 2 (hoy) a 0 (en 30 días o más)                                                      |
 
 - Las coincidencias no distinguen mayúsculas ni tildes ("Electrónica" = "electronica").
-- Devuelve los 10 mejores con `puntaje`, `motivo` (por ejemplo `"Coincide con: rock, indie"`, `"Está cerca de ti"` o `"Es pronto"`), `distanciaKm` si enviaste ubicación y `esFavorito`.
+- Devuelve `fuente: "intereses"` y los 10 mejores con `puntaje`, `motivo` (por ejemplo `"Coincide con: rock, indie"`, `"Está cerca de ti"` o `"Es pronto"`), `coincidencias`, `distanciaKm` si enviaste ubicación y `esFavorito`.
+- Si el usuario no tiene intereses o ninguno coincide con un evento, devuelve `fuente: "populares"`: los 10 eventos más guardados (si empatan, el más pronto), con `motivo: "Popular en RunaGo"`.
 - `lat` y `lng` son opcionales, pero deben ir juntos.
 
 ### Rutas
