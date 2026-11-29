@@ -129,6 +129,36 @@ Pestaña **Buscar** (`app/(tabs)/buscar.tsx`), con `GET /events`:
   - El mapa encuadra los resultados cada vez que cambian los filtros. Si diste tu ubicación, también te muestra a ti; si no, se centra en Lima y en los eventos, sin fallar.
 - **Android** (`components/MapaEventos.tsx`): todavía no hay mapa. Muestra el aviso "El mapa estará disponible pronto en Android" y la lista debajo. Al estar en archivos separados, MapLibre no entra en el build de Android.
 
+## Organizador
+
+Al entrar como organizador se abre el **panel** (`app/panel.tsx` → `components/MisEventos.tsx`):
+
+- Arriba, su plan y cuántos eventos publicó este mes ("1 de 2"), con el botón **Membresía**.
+- **Mis eventos:** cada evento con su categoría, estado (Publicado/Oculto), fecha, hora, distrito y precio.
+  - **Editar** abre el formulario con sus datos (`app/organizador/[id].tsx`).
+  - **Eliminar** pide confirmación en la misma tarjeta, porque en web no hay ventanas de confirmación.
+- **Crear evento** abre `app/organizador/nuevo.tsx`. Si ya llegó al límite del mes, el panel lo avisa con "Mejorar plan".
+
+**Formulario** (`components/FormularioEvento.tsx`):
+
+- Título, descripción, categoría, fecha (AAAA-MM-DD), hora de inicio y de fin (opcional), Gratis o precio, imagen por URL, nombre del lugar, dirección, distrito y ubicación.
+- Al elegir el distrito se llenan la latitud y la longitud con su centro aproximado (`lib/distritos.ts`). Se pueden cambiar.
+- `lib/formularioEvento.ts` valida en la app (con pruebas) y arma los datos para la API, que vuelve a validar todo.
+- Si la API responde que se pasó del límite, aparece el mensaje con "Mejorar plan".
+
+Las llamadas están en `services/organizador.ts`. Un explorador no puede abrir estas pantallas (las protege `_layout.tsx`) ni llamar a esos endpoints (la API responde 403).
+
+## Membresía
+
+Pantalla `app/membresia.tsx`, para exploradores (desde Perfil → "Ver planes") y organizadores (desde el panel):
+
+- Plan actual y su uso ("3 de 5 eventos en Mi plan" o "2 de 2 eventos publicados este mes").
+- Los planes de su rol con precio y beneficios, y "Cambiar a …".
+- **Pago de prueba:** formulario de tarjeta con el aviso "Pago de prueba, no se realiza ningún cobro". `lib/tarjeta.ts` solo ordena y revisa el formato (se puede usar 4242 4242 4242 4242). La API no guarda la tarjeta.
+- Después del pago muestra "Listo, ahora tienes el plan …" y un botón **Volver**, que regresa a donde estabas (por ejemplo, al evento que no entraba en tu plan).
+
+**Límites en la app:** cuando la API responde `403` con `codigo: "LIMITE_PLAN"` (`esLimitePlan` en `lib/api.ts`), se muestra `components/AlertaLimite.tsx`: el mensaje y el botón "Mejorar plan". Pasa al agregar un evento al plan (Detalle), al agregar una ruta al plan y al crear un evento.
+
 ## Favoritos, plan y perfil
 
 - **Favoritos:** `context/FavoritosContext.tsx` carga `GET /favorites` al iniciar sesión y guarda qué eventos son favoritos y cuáles están en el plan. Así el corazón (`components/BotonFavorito.tsx`) y "Al plan" (`components/BotonPlan.tsx`) se ven igual en Explorar, el Detalle, Favoritos y Perfil. Los cambios se ven al instante y, si la API falla, se deshacen y se muestra el error.
@@ -197,7 +227,9 @@ app/
 │   ├── _layout.tsx       → fuentes, sesión y redirecciones
 │   ├── (auth)/           → bienvenida, login, registro, recuperar e intereses
 │   ├── (tabs)/           → pestañas Explorar, Buscar, Rutas, Plan y Perfil
-│   ├── panel.tsx         → panel TEMPORAL de organizadores y administradores
+│   ├── panel.tsx         → panel del organizador (Mis eventos); el de administración es TEMPORAL
+│   ├── organizador/      → crear y editar eventos
+│   ├── membresia.tsx     → planes y pago de prueba
 │   └── componentes.tsx   → vitrina TEMPORAL del sistema de diseño
 ├── components/   → componentes base: Button, Input, Card, Chip, Screen, AuthLayout, Checkbox, Segmentado, TarjetaSeleccionable, Alerta…
 ├── theme/        → colores, tipografías, espaciados, radios y sombras

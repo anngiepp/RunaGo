@@ -4,30 +4,31 @@ Plataforma web y Android para descubrir eventos, lugares y experiencias en Perú
 
 Proyecto de titulación (línea StartUp) de Tecsup.
 
-## Esta rama: `feature/busqueda-mapa`
+## Esta rama: `feature/organizador-membresias`
 
-**Objetivo:** que el explorador encuentre eventos por lo que busca, los vea en un mapa y reciba recomendaciones según sus intereses.
+**Objetivo:** que el organizador gestione sus eventos y que las membresías (el modelo de ingresos) funcionen de punta a punta, con pagos de prueba.
 
 **Qué cambió:**
 
-- **Buscar:** texto con espera de 400 ms y filtros combinables de categoría, distrito y fecha (hoy, este fin de semana o un día de los próximos 14), con "Limpiar filtros". Las fechas se calculan en hora de Lima.
-- **Mapa web:** alterna Lista / Mapa con MapLibre GL JS y mosaicos de OpenStreetMap.
-  - Un marcador por evento, con mini tarjeta y "Ver detalle". Respeta los filtros.
-  - Si niegas la ubicación, se centra en Lima sin fallar.
-  - En Android se muestra la lista con el aviso "El mapa estará disponible pronto en Android".
-- **Recomendados para ti** en Explorar, con el motivo de cada evento ("Porque te interesa Jazz"). Sin coincidencias, muestra los populares.
-- **API:**
-  - `GET /recommendations` ahora responde `fuente` y, sin coincidencias, los eventos más guardados.
-  - Los filtros de `GET /events` ya existían; se agregó una prueba con todos combinados. 78 pruebas en total.
-- **Seed:** "Noche de Trivia Cultural" va hoy y dos eventos van el fin de semana, para que "Hoy" y "Este fin de semana" siempre tengan resultados. No toca ninguna ruta.
-
-**Paquete nuevo:** `maplibre-gl` 5 en `app/`, para el mapa web. Se usa la versión 5 porque la 6 solo viene como módulo ES y Metro no la empaqueta bien.
+- **Organizador:**
+  - Panel "Mis eventos" con su plan, la lista de sus eventos y las acciones Crear, Editar y Eliminar (con confirmación).
+  - Formulario con validación en la app y en la API. El distrito llena la ubicación aproximada.
+  - Solo el rol `ORGANIZADOR` entra (403 para los demás) y solo puede tocar sus propios eventos (403 con eventos ajenos).
+  - Los eventos que crea aparecen en Explorar, Buscar y el mapa.
+- **Membresías:**
+  - Explorador: Gratuito S/ 0 y Premium S/ 9,90. Organizador: Gratuito S/ 0, Básico S/ 15,90 y Pro S/ 29,90.
+  - Pantalla Membresía con el plan actual, los planes del rol y el pago de prueba ("Pago de prueba, no se realiza ningún cobro"). No se guarda la tarjeta.
+  - Límites en la API: explorador Gratuito hasta 5 eventos en Mi plan; organizador Gratuito 2 por mes, Básico 5, Pro sin límite. Al pasarse, `403` con `codigo: "LIMITE_PLAN"` y la app muestra "Mejorar plan".
+- **Base de datos:** migración `membresias_pagos_y_eventos_del_organizador`, con la tabla `pagos` y `creado_en` en `eventos`. El diagrama ER está actualizado.
+- **Seed:** 5 usuarios de prueba por rol y plan, con contraseña `RunaGo2026` (ver `api/README.md`). Vuelven a su estado inicial cada vez que se corre.
+- **Pruebas:** 20 nuevas en la API (98 en total) y 10 nuevas en la app (26 en total).
 
 **Cómo verlo:**
 
-1. En `app/.env` agrega `EXPO_PUBLIC_MAPA_TESELAS=https://tile.openstreetmap.org/{z}/{x}/{y}.png` (está en `.env.example`) y corre `npm install`.
-2. En `api/` corre `npm run db:seed` y `npm run dev`.
-3. En `app/` corre `npx expo start --clear` y presiona `w`. Ve a Buscar y prueba los filtros y el botón Mapa.
+1. En `api/` corre `npx prisma migrate deploy`, `npx prisma generate`, `npm run db:seed` y `npm run dev`.
+2. En `app/` corre `npx expo start --clear` y presiona `w`.
+3. Entra como `organizador.gratis@runago.test` / `RunaGo2026`: crea un evento, intenta crear otro, mejora a Básico y sigue.
+4. Entra como `explorador.gratis@runago.test` / `RunaGo2026`: agrega eventos al plan hasta el límite y mejora a Premium.
 
 ## ¿Qué es RunaGo?
 
