@@ -616,6 +616,152 @@ async function crearOrganizador(nombre: string, correo: string) {
   return organizador;
 }
 
+// ---------- Usuarios de prueba por rol y plan (para la demo) ----------
+// La contraseña es pública a propósito: está en el README. No usarlos con datos reales
+const CONTRASENA_DEMO = 'RunaGo2026';
+const DIA_MS = 24 * 60 * 60 * 1000;
+
+const usuariosDemo = [
+  {
+    nombre: 'Lucía Explora (gratuito)',
+    correo: 'explorador.gratis@runago.test',
+    rol: 'EXPLORADOR',
+    plan: null,
+  },
+  {
+    nombre: 'Diego Premium (premium)',
+    correo: 'explorador.premium@runago.test',
+    rol: 'EXPLORADOR',
+    plan: 'EXPLORADOR_PREMIUM',
+  },
+  {
+    nombre: 'Colectivo Gratis (gratuito)',
+    correo: 'organizador.gratis@runago.test',
+    rol: 'ORGANIZADOR',
+    plan: null,
+  },
+  {
+    nombre: 'Productora Básica (básico)',
+    correo: 'organizador.basico@runago.test',
+    rol: 'ORGANIZADOR',
+    plan: 'ORGANIZADOR_BASICO',
+  },
+  {
+    nombre: 'Festivales Pro (pro)',
+    correo: 'organizador.pro@runago.test',
+    rol: 'ORGANIZADOR',
+    plan: 'ORGANIZADOR_PRO',
+  },
+] as const;
+
+// El explorador gratuito empieza con 4 eventos en su plan: con 1 más llega al límite de 5
+const planDelExploradorGratis = [
+  'Feria de Sabores de Mercado',
+  'Sesiones Indie al Atardecer',
+  'Festival de Luces y Música del Centro',
+  'Jazz de Medianoche en el Centro',
+];
+const interesesDemo = ['Jazz', 'Rock', 'Indie', 'Ferias'];
+const EVENTO_DEL_ORGANIZADOR_GRATIS = 'Caminata Fotográfica por Barranco (demo)';
+
+// Deja una sola membresía activa con ese plan (o ninguna si es gratuito)
+async function dejarPlan(usuarioId: number, plan: (typeof usuariosDemo)[number]['plan']) {
+  await prisma.membresia.updateMany({
+    where: { usuarioId, estado: 'ACTIVA', ...(plan && { plan: { not: plan } }) },
+    data: { estado: 'CANCELADA' },
+  });
+  if (!plan) return;
+  const activa = await prisma.membresia.findFirst({ where: { usuarioId, estado: 'ACTIVA', plan } });
+  const hoy = new Date();
+  const datos = { fechaInicio: hoy, fechaFin: new Date(hoy.getTime() + 30 * DIA_MS) };
+  if (activa) {
+    await prisma.membresia.update({ where: { id: activa.id }, data: datos });
+  } else {
+    await prisma.membresia.create({ data: { usuarioId, plan, ...datos } });
+  }
+}
+
+// Cada vez que se corre el seed, los usuarios de prueba vuelven a su estado inicial
+async function crearUsuariosDemo(organizadoresDelCatalogo: { id: number }[]) {
+  const contrasenaHash = await bcrypt.hash(CONTRASENA_DEMO, 10);
+  const categoriasInteres = await prisma.categoria.findMany({
+    where: { nombre: { in: interesesDemo } },
+  });
+
+  for (const demo of usuariosDemo) {
+    const usuario = await prisma.usuario.upsert({
+      where: { correo: demo.correo },
+      update: { nombre: demo.nombre, rol: demo.rol, contrasenaHash },
+      create: { nombre: demo.nombre, correo: demo.correo, rol: demo.rol, contrasenaHash },
+    });
+    await dejarPlan(usuario.id, demo.plan);
+
+    if (demo.rol === 'EXPLORADOR') {
+      await prisma.interesUsuario.deleteMany({ where: { usuarioId: usuario.id } });
+      await prisma.interesUsuario.createMany({
+        data: categoriasInteres.map((categoria) => ({
+          usuarioId: usuario.id,
+          categoriaId: categoria.id,
+        })),
+      });
+    }
+
+    if (demo.correo === 'explorador.gratis@runago.test') {
+      const eventosPlan = await prisma.evento.findMany({
+        where: { titulo: { in: planDelExploradorGratis } },
+      });
+      await prisma.favorito.deleteMany({ where: { usuarioId: usuario.id } });
+      await prisma.favorito.createMany({
+        data: eventosPlan.map((evento) => ({
+          usuarioId: usuario.id,
+          eventoId: evento.id,
+          enPlan: true,
+        })),
+      });
+    }
+
+    if (demo.correo === 'organizador.gratis@runago.test') {
+      // Un evento ya publicado este mes: puede crear 1 más y el siguiente choca con el límite
+      await prisma.evento.deleteMany({
+        where: { organizadorId: usuario.id, titulo: { not: EVENTO_DEL_ORGANIZADOR_GRATIS } },
+      });
+      const lugar = await prisma.lugar.findFirstOrThrow({ where: { nombre: 'Bajada de Baños' } });
+      const categoria = await prisma.categoria.findUniqueOrThrow({
+        where: { nombre: 'Arte urbano' },
+      });
+      const fechaInicio = fechaLima(10, 9);
+      const data = {
+        titulo: EVENTO_DEL_ORGANIZADOR_GRATIS,
+        descripcion:
+          'Recorrido a pie para fotografiar murales y calles de Barranco. (Evento ficticio de ejemplo)',
+        etiquetas: ['fotografía', 'caminata'],
+        fechaInicio,
+        fechaFin: new Date(fechaInicio.getTime() + 3 * 60 * 60 * 1000),
+        latitud: lugar.latitud,
+        longitud: lugar.longitud,
+        precioReferencia: null,
+        organizadorId: usuario.id,
+        categoriaId: categoria.id,
+        lugarId: lugar.id,
+        creadoEn: new Date(),
+      };
+      const existente = await prisma.evento.findFirst({
+        where: { organizadorId: usuario.id, titulo: EVENTO_DEL_ORGANIZADOR_GRATIS },
+      });
+      if (existente) {
+        await prisma.evento.update({ where: { id: existente.id }, data });
+      } else {
+        await prisma.evento.create({ data });
+      }
+    }
+  }
+
+  // Los dueños del catálogo de ejemplo son Pro, para que sus 30 eventos no choquen con el límite
+  for (const organizador of organizadoresDelCatalogo) {
+    await dejarPlan(organizador.id, 'ORGANIZADOR_PRO');
+  }
+}
+
 async function main() {
   revisarRutas();
   await crearAdmin();
@@ -696,6 +842,8 @@ async function main() {
     });
   }
 
+  await crearUsuariosDemo(organizadores);
+
   const conteo = {
     usuarios: await prisma.usuario.count(),
     categorias: await prisma.categoria.count(),
@@ -704,6 +852,7 @@ async function main() {
     favoritos: await prisma.favorito.count(),
     intereses_usuario: await prisma.interesUsuario.count(),
     membresias: await prisma.membresia.count(),
+    pagos: await prisma.pago.count(),
     resenas: await prisma.resena.count(),
     fotos: await prisma.foto.count(),
     rutas: await prisma.ruta.count(),
