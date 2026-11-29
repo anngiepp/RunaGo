@@ -72,3 +72,23 @@ export function iniciales(nombre: string) {
 export function horaCorta(fechaIso: string) {
   return hora(enLima(fechaIso));
 }
+
+// "Porque te interesa Música". Si el evento no coincide con tus intereses, se usa el motivo de la API
+export function motivoRecomendacion(evento: {
+  motivo: string;
+  coincidencias: string[];
+  categoria: { nombre: string };
+}) {
+  const [primera] = evento.coincidencias;
+  if (!primera) return evento.motivo;
+  const sinTildes = (palabra: string) =>
+    palabra
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .toLowerCase();
+  const nombre =
+    sinTildes(evento.categoria.nombre) === sinTildes(primera)
+      ? evento.categoria.nombre
+      : primera[0].toUpperCase() + primera.slice(1);
+  return `Porque te interesa ${nombre}`;
+}

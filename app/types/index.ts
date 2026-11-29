@@ -55,6 +55,16 @@ export type PaginaEventos = {
   totalPaginas: number;
 };
 
+export type EventoRecomendado = Evento & {
+  motivo: string;
+  coincidencias: string[];
+};
+
+export type Recomendaciones = {
+  fuente: 'intereses' | 'populares';
+  eventos: EventoRecomendado[];
+};
+
 export type EventoFavorito = Evento & {
   esFavorito: true;
   enPlan: boolean;

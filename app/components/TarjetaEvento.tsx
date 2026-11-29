@@ -12,9 +12,10 @@ type Props = {
   onPress: () => void;
   onErrorFavorito?: (mensaje: string) => void;
   style?: StyleProp<ViewStyle>;
+  motivo?: string;
 };
 
-export function TarjetaEvento({ evento, onPress, onErrorFavorito, style }: Props) {
+export function TarjetaEvento({ evento, onPress, onErrorFavorito, style, motivo }: Props) {
   return (
     // El corazón va al lado del Pressable y no dentro: en web no puede haber un botón dentro de otro
     <View style={[styles.tarjeta, style]}>
@@ -48,6 +49,12 @@ export function TarjetaEvento({ evento, onPress, onErrorFavorito, style }: Props
           <Text style={styles.precio}>
             Precio referencial: {precioReferencial(evento.precioReferencia)}
           </Text>
+          {motivo ? (
+            <View style={styles.fila}>
+              <Ionicons name="sparkles-outline" size={14} color={colors.turquesa} />
+              <Text style={styles.motivo}>{motivo}</Text>
+            </View>
+          ) : null}
         </View>
       </Pressable>
       <View style={styles.favorito}>
@@ -101,5 +108,10 @@ const styles = StyleSheet.create({
   precio: {
     ...text.cuerpoSm,
     color: colors.textoMedio,
+  },
+  motivo: {
+    ...text.cuerpoSm,
+    fontFamily: fonts.semibold,
+    color: colors.turquesa,
   },
 });

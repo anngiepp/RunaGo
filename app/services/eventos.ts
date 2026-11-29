@@ -1,6 +1,6 @@
 import { api } from '@/lib/api';
 import type { Rango } from '@/lib/fechasBusqueda';
-import type { Categoria, EventoDetalle, PaginaEventos } from '@/types';
+import type { Categoria, EventoDetalle, PaginaEventos, Recomendaciones } from '@/types';
 
 const POR_PAGINA = 10;
 
@@ -53,4 +53,8 @@ export async function buscarEventos({ texto, categoriaId, distrito, rango }: Fil
 export async function listarDistritos() {
   const datos = await api<{ distritos: string[] }>('/districts');
   return datos.distritos;
+}
+
+export async function obtenerRecomendaciones() {
+  return api<Recomendaciones>('/recommendations');
 }
