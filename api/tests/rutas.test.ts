@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 // Prisma falso: las pruebas nunca se conectan a una base real
 const prismaMock = vi.hoisted(() => ({
+  usuario: { findUnique: vi.fn() },
   evento: { findMany: vi.fn() },
   favorito: { findMany: vi.fn(), upsert: vi.fn(), count: vi.fn() },
   membresia: { findFirst: vi.fn() },

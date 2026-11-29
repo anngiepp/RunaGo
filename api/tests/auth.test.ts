@@ -23,6 +23,7 @@ const usuarioGuardado = {
   nombre: 'Ana Prueba',
   correo: 'ana@correo.com',
   rol: 'EXPLORADOR',
+  activo: true,
   creadoEn: new Date('2026-11-01T00:00:00Z'),
   contrasenaHash: bcrypt.hashSync('clave-segura-123', 4),
 };

@@ -38,6 +38,13 @@ export async function login(datos: LoginInput) {
   if (!usuario || !contrasenaValida) {
     throw new HttpError(401, 'Correo o contraseña incorrectos');
   }
+  // Se revisa después de la contraseña, para no contarle a cualquiera qué cuentas existen
+  if (!usuario.activo) {
+    throw new HttpError(
+      403,
+      'Tu cuenta está desactivada. Si crees que es un error, escribe al equipo de RunaGo.',
+    );
+  }
 
   const { id, nombre, correo, rol, creadoEn } = usuario;
   return { token: crearToken(usuario), usuario: { id, nombre, correo, rol, creadoEn } };
