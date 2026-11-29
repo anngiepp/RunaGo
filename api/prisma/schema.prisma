@@ -42,6 +42,8 @@ model Usuario {
   correo         String   @unique
   contrasenaHash String   @map("contrasena_hash")
   rol            Rol      @default(EXPLORADOR)
+  // false = desactivado por un administrador: no puede iniciar sesión y su token deja de servir
+  activo         Boolean  @default(true)
   creadoEn       DateTime @default(now()) @map("creado_en")
 
   eventos    Evento[]
