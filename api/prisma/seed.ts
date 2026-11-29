@@ -652,6 +652,12 @@ const usuariosDemo = [
     rol: 'ORGANIZADOR',
     plan: 'ORGANIZADOR_PRO',
   },
+  {
+    nombre: 'Admin de prueba',
+    correo: 'admin.demo@runago.test',
+    rol: 'ADMIN',
+    plan: null,
+  },
 ] as const;
 
 // El explorador gratuito empieza con 4 eventos en su plan: con 1 más llega al límite de 5
@@ -691,7 +697,7 @@ async function crearUsuariosDemo(organizadoresDelCatalogo: { id: number }[]) {
   for (const demo of usuariosDemo) {
     const usuario = await prisma.usuario.upsert({
       where: { correo: demo.correo },
-      update: { nombre: demo.nombre, rol: demo.rol, contrasenaHash },
+      update: { nombre: demo.nombre, rol: demo.rol, contrasenaHash, activo: true },
       create: { nombre: demo.nombre, correo: demo.correo, rol: demo.rol, contrasenaHash },
     });
     await dejarPlan(usuario.id, demo.plan);
@@ -743,6 +749,7 @@ async function crearUsuariosDemo(organizadoresDelCatalogo: { id: number }[]) {
         organizadorId: usuario.id,
         categoriaId: categoria.id,
         lugarId: lugar.id,
+        estado: 'PUBLICADO' as const,
         creadoEn: new Date(),
       };
       const existente = await prisma.evento.findFirst({
@@ -804,6 +811,8 @@ async function main() {
       organizadorId: organizadores[i % 2].id,
       categoriaId: categoria.id,
       lugarId: lugar.id,
+      // Si en un ensayo el admin lo ocultó, el seed lo vuelve a publicar
+      estado: 'PUBLICADO' as const,
     };
 
     const existente = await prisma.evento.findFirst({ where: { titulo: evento.titulo } });
