@@ -59,6 +59,16 @@ function Navegacion() {
       <Stack.Protected guard={Boolean(usuario) && !esExplorador}>
         <Stack.Screen name="panel" />
       </Stack.Protected>
+      <Stack.Protected guard={esOrganizador}>
+        <Stack.Screen
+          name="organizador/nuevo"
+          options={{ headerShown: true, title: 'Nuevo evento' }}
+        />
+        <Stack.Screen
+          name="organizador/[id]"
+          options={{ headerShown: true, title: 'Editar evento' }}
+        />
+      </Stack.Protected>
       <Stack.Protected guard={(esExplorador && !necesitaIntereses) || esOrganizador}>
         <Stack.Screen name="membresia" options={{ headerShown: true, title: 'Membresía' }} />
       </Stack.Protected>

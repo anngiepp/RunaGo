@@ -26,3 +26,5 @@ export { DetalleRuta } from './DetalleRuta';
 export { AccionesMapa } from './AccionesMapa';
 export { MapaEventos } from './MapaEventos';
 export { AlertaLimite } from './AlertaLimite';
+export { FormularioEvento } from './FormularioEvento';
+export { MisEventos } from './MisEventos';
