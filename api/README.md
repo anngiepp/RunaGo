@@ -483,19 +483,35 @@ POST /me/membership
 
 ### Usuarios de prueba
 
-`npm run db:seed` los crea (o los deja como al inicio, si ya existen). Todos usan la contraseña **`RunaGo2026`**.
+`npm run db:seed` los crea (o los deja como al inicio, si ya existen: activos y con su plan). También vuelve a publicar los eventos de ejemplo que se hayan ocultado. Todos usan la contraseña **`RunaGo2026`**.
 
-| Correo                           | Rol         | Plan     | Cómo empieza                                    |
-| -------------------------------- | ----------- | -------- | ----------------------------------------------- |
-| `explorador.gratis@runago.test`  | Explorador  | Gratuito | 4 eventos en Mi plan: con 1 más llega al límite |
-| `explorador.premium@runago.test` | Explorador  | Premium  | Sin eventos en el plan                          |
-| `organizador.gratis@runago.test` | Organizador | Gratuito | 1 evento este mes: puede crear 1 más            |
-| `organizador.basico@runago.test` | Organizador | Básico   | Sin eventos                                     |
-| `organizador.pro@runago.test`    | Organizador | Pro      | Sin eventos                                     |
+| Correo                           | Rol           | Plan     | Cómo empieza                                    |
+| -------------------------------- | ------------- | -------- | ----------------------------------------------- |
+| `explorador.gratis@runago.test`  | Explorador    | Gratuito | 4 eventos en Mi plan: con 1 más llega al límite |
+| `explorador.premium@runago.test` | Explorador    | Premium  | Sin eventos en el plan                          |
+| `organizador.gratis@runago.test` | Organizador   | Gratuito | 1 evento este mes: puede crear 1 más            |
+| `organizador.basico@runago.test` | Organizador   | Básico   | Sin eventos                                     |
+| `organizador.pro@runago.test`    | Organizador   | Pro      | Sin eventos                                     |
+| `admin.demo@runago.test`         | Administrador | —        | Entra al panel de administración                |
 
 ⚠️ La contraseña es pública a propósito, para la demo. Si la base se usa con personas reales, borra estos usuarios.
 
 `organizador1@runago.test` y `organizador2@runago.test` (los dueños de los 30 eventos de ejemplo) quedan con plan Pro; su contraseña sigue saliendo de `ORGANIZADOR_PASSWORD`.
+
+### Administración
+
+Solo para el rol `ADMIN` (`authenticate` + `requireRol('ADMIN')`). Explorador y organizador reciben `403`.
+
+- **`GET /admin/summary`:** usuarios por rol (y cuántos están desactivados), eventos publicados (próximos y visibles) y ocultos, membresías activas por plan, y `ingresosDelMes`.
+  - Los ingresos son la suma de los pagos `SIMULADO` desde el día 1 del mes a las 00:00 de Lima. Son de prueba: no hay dinero real.
+- **`GET /admin/users`:** hasta 100 usuarios, los más recientes primero, con `activo` y el nombre de su `plan` (`null` para administradores). Filtros: `rol` y `q` (nombre o correo).
+- **`PATCH /admin/users/:id`:** `{ "activo": false }` desactiva la cuenta.
+  - Ya no puede iniciar sesión: `403` "Tu cuenta está desactivada…". El mensaje solo sale si la contraseña es correcta, así no se revela qué cuentas existen.
+  - Su token deja de servir en la siguiente petición: `authenticate` revisa `activo` en la base y responde `401` "Tu cuenta fue desactivada por un administrador". Con token opcional se le trata como visitante.
+  - El administrador no puede desactivarse a sí mismo (`400`).
+- **`GET /admin/events`:** hasta 200 eventos (también ocultos y pasados) con su organizador y `estado`. Filtro `q` (título u organizador).
+- **`PATCH /admin/events/:id`:** `{ "estado": "OCULTO" }` o `"PUBLICADO"`. Un evento oculto no sale en `/events`, el mapa, el detalle (`404`), recomendaciones ni rutas, y no se puede agregar al plan. El organizador lo sigue viendo en `/organizer/events`.
+- **`DELETE /admin/events/:id`:** lo borra para siempre (también de favoritos, planes y rutas).
 
 ## Roles
 

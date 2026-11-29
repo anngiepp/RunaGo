@@ -4,31 +4,28 @@ Plataforma web y Android para descubrir eventos, lugares y experiencias en Perú
 
 Proyecto de titulación (línea StartUp) de Tecsup.
 
-## Esta rama: `feature/organizador-membresias`
+## Esta rama: `feature/administracion`
 
-**Objetivo:** que el organizador gestione sus eventos y que las membresías (el modelo de ingresos) funcionen de punta a punta, con pagos de prueba.
+**Objetivo:** el tercer rol. El administrador modera usuarios y eventos y ve el modelo de ingresos con datos reales de prueba.
 
 **Qué cambió:**
 
-- **Organizador:**
-  - Panel "Mis eventos" con su plan, la lista de sus eventos y las acciones Crear, Editar y Eliminar (con confirmación).
-  - Formulario con validación en la app y en la API. El distrito llena la ubicación aproximada.
-  - Solo el rol `ORGANIZADOR` entra (403 para los demás) y solo puede tocar sus propios eventos (403 con eventos ajenos).
-  - Los eventos que crea aparecen en Explorar, Buscar y el mapa.
-- **Membresías:**
-  - Explorador: Gratuito S/ 0 y Premium S/ 9,90. Organizador: Gratuito S/ 0, Básico S/ 15,90 y Pro S/ 29,90.
-  - Pantalla Membresía con el plan actual, los planes del rol y el pago de prueba ("Pago de prueba, no se realiza ningún cobro"). No se guarda la tarjeta.
-  - Límites en la API: explorador Gratuito hasta 5 eventos en Mi plan; organizador Gratuito 2 por mes, Básico 5, Pro sin límite. Al pasarse, `403` con `codigo: "LIMITE_PLAN"` y la app muestra "Mejorar plan".
-- **Base de datos:** migración `membresias_pagos_y_eventos_del_organizador`, con la tabla `pagos` y `creado_en` en `eventos`. El diagrama ER está actualizado.
-- **Seed:** 5 usuarios de prueba por rol y plan, con contraseña `RunaGo2026` (ver `api/README.md`). Vuelven a su estado inicial cada vez que se corre.
-- **Pruebas:** 20 nuevas en la API (98 en total) y 10 nuevas en la app (26 en total).
+- **Resumen:** usuarios por rol, eventos publicados, membresías activas por plan e ingresos simulados del mes (suma de los pagos de prueba desde el día 1, en hora de Lima), con el aviso "Ingresos simulados de prueba".
+- **Usuarios:** lista con rol y plan, filtro por rol y búsqueda.
+  - **Desactivar / Activar:** un usuario desactivado no puede entrar (mensaje claro) y su token deja de servir.
+  - El administrador no puede desactivarse a sí mismo.
+- **Eventos:** lista con organizador, fecha y estado, con búsqueda.
+  - **Ocultar / Mostrar:** un evento oculto desaparece de Explorar, Buscar, el mapa, Recomendados, rutas y planes nuevos. El organizador lo ve como "Oculto por administración".
+  - **Eliminar**, con confirmación.
+- **Base de datos:** migración `usuarios_activos` (campo `activo` en `usuarios`). El estado de los eventos ya existía.
+- **Seed:** administrador de prueba `admin.demo@runago.test` / `RunaGo2026`. Además vuelve a activar a los usuarios de prueba y a publicar los eventos de ejemplo, para poder ensayar varias veces.
+- **Pruebas:** 16 nuevas en la API (114 en total) y 1 nueva en la app (27 en total).
 
 **Cómo verlo:**
 
 1. En `api/` corre `npx prisma migrate deploy`, `npx prisma generate`, `npm run db:seed` y `npm run dev`.
 2. En `app/` corre `npx expo start --clear` y presiona `w`.
-3. Entra como `organizador.gratis@runago.test` / `RunaGo2026`: crea un evento, intenta crear otro, mejora a Básico y sigue.
-4. Entra como `explorador.gratis@runago.test` / `RunaGo2026`: agrega eventos al plan hasta el límite y mejora a Premium.
+3. Entra como `admin.demo@runago.test` / `RunaGo2026`.
 
 ## ¿Qué es RunaGo?
 

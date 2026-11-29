@@ -6,14 +6,15 @@ Los modelos usan nombres en español sin tildes. En la base, las tablas y column
 
 ## Usuario (`usuarios`)
 
-| Campo          | Tipo                                         | Notas                    |
-| -------------- | -------------------------------------------- | ------------------------ |
-| id             | Int                                          | PK, autoincremental      |
-| nombre         | String                                       |                          |
-| correo         | String                                       | Único                    |
-| contrasenaHash | String                                       | Hash con bcrypt          |
-| rol            | Enum: `EXPLORADOR` · `ORGANIZADOR` · `ADMIN` | Por defecto `EXPLORADOR` |
-| creadoEn       | DateTime                                     | Fecha de registro        |
+| Campo          | Tipo                                         | Notas                                                                                                            |
+| -------------- | -------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| id             | Int                                          | PK, autoincremental                                                                                              |
+| nombre         | String                                       |                                                                                                                  |
+| correo         | String                                       | Único                                                                                                            |
+| contrasenaHash | String                                       | Hash con bcrypt                                                                                                  |
+| rol            | Enum: `EXPLORADOR` · `ORGANIZADOR` · `ADMIN` | Por defecto `EXPLORADOR`                                                                                         |
+| activo         | Boolean                                      | Por defecto `true`. En `false` (lo desactiva un administrador) no puede iniciar sesión y su token deja de servir |
+| creadoEn       | DateTime                                     | Fecha de registro                                                                                                |
 
 **Relaciones:** publica muchos `Evento` (como organizador), tiene muchos `Favorito`, `InteresUsuario`, `Membresia`, `Pago`, `Resena` y `RutaGuardada`. Si se borra un usuario, se borran sus eventos, favoritos, intereses, membresías, pagos, reseñas y rutas guardadas.
 
@@ -185,7 +186,7 @@ La migración inicial activa RLS (Row Level Security) en todas las tablas. Así 
 
 `npm run db:seed` crea 15 categorías, 8 lugares de Lima (coordenadas y ficha de transporte aproximadas), 30 eventos ficticios con fechas en los próximos 30 días, 8 rutas populares armadas solo con esos eventos (5 de un día y 3 de semana, ninguna de más de 7 días), 1 administrador (`ADMIN_EMAIL` / `ADMIN_PASSWORD`) y 2 organizadores de prueba (`organizador1@runago.test` y `organizador2@runago.test`).
 
-Además crea los **usuarios de prueba por rol y plan** (explorador gratuito y premium; organizador gratuito, básico y pro), con la contraseña documentada en `api/README.md`. Cada vez que se corre, esos usuarios vuelven a su estado inicial (plan, eventos en Mi plan y eventos del organizador gratuito), así se puede ensayar la demo varias veces.
+Además crea los **usuarios de prueba por rol y plan** (explorador gratuito y premium; organizador gratuito, básico y pro; y un administrador de prueba), con la contraseña documentada en `api/README.md`. Cada vez que se corre, esos usuarios vuelven a su estado inicial (activos, con su plan, sus eventos en Mi plan y los eventos del organizador gratuito) y los eventos de ejemplo vuelven a quedar publicados, así se puede ensayar la demo varias veces.
 
 Se puede correr varias veces sin duplicar datos. La contraseña de los organizadores sale de `ORGANIZADOR_PASSWORD` o, si no existe, se genera al azar y se muestra una sola vez en la consola, al crearlos.
 

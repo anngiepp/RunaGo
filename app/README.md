@@ -129,6 +129,20 @@ Pestaña **Buscar** (`app/(tabs)/buscar.tsx`), con `GET /events`:
   - El mapa encuadra los resultados cada vez que cambian los filtros. Si diste tu ubicación, también te muestra a ti; si no, se centra en Lima y en los eventos, sin fallar.
 - **Android** (`components/MapaEventos.tsx`): todavía no hay mapa. Muestra el aviso "El mapa estará disponible pronto en Android" y la lista debajo. Al estar en archivos separados, MapLibre no entra en el build de Android.
 
+## Administración
+
+Al entrar como administrador se abre el **panel de administración** (`app/panel.tsx` → `components/PanelAdmin.tsx`), con tres secciones:
+
+- **Resumen** (`AdminResumen.tsx`): tarjetas de usuarios por rol, eventos publicados, membresías activas por plan e ingresos del mes, con el aviso "Ingresos simulados de prueba". Se recarga al volver a la sección o con "Actualizar".
+- **Usuarios** (`AdminUsuarios.tsx`): búsqueda por nombre o correo, filtro por rol, y para cada uno su rol, plan y si está activo.
+  - **Desactivar / Activar.** En tu propia cuenta dice "Eres tú" y no hay botón.
+  - Un usuario desactivado ve "Tu cuenta está desactivada…" al entrar. Si tenía la sesión abierta, la pierde al recargar.
+- **Eventos** (`AdminEventos.tsx`): búsqueda por título u organizador, con su estado.
+  - **Ocultar / Mostrar.**
+  - **Eliminar**, con confirmación en la tarjeta.
+
+El organizador ve sus eventos ocultos en "Mis eventos" con la etiqueta **Oculto por administración**. Las llamadas están en `services/admin.ts`, y un explorador no ve el panel.
+
 ## Organizador
 
 Al entrar como organizador se abre el **panel** (`app/panel.tsx` → `components/MisEventos.tsx`):
@@ -227,7 +241,7 @@ app/
 │   ├── _layout.tsx       → fuentes, sesión y redirecciones
 │   ├── (auth)/           → bienvenida, login, registro, recuperar e intereses
 │   ├── (tabs)/           → pestañas Explorar, Buscar, Rutas, Plan y Perfil
-│   ├── panel.tsx         → panel del organizador (Mis eventos); el de administración es TEMPORAL
+│   ├── panel.tsx         → panel del organizador (Mis eventos) o de administración
 │   ├── organizador/      → crear y editar eventos
 │   ├── membresia.tsx     → planes y pago de prueba
 │   └── componentes.tsx   → vitrina TEMPORAL del sistema de diseño
