@@ -118,6 +118,15 @@ const lugares = [
   },
 ];
 
+// Para que "Este fin de semana" en Buscar siempre tenga eventos.
+// Si hoy ya es domingo, los dos van hoy
+function diaDelFinDeSemana(cual: 'sabado' | 'domingo') {
+  const hoy = new Date(Date.now() - 5 * 60 * 60 * 1000).getUTCDay();
+  if (hoy === 0) return 0;
+  const sabado = hoy === 6 ? 0 : 6 - hoy;
+  return cual === 'sabado' ? sabado : sabado + 1;
+}
+
 type EventoEjemplo = {
   titulo: string;
   categoria: string;
@@ -190,7 +199,7 @@ const eventos: EventoEjemplo[] = [
     titulo: 'Cuarteto Imaginario: Jazz y Bossa',
     categoria: 'Jazz',
     lugar: 5,
-    dias: 21,
+    dias: diaDelFinDeSemana('sabado'),
     hora: 20,
     horas: 2,
     precio: 40,
@@ -212,7 +221,7 @@ const eventos: EventoEjemplo[] = [
     titulo: 'Sintetizadores del Pacífico',
     categoria: 'Electrónica',
     lugar: 6,
-    dias: 25,
+    dias: diaDelFinDeSemana('domingo'),
     hora: 22,
     horas: 4,
     precio: 40,
@@ -454,9 +463,9 @@ const eventos: EventoEjemplo[] = [
     titulo: 'Noche de Trivia Cultural',
     categoria: 'Cultura general',
     lugar: 5,
-    dias: 29,
-    hora: 19,
-    horas: 2,
+    dias: 0,
+    hora: 20,
+    horas: 3,
     precio: 10,
     etiquetas: ['trivia', 'amigos'],
     descripcion: 'Arma tu equipo y responde preguntas de cultura general.',
