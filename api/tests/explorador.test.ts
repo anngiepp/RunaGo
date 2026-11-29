@@ -152,6 +152,21 @@ describe('GET /events', () => {
     });
   });
 
+  it('combina texto, categoría, distrito y fechas en la misma búsqueda', async () => {
+    await request(app).get(
+      '/events?q=jazz&category=2&district=Barranco&from=2026-11-28&to=2026-11-29',
+    );
+    const condiciones = condicionesDelListado();
+    expect(condiciones).toHaveLength(5);
+    expect(condiciones).toContainEqual({ categoriaId: 2 });
+    expect(condiciones).toContainEqual({
+      fechaInicio: {
+        gte: new Date('2026-11-28T05:00:00.000Z'),
+        lte: new Date('2026-11-30T04:59:59.999Z'),
+      },
+    });
+  });
+
   it('responde 400 en español si un filtro no es válido', async () => {
     const fecha = await request(app).get('/events?from=ayer');
     expect(fecha.status).toBe(400);
@@ -445,6 +460,39 @@ describe('GET /recommendations', () => {
     expect(tercero).toMatchObject({ id: 1, motivo: 'Es pronto' });
     expect(primero.puntaje).toBeGreaterThan(segundo.puntaje);
     expect(segundo.puntaje).toBeGreaterThan(tercero.puntaje);
+  });
+
+  it('responde fuente intereses cuando hay coincidencias', async () => {
+    prismaMock.interesUsuario.findMany.mockResolvedValue([{ categoria: { nombre: 'Rock' } }]);
+    prismaMock.evento.findMany.mockResolvedValue([crearEvento(1, { categoria: 'Rock' })]);
+
+    const res = await request(app).get('/recommendations').set(conToken);
+    expect(res.body.fuente).toBe('intereses');
+    expect(res.body.eventos[0].coincidencias).toEqual(['rock']);
+  });
+
+  it('sin intereses muestra los populares, con más guardados primero', async () => {
+    prismaMock.interesUsuario.findMany.mockResolvedValue([]);
+    prismaMock.evento.findMany.mockResolvedValue([
+      { ...crearEvento(1, { dias: 1 }), _count: { favoritos: 2 } },
+      { ...crearEvento(2, { dias: 3 }), _count: { favoritos: 9 } },
+      { ...crearEvento(3, { dias: 2 }), _count: { favoritos: 2 } },
+    ]);
+
+    const res = await request(app).get('/recommendations').set(conToken);
+
+    expect(res.body.fuente).toBe('populares');
+    expect(res.body.eventos.map((evento: { id: number }) => evento.id)).toEqual([2, 1, 3]);
+    expect(res.body.eventos[0]).toMatchObject({ motivo: 'Popular en RunaGo', coincidencias: [] });
+    expect(res.body.eventos[0]).not.toHaveProperty('_count');
+  });
+
+  it('si los intereses no coinciden con ningún evento, también muestra los populares', async () => {
+    prismaMock.interesUsuario.findMany.mockResolvedValue([{ categoria: { nombre: 'Teatro' } }]);
+    prismaMock.evento.findMany.mockResolvedValue([crearEvento(1, { categoria: 'Rock' })]);
+
+    const res = await request(app).get('/recommendations').set(conToken);
+    expect(res.body.fuente).toBe('populares');
   });
 
   it('devuelve como máximo 10 eventos', async () => {
