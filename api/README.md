@@ -51,40 +51,41 @@ npm run db:seed     # carga datos de ejemplo
 
 Las rutas con token necesitan la cabecera `Authorization: Bearer <token>`. Las respuestas correctas vienen como `{ "ok": true, ... }` y los errores siempre como `{ "ok": false, "error": "mensaje en español" }`.
 
-| Método | Ruta                       | Token       | Qué hace                                                        |
-| ------ | -------------------------- | ----------- | --------------------------------------------------------------- |
-| GET    | `/health`                  | No          | Responde `{ "ok": true }`                                       |
-| GET    | `/health/db`               | No          | Prueba la conexión a la base. 503 si no conecta                 |
-| POST   | `/auth/registro`           | No          | Crea una cuenta de explorador u organizador                     |
-| POST   | `/auth/login`              | No          | Devuelve un token y los datos del usuario                       |
-| GET    | `/events`                  | Opcional    | Lista eventos próximos con filtros y paginación                 |
-| GET    | `/events/near`             | Opcional    | Eventos cercanos a un punto, ordenados por distancia            |
-| GET    | `/events/:id`              | Opcional    | Detalle de un evento                                            |
-| GET    | `/categories`              | No          | Lista las categorías (son los intereses)                        |
-| GET    | `/districts`               | No          | Lista los distritos donde hay lugares                           |
-| GET    | `/me`                      | Sí          | Datos del usuario actual con sus intereses                      |
-| PATCH  | `/me`                      | Sí          | Cambia el nombre                                                |
-| PUT    | `/me/interests`            | Sí          | Reemplaza los intereses del usuario                             |
-| GET    | `/favorites`               | Sí          | Lista los eventos guardados                                     |
-| POST   | `/favorites/:eventId`      | Sí          | Guarda un evento en favoritos                                   |
-| DELETE | `/favorites/:eventId`      | Sí          | Quita un evento de favoritos                                    |
-| PUT    | `/favorites/:eventId/plan` | Sí          | Agrega o quita un evento del plan de salida                     |
-| GET    | `/plan`                    | Sí          | Plan de salida ordenado por fecha, con los tramos del mismo día |
-| GET    | `/recommendations`         | Sí          | Los 10 eventos recomendados para el usuario, o los populares    |
-| GET    | `/routes/popular`          | Opcional    | Rutas populares ordenadas por popularidad                       |
-| GET    | `/routes/suggested`        | Opcional    | Hasta 3 rutas armadas con los eventos cerca de ti               |
-| GET    | `/routes/:id`              | Opcional    | Detalle de una ruta con sus eventos en orden y tramos           |
-| POST   | `/routes/:id/save`         | Sí          | Guarda una ruta                                                 |
-| DELETE | `/routes/:id/save`         | Sí          | Quita una ruta de guardadas                                     |
-| GET    | `/me/routes`               | Sí          | Rutas guardadas del usuario                                     |
-| POST   | `/routes/:id/plan`         | Sí          | Agrega todos los eventos de la ruta al plan de salida           |
-| GET    | `/me/membership`           | Sí          | Plan actual, uso del límite y planes de su rol                  |
-| POST   | `/me/membership`           | Sí          | Cambia de plan (con pago de prueba si el plan cuesta)           |
-| GET    | `/organizer/events`        | Organizador | Eventos del organizador, con su estado                          |
-| GET    | `/organizer/events/:id`    | Organizador | Un evento suyo, para editarlo                                   |
-| POST   | `/organizer/events`        | Organizador | Crea un evento (respeta el límite del plan)                     |
-| PUT    | `/organizer/events/:id`    | Organizador | Edita un evento suyo                                            |
-| DELETE | `/organizer/events/:id`    | Organizador | Elimina un evento suyo                                          |
+| Método | Ruta                       | Token       | Qué hace                                                                 |
+| ------ | -------------------------- | ----------- | ------------------------------------------------------------------------ |
+| GET    | `/health`                  | No          | Responde `{ "ok": true }`                                                |
+| GET    | `/health/db`               | No          | Prueba la conexión a la base. 503 si no conecta                          |
+| POST   | `/auth/registro`           | No          | Crea una cuenta de explorador u organizador                              |
+| POST   | `/auth/login`              | No          | Devuelve un token y los datos del usuario (no acepta administradores)    |
+| POST   | `/auth/admin/login`        | No          | Login solo para administradores (máximo 5 intentos fallidos cada 15 min) |
+| GET    | `/events`                  | Opcional    | Lista eventos próximos con filtros y paginación                          |
+| GET    | `/events/near`             | Opcional    | Eventos cercanos a un punto, ordenados por distancia                     |
+| GET    | `/events/:id`              | Opcional    | Detalle de un evento                                                     |
+| GET    | `/categories`              | No          | Lista las categorías (son los intereses)                                 |
+| GET    | `/districts`               | No          | Lista los distritos donde hay lugares                                    |
+| GET    | `/me`                      | Sí          | Datos del usuario actual con sus intereses                               |
+| PATCH  | `/me`                      | Sí          | Cambia el nombre                                                         |
+| PUT    | `/me/interests`            | Sí          | Reemplaza los intereses del usuario                                      |
+| GET    | `/favorites`               | Sí          | Lista los eventos guardados                                              |
+| POST   | `/favorites/:eventId`      | Sí          | Guarda un evento en favoritos                                            |
+| DELETE | `/favorites/:eventId`      | Sí          | Quita un evento de favoritos                                             |
+| PUT    | `/favorites/:eventId/plan` | Sí          | Agrega o quita un evento del plan de salida                              |
+| GET    | `/plan`                    | Sí          | Plan de salida ordenado por fecha, con los tramos del mismo día          |
+| GET    | `/recommendations`         | Sí          | Los 10 eventos recomendados para el usuario, o los populares             |
+| GET    | `/routes/popular`          | Opcional    | Rutas populares ordenadas por popularidad                                |
+| GET    | `/routes/suggested`        | Opcional    | Hasta 3 rutas armadas con los eventos cerca de ti                        |
+| GET    | `/routes/:id`              | Opcional    | Detalle de una ruta con sus eventos en orden y tramos                    |
+| POST   | `/routes/:id/save`         | Sí          | Guarda una ruta                                                          |
+| DELETE | `/routes/:id/save`         | Sí          | Quita una ruta de guardadas                                              |
+| GET    | `/me/routes`               | Sí          | Rutas guardadas del usuario                                              |
+| POST   | `/routes/:id/plan`         | Sí          | Agrega todos los eventos de la ruta al plan de salida                    |
+| GET    | `/me/membership`           | Sí          | Plan actual, uso del límite y planes de su rol                           |
+| POST   | `/me/membership`           | Sí          | Cambia de plan (con pago de prueba si el plan cuesta)                    |
+| GET    | `/organizer/events`        | Organizador | Eventos del organizador, con su estado                                   |
+| GET    | `/organizer/events/:id`    | Organizador | Un evento suyo, para editarlo                                            |
+| POST   | `/organizer/events`        | Organizador | Crea un evento (respeta el límite del plan)                              |
+| PUT    | `/organizer/events/:id`    | Organizador | Edita un evento suyo                                                     |
+| DELETE | `/organizer/events/:id`    | Organizador | Elimina un evento suyo                                                   |
 
 `GET /categorias` y `PUT /me/intereses` siguen funcionando con sus nombres anteriores, porque la app los usa desde el Sprint 1.
 
@@ -485,18 +486,32 @@ POST /me/membership
 
 `npm run db:seed` los crea (o los deja como al inicio, si ya existen: activos y con su plan). También vuelve a publicar los eventos de ejemplo que se hayan ocultado. Todos usan la contraseña **`RunaGo2026`**.
 
-| Correo                           | Rol           | Plan     | Cómo empieza                                    |
-| -------------------------------- | ------------- | -------- | ----------------------------------------------- |
-| `explorador.gratis@runago.test`  | Explorador    | Gratuito | 4 eventos en Mi plan: con 1 más llega al límite |
-| `explorador.premium@runago.test` | Explorador    | Premium  | Sin eventos en el plan                          |
-| `organizador.gratis@runago.test` | Organizador   | Gratuito | 1 evento este mes: puede crear 1 más            |
-| `organizador.basico@runago.test` | Organizador   | Básico   | Sin eventos                                     |
-| `organizador.pro@runago.test`    | Organizador   | Pro      | Sin eventos                                     |
-| `admin.demo@runago.test`         | Administrador | —        | Entra al panel de administración                |
+| Correo                           | Rol           | Plan     | Cómo empieza                                       |
+| -------------------------------- | ------------- | -------- | -------------------------------------------------- |
+| `explorador.gratis@runago.test`  | Explorador    | Gratuito | 4 eventos en Mi plan: con 1 más llega al límite    |
+| `explorador.premium@runago.test` | Explorador    | Premium  | Sin eventos en el plan                             |
+| `organizador.gratis@runago.test` | Organizador   | Gratuito | 1 evento este mes: puede crear 1 más               |
+| `organizador.basico@runago.test` | Organizador   | Básico   | Sin eventos                                        |
+| `organizador.pro@runago.test`    | Organizador   | Pro      | Sin eventos                                        |
+| `admin.demo@runago.test`         | Administrador | —        | Entra solo por `/admin` (`POST /auth/admin/login`) |
 
 ⚠️ La contraseña es pública a propósito, para la demo. Si la base se usa con personas reales, borra estos usuarios.
 
 `organizador1@runago.test` y `organizador2@runago.test` (los dueños de los 30 eventos de ejemplo) quedan con plan Pro; su contraseña sigue saliendo de `ORGANIZADOR_PASSWORD`.
+
+### Acceso de administración
+
+El administrador tiene su propio login y **el login normal lo rechaza**:
+
+- **`POST /auth/admin/login`** (mismo cuerpo que `/auth/login`) solo acepta cuentas `ADMIN` activas.
+  - En cualquier otro caso (correo que no existe, contraseña mala, cuenta que no es admin o admin desactivado) responde siempre `401` "Credenciales incorrectas". Así no se revela qué cuentas existen ni de qué rol son.
+- **`POST /auth/login`** rechaza a los administradores con el mismo "Correo o contraseña incorrectos" de siempre, como si no existieran.
+- **Límite de intentos:** con `express-rate-limit` (`src/middlewares/limite.middleware.ts`), 5 intentos fallidos por IP cada 15 minutos. Los correctos no cuentan. Al pasarse responde `429` "Demasiados intentos fallidos. Espera 15 minutos antes de volver a intentarlo.".
+  - El contador vive en memoria: reiniciar la API lo borra. Si en un ensayo te bloqueas, reinicia `npm run dev`.
+  - `app.set('trust proxy', 1)` hace que en Render se use la IP real del visitante y no la del proxy.
+- **Registro:** `POST /auth/registro` solo acepta `EXPLORADOR` u `ORGANIZADOR`. Con `ADMIN` o cualquier otro valor responde `400`, así que no hay forma de crear un administrador desde la app.
+
+**Trabajo futuro:** agregar verificación en dos pasos al acceso de administración (por ejemplo, un código de una app autenticadora o enviado al correo), para que una contraseña filtrada no baste para entrar al panel.
 
 ### Administración
 

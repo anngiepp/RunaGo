@@ -4,28 +4,29 @@ Plataforma web y Android para descubrir eventos, lugares y experiencias en Perú
 
 Proyecto de titulación (línea StartUp) de Tecsup.
 
-## Esta rama: `feature/administracion`
+## Esta rama: `feature/acceso-admin`
 
-**Objetivo:** el tercer rol. El administrador modera usuarios y eventos y ve el modelo de ingresos con datos reales de prueba.
+**Objetivo:** que el administrador tenga su propio punto de acceso y no entre por el login normal.
 
 **Qué cambió:**
 
-- **Resumen:** usuarios por rol, eventos publicados, membresías activas por plan e ingresos simulados del mes (suma de los pagos de prueba desde el día 1, en hora de Lima), con el aviso "Ingresos simulados de prueba".
-- **Usuarios:** lista con rol y plan, filtro por rol y búsqueda.
-  - **Desactivar / Activar:** un usuario desactivado no puede entrar (mensaje claro) y su token deja de servir.
-  - El administrador no puede desactivarse a sí mismo.
-- **Eventos:** lista con organizador, fecha y estado, con búsqueda.
-  - **Ocultar / Mostrar:** un evento oculto desaparece de Explorar, Buscar, el mapa, Recomendados, rutas y planes nuevos. El organizador lo ve como "Oculto por administración".
-  - **Eliminar**, con confirmación.
-- **Base de datos:** migración `usuarios_activos` (campo `activo` en `usuarios`). El estado de los eventos ya existía.
-- **Seed:** administrador de prueba `admin.demo@runago.test` / `RunaGo2026`. Además vuelve a activar a los usuarios de prueba y a publicar los eventos de ejemplo, para poder ensayar varias veces.
-- **Pruebas:** 16 nuevas en la API (114 en total) y 1 nueva en la app (27 en total).
+- **API:**
+  - `POST /auth/admin/login` acepta solo administradores activos. En cualquier otro caso responde "Credenciales incorrectas" (401), sin revelar si la cuenta existe ni de qué rol es.
+  - Límite de 5 intentos fallidos por IP cada 15 minutos (429), con `express-rate-limit`.
+  - `POST /auth/login` rechaza a los administradores con el mensaje genérico de siempre.
+  - El registro ya rechazaba el rol `ADMIN` (400); ahora tiene su prueba.
+- **App:** pantalla `/admin` "Acceso de administración" con el aviso "Solo personal autorizado". No hay ningún enlace a ella: solo se llega escribiendo la ruta.
+  - Quien ya tiene sesión va a su pantalla normal.
+  - Cerrar sesión desde el panel de administración vuelve a `/admin`.
+- **Pruebas:** 7 nuevas en la API (121 en total).
+- **Paquete nuevo:** `express-rate-limit` en `api/`, para el límite de intentos.
+- **Trabajo futuro:** verificación en dos pasos para el acceso de administración.
 
 **Cómo verlo:**
 
-1. En `api/` corre `npx prisma migrate deploy`, `npx prisma generate`, `npm run db:seed` y `npm run dev`.
-2. En `app/` corre `npx expo start --clear` y presiona `w`.
-3. Entra como `admin.demo@runago.test` / `RunaGo2026`.
+1. En `api/` corre `npm install` (por el paquete nuevo), `npm run db:seed` y `npm run dev`.
+2. En `app/` corre `npx expo start --clear` y abre `http://localhost:8081/admin`.
+3. Entra con `admin.demo@runago.test` / `RunaGo2026`.
 
 ## ¿Qué es RunaGo?
 

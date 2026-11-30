@@ -90,7 +90,8 @@ La API ya permite el origen `http://localhost:8081` (la web de Expo en desarroll
 - **Sin sesión:** Bienvenida → Iniciar sesión o Crear cuenta.
 - **Explorador sin intereses:** pantalla para elegir intereses (mínimo 3). Solo aparece la primera vez.
 - **Explorador con intereses:** pestañas.
-- **Organizador y administrador:** pantalla temporal "Panel en construcción".
+- **Organizador:** su panel (Mis eventos).
+- **Administrador:** entra solo por `/admin` y va al panel de administración.
 - **"Recordar mi sesión":** activado, el token queda guardado (`localStorage` en web, `expo-secure-store` en Android). Desactivado, solo dura mientras la pestaña o la app sigan abiertas.
 - **Diseño:** las pantallas de acceso siguen `docs/stitch/`: por debajo de 768 px usan los diseños MOV y desde ahí los WEB (`hooks/useEsMovil.ts`). En lugar de fotos y datos inventados usan ilustraciones (`Polaroid`, `MapaDecorativo`, `Destello`) con intereses reales del seed.
 - **Al abrir la app** con un token guardado, se valida con `GET /me`. Si la API responde 401, el token se borra y vuelves a la bienvenida. Si no hay conexión, aparece un botón para reintentar.
@@ -130,6 +131,17 @@ Pestaña **Buscar** (`app/(tabs)/buscar.tsx`), con `GET /events`:
 - **Android** (`components/MapaEventos.tsx`): todavía no hay mapa. Muestra el aviso "El mapa estará disponible pronto en Android" y la lista debajo. Al estar en archivos separados, MapLibre no entra en el build de Android.
 
 ## Administración
+
+**Acceso propio** (`app/admin.tsx`, ruta `/admin`):
+
+- Pantalla "Acceso de administración" con el aviso "Solo personal autorizado". Usa `iniciarSesionAdmin` del `AuthContext`, que llama a `POST /auth/admin/login` (`services/auth.ts`).
+- **No hay ningún enlace** a esta pantalla (ni en el login, ni en el registro, ni en menús): solo se llega escribiendo la ruta, por ejemplo `http://localhost:8081/admin`.
+- Muestra los mensajes de la API: "Credenciales incorrectas" o el bloqueo después de 5 intentos fallidos.
+- No tiene guardia en `_layout.tsx` (está al final del Stack para que el router no la abra después de un login normal). Si ya hay sesión, la pantalla redirige: el explorador va a Explorar y el organizador o el administrador, a su panel.
+- **Cerrar sesión** en el panel de administración vuelve a `/admin`.
+- El login normal ya no sirve para administradores: la API responde "Correo o contraseña incorrectos", igual que con un correo que no existe.
+
+**Trabajo futuro:** verificación en dos pasos para el acceso de administración.
 
 Al entrar como administrador se abre el **panel de administración** (`app/panel.tsx` → `components/PanelAdmin.tsx`), con tres secciones:
 
@@ -244,6 +256,7 @@ app/
 │   ├── panel.tsx         → panel del organizador (Mis eventos) o de administración
 │   ├── organizador/      → crear y editar eventos
 │   ├── membresia.tsx     → planes y pago de prueba
+│   ├── admin.tsx         → acceso de administración (/admin), sin enlaces
 │   └── componentes.tsx   → vitrina TEMPORAL del sistema de diseño
 ├── components/   → componentes base: Button, Input, Card, Chip, Screen, AuthLayout, Checkbox, Segmentado, TarjetaSeleccionable, Alerta…
 ├── theme/        → colores, tipografías, espaciados, radios y sombras
