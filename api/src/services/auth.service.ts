@@ -29,13 +29,25 @@ export async function registrar(datos: RegistroInput) {
   });
 }
 
-export async function login(datos: LoginInput) {
+// Devuelve el usuario solo si existe y la contraseña es correcta
+async function revisarCredenciales(datos: LoginInput) {
   const usuario = await prisma.usuario.findUnique({ where: { correo: datos.correo } });
   const contrasenaValida = usuario
     ? await bcrypt.compare(datos.contrasena, usuario.contrasenaHash)
     : false;
+  return usuario && contrasenaValida ? usuario : null;
+}
 
-  if (!usuario || !contrasenaValida) {
+function respuestaDeLogin(usuario: NonNullable<Awaited<ReturnType<typeof revisarCredenciales>>>) {
+  const { id, nombre, correo, rol, creadoEn } = usuario;
+  return { token: crearToken(usuario), usuario: { id, nombre, correo, rol, creadoEn } };
+}
+
+// Login de exploradores y organizadores. Un administrador aquí es como si no existiera:
+// tiene su propio acceso en /auth/admin/login
+export async function login(datos: LoginInput) {
+  const usuario = await revisarCredenciales(datos);
+  if (!usuario || usuario.rol === 'ADMIN') {
     throw new HttpError(401, 'Correo o contraseña incorrectos');
   }
   // Se revisa después de la contraseña, para no contarle a cualquiera qué cuentas existen
@@ -45,7 +57,15 @@ export async function login(datos: LoginInput) {
       'Tu cuenta está desactivada. Si crees que es un error, escribe al equipo de RunaGo.',
     );
   }
+  return respuestaDeLogin(usuario);
+}
 
-  const { id, nombre, correo, rol, creadoEn } = usuario;
-  return { token: crearToken(usuario), usuario: { id, nombre, correo, rol, creadoEn } };
+// Login solo para administradores activos. Cualquier otro caso responde lo mismo,
+// para no revelar qué cuentas existen ni de qué rol son
+export async function loginAdmin(datos: LoginInput) {
+  const usuario = await revisarCredenciales(datos);
+  if (!usuario || usuario.rol !== 'ADMIN' || !usuario.activo) {
+    throw new HttpError(401, 'Credenciales incorrectas');
+  }
+  return respuestaDeLogin(usuario);
 }

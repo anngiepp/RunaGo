@@ -10,3 +10,8 @@ export async function login(req: Request, res: Response) {
   const { token, usuario } = await authService.login(req.body);
   res.json({ ok: true, token, usuario });
 }
+
+export async function loginAdmin(req: Request, res: Response) {
+  const { token, usuario } = await authService.loginAdmin(req.body);
+  res.json({ ok: true, token, usuario });
+}

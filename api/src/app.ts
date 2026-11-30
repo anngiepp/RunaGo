@@ -17,6 +17,9 @@ import { errorHandler, notFound } from './middlewares/error.middleware';
 
 const app = express();
 
+// Render pone un proxy delante: así req.ip es la IP real (la usa el límite de intentos)
+app.set('trust proxy', 1);
+
 app.use(cors({ origin: env.CORS_ORIGIN.split(',').map((origin) => origin.trim()) }));
 app.use(express.json());
 
