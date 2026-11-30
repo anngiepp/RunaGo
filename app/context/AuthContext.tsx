@@ -12,6 +12,7 @@ type AuthContextValue = {
   token: string | null;
   estado: EstadoSesion;
   iniciarSesion: (correo: string, contrasena: string, recordar: boolean) => Promise<void>;
+  iniciarSesionAdmin: (correo: string, contrasena: string) => Promise<void>;
   registrar: (datos: DatosRegistro) => Promise<void>;
   cerrarSesion: () => Promise<void>;
   actualizarUsuario: (usuario: Usuario) => void;
@@ -66,21 +67,32 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     };
   }, [aplicarSesion]);
 
+  // Con el token nuevo pide el perfil; si todo sale bien, guarda la sesión
+  const abrirSesion = useCallback(async (nuevoToken: string, recordar: boolean) => {
+    usarToken(nuevoToken);
+    try {
+      const perfil = await authService.obtenerPerfil();
+      await guardarToken(nuevoToken, recordar);
+      setToken(nuevoToken);
+      setUsuario(perfil);
+    } catch (error) {
+      usarToken(null);
+      throw error;
+    }
+  }, []);
+
   const iniciarSesion = useCallback(
     async (correo: string, contrasena: string, recordar: boolean) => {
-      const nuevoToken = await authService.login(correo, contrasena);
-      usarToken(nuevoToken);
-      try {
-        const perfil = await authService.obtenerPerfil();
-        await guardarToken(nuevoToken, recordar);
-        setToken(nuevoToken);
-        setUsuario(perfil);
-      } catch (error) {
-        usarToken(null);
-        throw error;
-      }
+      await abrirSesion(await authService.login(correo, contrasena), recordar);
     },
-    [],
+    [abrirSesion],
+  );
+
+  const iniciarSesionAdmin = useCallback(
+    async (correo: string, contrasena: string) => {
+      await abrirSesion(await authService.loginAdmin(correo, contrasena), true);
+    },
+    [abrirSesion],
   );
 
   const registrar = useCallback(
@@ -110,6 +122,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         token,
         estado,
         iniciarSesion,
+        iniciarSesionAdmin,
         registrar,
         cerrarSesion,
         actualizarUsuario: setUsuario,

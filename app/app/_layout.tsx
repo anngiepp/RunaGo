@@ -72,6 +72,9 @@ function Navegacion() {
       <Stack.Protected guard={(esExplorador && !necesitaIntereses) || esOrganizador}>
         <Stack.Screen name="membresia" options={{ headerShown: true, title: 'Membresía' }} />
       </Stack.Protected>
+      {/* Sin guardia y al final: si fuera primera, el router la abriría después de cualquier login.
+          La pantalla misma manda a cada quien a su lugar si ya tiene sesión */}
+      <Stack.Screen name="admin" />
     </Stack>
   );
 }

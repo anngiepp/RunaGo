@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
+import { router } from 'expo-router';
 import { useAuth } from '@/context/AuthContext';
 import { useEsMovil } from '@/hooks/useEsMovil';
 import { primerNombre } from '@/lib/formato';
@@ -20,11 +21,17 @@ export function PanelAdmin() {
   const esMovil = useEsMovil();
   const [seccion, setSeccion] = useState<Seccion>('resumen');
 
+  // Al salir vuelve a su propio acceso, no al login normal
+  async function salir() {
+    await cerrarSesion();
+    router.replace('/admin');
+  }
+
   return (
     <Screen anchoMaximo={esMovil ? undefined : 980} bordes={['top', 'bottom']}>
       <View style={styles.cabecera}>
         <Logo />
-        <Button titulo="Cerrar sesión" variante="texto" onPress={cerrarSesion} />
+        <Button titulo="Cerrar sesión" variante="texto" onPress={salir} />
       </View>
       <Text style={text.tituloLg}>Administración</Text>
       <Text style={text.cuerpo}>Hola, {primerNombre(usuario?.nombre ?? '')}.</Text>
