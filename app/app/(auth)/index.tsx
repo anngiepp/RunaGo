@@ -24,6 +24,7 @@ import {
 import { EscenaBienvenida, PastillaPlanes, fotos } from '@/components/EscenaBienvenida';
 import { BurbujaSuelta } from '@/components/Fondo';
 import { Bolita } from '@/components/Titulo';
+import { useEscalaEscena } from '@/hooks/useEscalaEscena';
 import { useEsMovil } from '@/hooks/useEsMovil';
 import { estiloDeCategoria } from '@/lib/categorias';
 import { fechaCorta, precioReferencial } from '@/lib/formato';
@@ -118,10 +119,16 @@ export default function BienvenidaScreen() {
 function BienvenidaMovil() {
   const { width } = useWindowDimensions();
   const { texto } = usePlanes();
-  const escala = Math.min(1, width / 390) * 0.9;
+  // Se achica con el ancho y, si la pantalla es baja, también con el alto
+  const escena = useEscalaEscena(430, {
+    maximo: Math.min(1, width / 390) * 0.9,
+    minimo: 0.6,
+    extra: 24,
+  });
+  const escala = escena.escala;
 
   return (
-    <View style={styles.flex}>
+    <View style={styles.raiz}>
       <Fondo
         tono="bienvenida"
         burbujas={[
@@ -132,52 +139,59 @@ function BienvenidaMovil() {
       />
       <SafeAreaView style={styles.flex} edges={['top', 'bottom']}>
         <ScrollView contentContainerStyle={styles.scrollMovil}>
-          <View style={styles.cabeceraMovil}>
-            <Logo />
-            <View style={[styles.lugar, vidrio]}>
-              <Icono nombre="pin" tamano={15} color="#4E8A2A" />
-              <Text style={styles.textoLugar}>Barranco, Lima</Text>
+          <View onLayout={escena.medirContenido}>
+            <View style={styles.cabeceraMovil}>
+              <Logo />
+              <View style={[styles.lugar, vidrio]}>
+                <Icono nombre="pin" tamano={15} color="#4E8A2A" />
+                <Text style={styles.textoLugar}>Barranco, Lima</Text>
+              </View>
             </View>
-          </View>
-          <View style={{ height: 430 * escala, alignItems: 'center' }}>
-            <View
-              style={{
-                transform: [{ scale: escala }],
-                transformOrigin: 'top',
-                width: 390,
-                height: 430,
-              }}
-            >
-              <EscenaBienvenida>
-                <View style={styles.pastillaMovil}>
-                  <PastillaPlanes texto={texto} />
-                </View>
-              </EscenaBienvenida>
+            <View style={{ height: 430 * escala, alignItems: 'center' }}>
+              <View
+                style={{
+                  transform: [{ scale: escala }],
+                  transformOrigin: 'top',
+                  width: 390,
+                  height: 430,
+                }}
+              >
+                <EscenaBienvenida>
+                  <View style={styles.pastillaMovil}>
+                    <PastillaPlanes texto={texto} />
+                  </View>
+                </EscenaBienvenida>
+              </View>
             </View>
-          </View>
-          <View style={styles.cuerpoMovil}>
-            <Titulo
-              texto="Encuentra qué hacer,"
-              acento="cerca de ti."
-              color="ambar"
-              tamano={28}
-              saltoAntes
-            />
-            <Text style={styles.introMovil}>
-              Ferias, tocadas, cafés y rutas, con cómo llegar en transporte público. Suelta el celu
-              y sal.
-            </Text>
-            <View style={styles.pasosMovil}>
-              {pasos.map((p) => (
-                <View key={p.titulo} style={[styles.pasoMovil, vidrio]}>
-                  <MiniTile icono={p.icono} degradado={p.degradado} />
-                  <Text style={styles.tituloPasoMovil}>{p.titulo}</Text>
-                  <Text style={styles.cortoPaso}>{p.corto}</Text>
-                </View>
-              ))}
+            <View style={styles.cuerpoMovil}>
+              <Titulo
+                texto="Encuentra qué hacer,"
+                acento="cerca de ti."
+                color="ambar"
+                tamano={28}
+                saltoAntes
+              />
+              <Text style={styles.introMovil}>
+                Ferias, tocadas, cafés y rutas, con cómo llegar en transporte público. Suelta el
+                celu y sal.
+              </Text>
+              <View style={styles.pasosMovil}>
+                {pasos.map((p) => (
+                  <View key={p.titulo} style={[styles.pasoMovil, vidrio]}>
+                    <MiniTile icono={p.icono} degradado={p.degradado} />
+                    <Text style={styles.tituloPasoMovil}>{p.titulo}</Text>
+                    <Text style={styles.cortoPaso}>{p.corto}</Text>
+                  </View>
+                ))}
+              </View>
+              <Button titulo="Crear cuenta →" tamano="lg" onPress={irARegistro} />
+              <Button
+                titulo="Iniciar sesión"
+                variante="secundario"
+                tamano="lg"
+                onPress={irALogin}
+              />
             </View>
-            <Button titulo="Crear cuenta →" tamano="lg" onPress={irARegistro} />
-            <Button titulo="Iniciar sesión" variante="secundario" tamano="lg" onPress={irALogin} />
           </View>
         </ScrollView>
       </SafeAreaView>
@@ -500,6 +514,8 @@ function BienvenidaWeb() {
 }
 
 const styles = StyleSheet.create({
+  // Recorta los adornos que quedan fuera de la pantalla (si no, la página entera hace scroll)
+  raiz: { flex: 1, overflow: 'hidden' },
   flex: { flex: 1, minWidth: 0 },
   fila: { flexDirection: 'row', gap: 12, alignItems: 'center' },
   filaCentro: { justifyContent: 'center' },

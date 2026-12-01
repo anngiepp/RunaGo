@@ -149,7 +149,7 @@ export default function InteresesScreen() {
 
   if (esMovil) {
     return (
-      <View style={styles.flex}>
+      <View style={styles.raiz}>
         <Fondo
           tono="cielo"
           burbujas={[
@@ -192,7 +192,7 @@ export default function InteresesScreen() {
   }
 
   return (
-    <View style={styles.flex}>
+    <View style={styles.raiz}>
       <Fondo
         tono="cielo"
         burbujas={[
@@ -246,6 +246,8 @@ export default function InteresesScreen() {
 }
 
 const styles = StyleSheet.create({
+  // Recorta los adornos que quedan fuera de la pantalla (si no, la página entera hace scroll)
+  raiz: { flex: 1, overflow: 'hidden' },
   flex: { flex: 1, minWidth: 0 },
   gap: { gap: 10 },
   scrollMovil: { paddingHorizontal: 18, paddingTop: 18, paddingBottom: 24, gap: 16 },

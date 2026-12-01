@@ -1,9 +1,23 @@
 import { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Alerta, AvatarManzana, Brillo, Button, Checkbox, Fondo, Icono, Input, Logo, Segmentado, Titulo } from '@/components';
+import {
+  Alerta,
+  AvatarManzana,
+  Brillo,
+  Button,
+  Checkbox,
+  Fondo,
+  Icono,
+  Input,
+  Logo,
+  Segmentado,
+  Titulo,
+} from '@/components';
 import { BurbujaFoto, fotos } from '@/components/EscenaBienvenida';
+import { BloqueEscalado, EscenaEscalada } from '@/components/EscenaEscalada';
+import { useEscalaEscena } from '@/hooks/useEscalaEscena';
 import { BurbujaSuelta } from '@/components/Fondo';
 import { useAuth } from '@/context/AuthContext';
 import { useEsMovil } from '@/hooks/useEsMovil';
@@ -28,6 +42,12 @@ function validar(nombre: string, correo: string, contrasena: string): Errores {
 }
 
 export default function RegistroScreen() {
+  // Si la pantalla es baja, se achica el carnet (celular) o el lienzo con burbujas y formulario (web)
+  const { width } = useWindowDimensions();
+  const [altoCarnet, setAltoCarnet] = useState(190);
+  const carnet = useEscalaEscena(altoCarnet, { extra: 24, minimo: 0.5 });
+  const lienzo = useEscalaEscena(700, { extra: 44, minimo: 0.6 });
+  const escalaLienzo = Math.min(lienzo.escala, (width - 24) / 1440);
   const esMovil = useEsMovil();
   const params = useLocalSearchParams<{ rol?: string }>();
   const { registrar } = useAuth();
@@ -129,7 +149,10 @@ export default function RegistroScreen() {
           error={errores.correo}
         />
         {correoRepetido ? (
-          <Text style={[styles.enlace, styles.enlaceCorreo]} onPress={() => router.replace('/login')}>
+          <Text
+            style={[styles.enlace, styles.enlaceCorreo]}
+            onPress={() => router.replace('/login')}
+          >
             Iniciar sesión con este correo →
           </Text>
         ) : null}
@@ -150,7 +173,12 @@ export default function RegistroScreen() {
           returnKeyType="go"
         />
         <View style={styles.requisito}>
-          <Icono nombre={errores.contrasena && !contrasenaOk ? 'x' : 'check'} tamano={13} color={colorRequisito} grosor={3} />
+          <Icono
+            nombre={errores.contrasena && !contrasenaOk ? 'x' : 'check'}
+            tamano={13}
+            color={colorRequisito}
+            grosor={3}
+          />
           <Text style={[styles.textoRequisito, { color: colorRequisito }]}>{requisito}</Text>
         </View>
       </View>
@@ -164,7 +192,9 @@ export default function RegistroScreen() {
             setFaltaAceptar(false);
           }}
         />
-        {faltaAceptar ? <Text style={styles.errorAceptar}>Acepta los Términos para crear tu cuenta</Text> : null}
+        {faltaAceptar ? (
+          <Text style={styles.errorAceptar}>Acepta los Términos para crear tu cuenta</Text>
+        ) : null}
       </View>
       {error ? <Alerta mensaje={error} /> : null}
       <Button titulo="Crear cuenta →" tamano="lg" cargando={cargando} onPress={crearCuenta} />
@@ -184,7 +214,7 @@ export default function RegistroScreen() {
       { icono: 'arte', degradado: ['#FDE6EE', '#EE9FBD'] },
     ];
     return (
-      <View style={styles.flex}>
+      <View style={styles.raiz}>
         <Fondo
           tono="registro"
           burbujas={[
@@ -193,56 +223,102 @@ export default function RegistroScreen() {
             { tamano: 40, x: 350, y: 980 },
           ]}
         />
-        <View style={[styles.resplandor, fondoCss('radial-gradient(circle, rgba(255,200,170,0.7), rgba(255,200,170,0) 70%)')]} />
+        <View
+          style={[
+            styles.resplandor,
+            fondoCss('radial-gradient(circle, rgba(255,200,170,0.7), rgba(255,200,170,0) 70%)'),
+          ]}
+        />
         <SafeAreaView style={styles.flex} edges={['top', 'bottom']}>
-          <ScrollView contentContainerStyle={styles.scrollMovil} keyboardShouldPersistTaps="handled">
-            <View style={styles.cabeceraMovil}>
-              <Pressable onPress={volver} accessibilityRole="button" accessibilityLabel="Volver" style={[styles.redondo, vidrio]}>
-                <Brillo redondo />
-                <Icono nombre="back" tamano={19} color="#3A2E39" />
-              </Pressable>
-              <Logo />
-              <View style={styles.redondoVacio} />
-            </View>
-            <View style={styles.zonaCarnet}>
-              <View style={[styles.carnet, vidrio, fondoCss('linear-gradient(135deg, rgba(255,255,255,0.95), rgba(255,236,226,0.9))')]}>
-                <View style={[styles.brilloCarnet, fondoCss('linear-gradient(180deg, rgba(255,255,255,0.7), rgba(255,255,255,0))')]} />
-                <View style={styles.filaCarnet}>
-                  <Text style={styles.marcaCarnet}>CARNET RUNAGO</Text>
-                  <View style={[styles.punto, fondoCss('radial-gradient(circle at 35% 30%, #FFFFFF, #A6E66A 45%, #4F9E22)')]} />
-                </View>
-                <View style={styles.cuerpoCarnet}>
-                  <AvatarManzana tamano={62} />
-                  <View style={styles.flex}>
-                    <Text style={styles.nombreCarnet} numberOfLines={1}>
-                      {nombre.trim() || 'Tu nombre aquí'}
-                    </Text>
-                    <Text style={styles.rolCarnet}>{rol === 'ORGANIZADOR' ? 'Organizador' : 'Explorador'} · Lima</Text>
-                    <View style={styles.minis}>
-                      {minis.map((m) => (
-                        <View key={m.icono} style={[styles.mini, vertical(m.degradado[0], m.degradado[1])]}>
-                          <Brillo />
-                          <Icono nombre={m.icono} tamano={16} color="#2F2A3A" />
+          <ScrollView
+            contentContainerStyle={styles.scrollMovil}
+            keyboardShouldPersistTaps="handled"
+          >
+            <View onLayout={carnet.medirContenido}>
+              <View style={styles.cabeceraMovil}>
+                <Pressable
+                  onPress={volver}
+                  accessibilityRole="button"
+                  accessibilityLabel="Volver"
+                  style={[styles.redondo, vidrio]}
+                >
+                  <Brillo redondo />
+                  <Icono nombre="back" tamano={19} color="#3A2E39" />
+                </Pressable>
+                <Logo />
+                <View style={styles.redondoVacio} />
+              </View>
+              <BloqueEscalado escala={carnet.escala} onMedirAlto={setAltoCarnet}>
+                <View style={styles.zonaCarnet}>
+                  <View
+                    style={[
+                      styles.carnet,
+                      vidrio,
+                      fondoCss(
+                        'linear-gradient(135deg, rgba(255,255,255,0.95), rgba(255,236,226,0.9))',
+                      ),
+                    ]}
+                  >
+                    <View
+                      style={[
+                        styles.brilloCarnet,
+                        fondoCss(
+                          'linear-gradient(180deg, rgba(255,255,255,0.7), rgba(255,255,255,0))',
+                        ),
+                      ]}
+                    />
+                    <View style={styles.filaCarnet}>
+                      <Text style={styles.marcaCarnet}>CARNET RUNAGO</Text>
+                      <View
+                        style={[
+                          styles.punto,
+                          fondoCss(
+                            'radial-gradient(circle at 35% 30%, #FFFFFF, #A6E66A 45%, #4F9E22)',
+                          ),
+                        ]}
+                      />
+                    </View>
+                    <View style={styles.cuerpoCarnet}>
+                      <AvatarManzana tamano={62} />
+                      <View style={styles.flex}>
+                        <Text style={styles.nombreCarnet} numberOfLines={1}>
+                          {nombre.trim() || 'Tu nombre aquí'}
+                        </Text>
+                        <Text style={styles.rolCarnet}>
+                          {rol === 'ORGANIZADOR' ? 'Organizador' : 'Explorador'} · Lima
+                        </Text>
+                        <View style={styles.minis}>
+                          {minis.map((m) => (
+                            <View
+                              key={m.icono}
+                              style={[styles.mini, vertical(m.degradado[0], m.degradado[1])]}
+                            >
+                              <Brillo />
+                              <Icono nombre={m.icono} tamano={16} color="#2F2A3A" />
+                            </View>
+                          ))}
+                          <View style={[styles.mini, styles.miniVacia]}>
+                            <Text style={styles.mas}>+</Text>
+                          </View>
                         </View>
-                      ))}
-                      <View style={[styles.mini, styles.miniVacia]}>
-                        <Text style={styles.mas}>+</Text>
                       </View>
                     </View>
+                    <View style={[styles.filaCarnet, styles.pieCarnet]}>
+                      <Text style={styles.textoCarnet}>N.º ----</Text>
+                      <Text style={styles.textoCarnet}>Se completa al crear tu cuenta</Text>
+                    </View>
                   </View>
+                  <BurbujaSuelta tamano={40} style={{ right: 6, top: -6, zIndex: 3 }} />
+                  <BurbujaSuelta tamano={20} style={{ left: 6, top: 150, zIndex: 3 }} />
                 </View>
-                <View style={[styles.filaCarnet, styles.pieCarnet]}>
-                  <Text style={styles.textoCarnet}>N.º ----</Text>
-                  <Text style={styles.textoCarnet}>Se completa al crear tu cuenta</Text>
-                </View>
+              </BloqueEscalado>
+              <View style={styles.cuerpoMovil}>
+                <Titulo texto="Crea tu cuenta" acento="gratis" color="coral" tamano={27} />
+                <Text style={styles.introMovil}>
+                  Guarda planes, arma tu ruta y descubre la movida de todo el Perú.
+                </Text>
+                {formulario}
               </View>
-              <BurbujaSuelta tamano={40} style={{ right: 6, top: -6, zIndex: 3 }} />
-              <BurbujaSuelta tamano={20} style={{ left: 6, top: 150, zIndex: 3 }} />
-            </View>
-            <View style={styles.cuerpoMovil}>
-              <Titulo texto="Crea tu cuenta" acento="gratis" color="coral" tamano={27} />
-              <Text style={styles.introMovil}>Guarda planes, arma tu ruta y descubre la movida de todo el Perú.</Text>
-              {formulario}
             </View>
           </ScrollView>
         </SafeAreaView>
@@ -250,7 +326,13 @@ export default function RegistroScreen() {
     );
   }
 
-  const tiles: { icono: NombreIcono; degradado: [string, string]; x: number; y: number; giro: number }[] = [
+  const tiles: {
+    icono: NombreIcono;
+    degradado: [string, string];
+    x: number;
+    y: number;
+    giro: number;
+  }[] = [
     { icono: 'jazz', degradado: ['#E6F3FC', '#8FC6EA'], x: 360, y: 60, giro: -8 },
     { icono: 'arte', degradado: ['#FDE6EE', '#EE9FBD'], x: 60, y: 330, giro: 8 },
     { icono: 'ferias', degradado: ['#FFF4D6', '#F2CC6B'], x: 1010, y: 200, giro: 10 },
@@ -258,7 +340,7 @@ export default function RegistroScreen() {
   ];
 
   return (
-    <View style={styles.flex}>
+    <View style={styles.raiz}>
       <Fondo
         tono="registro"
         burbujas={[
@@ -278,93 +360,266 @@ export default function RegistroScreen() {
         </Text>
       ))}
       <ScrollView contentContainerStyle={styles.scrollWeb} keyboardShouldPersistTaps="handled">
-        <View style={styles.cabeceraWeb}>
-          <Pressable onPress={volver} accessibilityRole="button" style={[styles.pastilla, vidrio]}>
-            <Brillo />
-            <Text style={styles.textoPastilla}>← Volver a explorar</Text>
-          </Pressable>
-          <View style={styles.logoCentro}>
-            <Logo />
-          </View>
-        </View>
-        <View style={styles.centro}>
-          <Titulo texto="Crea tu cuenta" acento="gratis" color="coral" tamano={54} style={styles.tituloWeb} />
-          <Text style={styles.introWeb}>Guarda planes, arma tu ruta y descubre la movida de todo el Perú.</Text>
-        </View>
-        <View style={styles.lienzo}>
-          <BurbujaFoto foto={fotos.mercado} tamano={180} relleno={8} tinte="menta" style={{ left: 150, top: 40 }} />
-          <BurbujaFoto foto={fotos.jazz} tamano={130} relleno={8} tinte="menta" style={{ left: 250, top: 330 }} />
-          <BurbujaFoto foto={fotos.caminata} tamano={110} relleno={8} tinte="menta" style={{ left: 110, top: 520 }} />
-          <BurbujaFoto foto={fotos.arte} tamano={170} relleno={8} tinte="menta" style={{ left: 1110, top: 60 }} />
-          <BurbujaFoto foto={fotos.cafe} tamano={130} relleno={8} tinte="menta" style={{ left: 1040, top: 360 }} />
-          <BurbujaFoto foto={fotos.feria} tamano={110} relleno={8} tinte="menta" style={{ left: 1210, top: 540 }} />
-          {tiles.map((t) => (
-            <View key={t.icono} style={[styles.tile, { left: t.x, top: t.y, transform: [{ rotate: `${t.giro}deg` }] }, vertical(t.degradado[0], t.degradado[1])]}>
+        <View onLayout={lienzo.medirResto}>
+          <View style={styles.cabeceraWeb}>
+            <Pressable
+              onPress={volver}
+              accessibilityRole="button"
+              style={[styles.pastilla, vidrio]}
+            >
               <Brillo />
-              <Icono nombre={t.icono} tamano={26} color="#2F2A3A" />
+              <Text style={styles.textoPastilla}>← Volver a explorar</Text>
+            </Pressable>
+            <View style={styles.logoCentro}>
+              <Logo />
             </View>
-          ))}
-          {[
-            { t: 46, x: 390, y: 500 },
-            { t: 28, x: 1000, y: 560 },
-            { t: 36, x: 80, y: 220 },
-            { t: 22, x: 1320, y: 200 },
-          ].map((b, i) => (
-            <BurbujaSuelta key={i} tamano={b.t} style={{ left: b.x, top: b.y, zIndex: 3 }} />
-          ))}
-          <View style={[styles.tarjetaWeb, vidrio]}>
-            <Text style={styles.tusDatos}>Tus datos</Text>
-            {formulario}
+          </View>
+          <View style={styles.centro}>
+            <Titulo
+              texto="Crea tu cuenta"
+              acento="gratis"
+              color="coral"
+              tamano={54}
+              style={styles.tituloWeb}
+            />
+            <Text style={styles.introWeb}>
+              Guarda planes, arma tu ruta y descubre la movida de todo el Perú.
+            </Text>
           </View>
         </View>
+        <EscenaEscalada escala={escalaLienzo} ancho={1440} alto={700} style={styles.lienzoEscalado}>
+          <View style={styles.lienzo}>
+            <BurbujaFoto
+              foto={fotos.mercado}
+              tamano={180}
+              relleno={8}
+              tinte="menta"
+              style={{ left: 150, top: 40 }}
+            />
+            <BurbujaFoto
+              foto={fotos.jazz}
+              tamano={130}
+              relleno={8}
+              tinte="menta"
+              style={{ left: 250, top: 330 }}
+            />
+            <BurbujaFoto
+              foto={fotos.caminata}
+              tamano={110}
+              relleno={8}
+              tinte="menta"
+              style={{ left: 110, top: 520 }}
+            />
+            <BurbujaFoto
+              foto={fotos.arte}
+              tamano={170}
+              relleno={8}
+              tinte="menta"
+              style={{ left: 1110, top: 60 }}
+            />
+            <BurbujaFoto
+              foto={fotos.cafe}
+              tamano={130}
+              relleno={8}
+              tinte="menta"
+              style={{ left: 1040, top: 360 }}
+            />
+            <BurbujaFoto
+              foto={fotos.feria}
+              tamano={110}
+              relleno={8}
+              tinte="menta"
+              style={{ left: 1210, top: 540 }}
+            />
+            {tiles.map((t) => (
+              <View
+                key={t.icono}
+                style={[
+                  styles.tile,
+                  { left: t.x, top: t.y, transform: [{ rotate: `${t.giro}deg` }] },
+                  vertical(t.degradado[0], t.degradado[1]),
+                ]}
+              >
+                <Brillo />
+                <Icono nombre={t.icono} tamano={26} color="#2F2A3A" />
+              </View>
+            ))}
+            {[
+              { t: 46, x: 390, y: 500 },
+              { t: 28, x: 1000, y: 560 },
+              { t: 36, x: 80, y: 220 },
+              { t: 22, x: 1320, y: 200 },
+            ].map((b, i) => (
+              <BurbujaSuelta key={i} tamano={b.t} style={{ left: b.x, top: b.y, zIndex: 3 }} />
+            ))}
+            <View style={[styles.tarjetaWeb, vidrio]}>
+              <Text style={styles.tusDatos}>Tus datos</Text>
+              {formulario}
+            </View>
+          </View>
+        </EscenaEscalada>
       </ScrollView>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
+  // Recorta los adornos que quedan fuera de la pantalla (si no, la página entera hace scroll)
+  raiz: { flex: 1, overflow: 'hidden' },
   flex: { flex: 1, minWidth: 0 },
   formulario: { gap: 12 },
-  nota: { fontFamily: fonts.semibold, fontSize: 11.5, color: '#7A6874', marginTop: 6, marginHorizontal: 8 },
+  nota: {
+    fontFamily: fonts.semibold,
+    fontSize: 11.5,
+    color: '#7A6874',
+    marginTop: 6,
+    marginHorizontal: 8,
+  },
   enlace: { fontFamily: fonts.extrabold, color: '#4E8A2A' },
   enlaceCorreo: { fontSize: 12.5, marginTop: 6, marginLeft: 6 },
   requisito: { flexDirection: 'row', alignItems: 'center', gap: 5, marginTop: 8, marginLeft: 6 },
   textoRequisito: { fontFamily: fonts.extrabold, fontSize: 12.5 },
-  errorAceptar: { fontFamily: fonts.bold, fontSize: 12, color: '#C23A33', marginTop: 4, marginLeft: 28 },
+  errorAceptar: {
+    fontFamily: fonts.bold,
+    fontSize: 12,
+    color: '#C23A33',
+    marginTop: 4,
+    marginLeft: 28,
+  },
   textoPie: { fontFamily: fonts.semibold, fontSize: 13, color: '#7A6874', textAlign: 'center' },
-  resplandor: { position: 'absolute', right: -80, top: -60, width: 320, height: 320, borderRadius: 160 },
+  resplandor: {
+    position: 'absolute',
+    right: -80,
+    top: -60,
+    width: 320,
+    height: 320,
+    borderRadius: 160,
+  },
   scrollMovil: { paddingBottom: 24 },
-  cabeceraMovil: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 18, paddingTop: 18 },
-  redondo: { width: 42, height: 42, borderRadius: 21, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
+  cabeceraMovil: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 18,
+    paddingTop: 18,
+  },
+  redondo: {
+    width: 42,
+    height: 42,
+    borderRadius: 21,
+    alignItems: 'center',
+    justifyContent: 'center',
+    overflow: 'hidden',
+  },
   redondoVacio: { width: 42 },
   zonaCarnet: { paddingHorizontal: 30, paddingTop: 12 },
-  carnet: { borderRadius: 22, paddingVertical: 12, paddingHorizontal: 14, overflow: 'hidden', transform: [{ rotate: '-2deg' }] },
+  carnet: {
+    borderRadius: 22,
+    paddingVertical: 12,
+    paddingHorizontal: 14,
+    overflow: 'hidden',
+    transform: [{ rotate: '-2deg' }],
+  },
   brilloCarnet: { position: 'absolute', left: 0, right: 0, top: 0, height: '46%' },
   filaCarnet: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  marcaCarnet: { fontFamily: fonts.extrabold, fontSize: 10.5, letterSpacing: 1.5, color: '#D9604E' },
+  marcaCarnet: {
+    fontFamily: fonts.extrabold,
+    fontSize: 10.5,
+    letterSpacing: 1.5,
+    color: '#D9604E',
+  },
   punto: { width: 10, height: 10, borderRadius: 5 },
   cuerpoCarnet: { flexDirection: 'row', alignItems: 'center', gap: 14, marginTop: 10 },
   nombreCarnet: { fontFamily: fonts.extrabold, fontSize: 17, color: '#3A2E39' },
   rolCarnet: { fontFamily: fonts.semibold, fontSize: 12, color: '#7A6874' },
   minis: { flexDirection: 'row', gap: 6, marginTop: 8 },
-  mini: { width: 36, height: 36, borderRadius: 12, alignItems: 'center', justifyContent: 'center', overflow: 'hidden', borderWidth: 2, borderColor: '#FFFFFF', boxShadow: '0px 4px 8px rgba(0,0,0,0.08)' },
-  miniVacia: { backgroundColor: 'rgba(255,255,255,0.8)', borderStyle: 'dashed', borderColor: '#E6C9C0', boxShadow: 'none' },
+  mini: {
+    width: 36,
+    height: 36,
+    borderRadius: 12,
+    alignItems: 'center',
+    justifyContent: 'center',
+    overflow: 'hidden',
+    borderWidth: 2,
+    borderColor: '#FFFFFF',
+    boxShadow: '0px 4px 8px rgba(0,0,0,0.08)',
+  },
+  miniVacia: {
+    backgroundColor: 'rgba(255,255,255,0.8)',
+    borderStyle: 'dashed',
+    borderColor: '#E6C9C0',
+    boxShadow: 'none',
+  },
   mas: { fontFamily: fonts.extrabold, fontSize: 16, color: '#C9A59A' },
   pieCarnet: { marginTop: 10 },
   textoCarnet: { fontFamily: fonts.semibold, fontSize: 10.5, color: '#9A8893' },
   cuerpoMovil: { paddingHorizontal: 20, paddingTop: 16 },
-  introMovil: { fontFamily: fonts.semibold, fontSize: 12.5, lineHeight: 18, color: '#7A6874', marginTop: 6, marginBottom: 12 },
-  destello: { position: 'absolute', color: '#FFFFFF', textShadowColor: '#C9F5EC', textShadowRadius: 10 },
-  scrollWeb: { flexGrow: 1, paddingBottom: 60 },
-  cabeceraWeb: { flexDirection: 'row', alignItems: 'center', paddingVertical: 24, paddingHorizontal: 56 },
-  logoCentro: { position: 'absolute', left: 0, right: 0, alignItems: 'center', pointerEvents: 'none' },
-  pastilla: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingVertical: 9, paddingHorizontal: 16, borderRadius: 999, overflow: 'hidden', zIndex: 2 },
+  introMovil: {
+    fontFamily: fonts.semibold,
+    fontSize: 12.5,
+    lineHeight: 18,
+    color: '#7A6874',
+    marginTop: 6,
+    marginBottom: 12,
+  },
+  destello: {
+    position: 'absolute',
+    color: '#FFFFFF',
+    textShadowColor: '#C9F5EC',
+    textShadowRadius: 10,
+  },
+  scrollWeb: { flexGrow: 1, paddingBottom: 24 },
+  cabeceraWeb: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingVertical: 24,
+    paddingHorizontal: 56,
+  },
+  logoCentro: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    alignItems: 'center',
+    pointerEvents: 'none',
+  },
+  pastilla: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingVertical: 9,
+    paddingHorizontal: 16,
+    borderRadius: 999,
+    overflow: 'hidden',
+    zIndex: 2,
+  },
   textoPastilla: { fontFamily: fonts.bold, fontSize: 13, color: '#3A2E39' },
   centro: { alignItems: 'center' },
   tituloWeb: { letterSpacing: -1.5, textAlign: 'center' },
   introWeb: { fontFamily: fonts.semibold, fontSize: 16, color: '#7A6874', marginTop: 8 },
-  lienzo: { width: 1440, height: 700, marginTop: 20, alignSelf: 'center' },
-  tile: { position: 'absolute', zIndex: 4, width: 62, height: 62, borderRadius: 20, alignItems: 'center', justifyContent: 'center', overflow: 'hidden', borderWidth: 2, borderColor: '#FFFFFF', boxShadow: '0px 6px 12px rgba(0,0,0,0.1), inset 0px -5px 10px rgba(0,0,0,0.06)' },
-  tarjetaWeb: { position: 'absolute', left: 470, top: 0, width: 500, borderRadius: 34, paddingVertical: 34, paddingHorizontal: 32, zIndex: 5 },
+  lienzo: { width: 1440, height: 700 },
+  lienzoEscalado: { marginTop: 20, alignSelf: 'center' },
+  tile: {
+    position: 'absolute',
+    zIndex: 4,
+    width: 62,
+    height: 62,
+    borderRadius: 20,
+    alignItems: 'center',
+    justifyContent: 'center',
+    overflow: 'hidden',
+    borderWidth: 2,
+    borderColor: '#FFFFFF',
+    boxShadow: '0px 6px 12px rgba(0,0,0,0.1), inset 0px -5px 10px rgba(0,0,0,0.06)',
+  },
+  tarjetaWeb: {
+    position: 'absolute',
+    left: 470,
+    top: 0,
+    width: 500,
+    borderRadius: 34,
+    paddingVertical: 34,
+    paddingHorizontal: 32,
+    zIndex: 5,
+  },
   tusDatos: { fontFamily: fonts.extrabold, fontSize: 20, color: '#3A2E39', marginBottom: 14 },
 });

@@ -5,7 +5,9 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import Svg, { Path } from 'react-native-svg';
 import { Alerta, Brillo, Button, Checkbox, Fondo, Icono, Input, Logo, Titulo } from '@/components';
 import { BurbujaFoto, Nube, Rayo, fotos } from '@/components/EscenaBienvenida';
+import { EscenaEscalada } from '@/components/EscenaEscalada';
 import { BurbujaSuelta } from '@/components/Fondo';
+import { useEscalaEscena } from '@/hooks/useEscalaEscena';
 import { useAuth } from '@/context/AuthContext';
 import { useEsMovil } from '@/hooks/useEsMovil';
 import { ApiError } from '@/lib/api';
@@ -16,6 +18,9 @@ import { fondoCss, fonts, vertical, vidrio, type NombreIcono } from '@/theme';
 const LILA = '#8F68D8';
 
 export default function LoginScreen() {
+  // Las burbujas de arriba se achican si la pantalla es baja, para que el login no tenga scroll
+  const escenaMovil = useEscalaEscena(250, { extra: 18 });
+  const escenaWeb = useEscalaEscena(640, { extra: 50 });
   const esMovil = useEsMovil();
   const { iniciarSesion } = useAuth();
   const [correo, setCorreo] = useState('');
@@ -103,7 +108,7 @@ export default function LoginScreen() {
 
   if (esMovil) {
     return (
-      <View style={styles.flex}>
+      <View style={styles.raiz}>
         <Fondo
           tono="acceso"
           burbujas={[
@@ -118,39 +123,69 @@ export default function LoginScreen() {
         <Nube x={-60} y={250} ancho={220} alto={80} />
         <Nube x={200} y={300} ancho={240} alto={80} />
         <SafeAreaView style={styles.flex} edges={['top', 'bottom']}>
-          <ScrollView contentContainerStyle={styles.scrollMovil} keyboardShouldPersistTaps="handled">
-            <View style={styles.cabeceraMovil}>
-              <Pressable onPress={volver} accessibilityRole="button" accessibilityLabel="Volver" style={[styles.redondo, vidrio]}>
-                <Brillo redondo />
-                <Icono nombre="back" tamano={19} color="#3A2E39" />
-              </Pressable>
-              <Logo />
-              <View style={styles.redondoVacio} />
-            </View>
-            <View style={styles.escenaMovil}>
-              <BurbujaFoto foto={fotos.mercado} tamano={96} style={{ left: 40, top: 30 }} />
-              <BurbujaFoto foto={fotos.jazz} tamano={120} style={{ left: 220, top: 10 }} />
-              <BurbujaFoto foto={fotos.caminata} tamano={78} style={{ left: 150, top: 140 }} />
-              <BurbujaSuelta tamano={30} style={{ left: 20, top: 170, zIndex: 3 }} />
-              <BurbujaSuelta tamano={18} style={{ left: 330, top: 170, zIndex: 3 }} />
-              <BurbujaSuelta tamano={14} style={{ left: 150, top: 30, zIndex: 3 }} />
-              <View style={[styles.chipPlanes, vidrio]}>
-                <Text style={styles.textoChipPlanes}>♥ Tus planes te esperan</Text>
+          <ScrollView
+            contentContainerStyle={styles.scrollMovil}
+            keyboardShouldPersistTaps="handled"
+          >
+            <View onLayout={escenaMovil.medirContenido}>
+              <View style={styles.cabeceraMovil}>
+                <Pressable
+                  onPress={volver}
+                  accessibilityRole="button"
+                  accessibilityLabel="Volver"
+                  style={[styles.redondo, vidrio]}
+                >
+                  <Brillo redondo />
+                  <Icono nombre="back" tamano={19} color="#3A2E39" />
+                </Pressable>
+                <Logo />
+                <View style={styles.redondoVacio} />
               </View>
+              <EscenaEscalada
+                escala={escenaMovil.escala}
+                ancho={390}
+                alto={250}
+                style={styles.centrada}
+              >
+                <View style={styles.escenaMovil}>
+                  <BurbujaFoto foto={fotos.mercado} tamano={96} style={{ left: 40, top: 30 }} />
+                  <BurbujaFoto foto={fotos.jazz} tamano={120} style={{ left: 220, top: 10 }} />
+                  <BurbujaFoto foto={fotos.caminata} tamano={78} style={{ left: 150, top: 140 }} />
+                  <BurbujaSuelta tamano={30} style={{ left: 20, top: 170, zIndex: 3 }} />
+                  <BurbujaSuelta tamano={18} style={{ left: 330, top: 170, zIndex: 3 }} />
+                  <BurbujaSuelta tamano={14} style={{ left: 150, top: 30, zIndex: 3 }} />
+                  <View style={[styles.chipPlanes, vidrio]}>
+                    <Text style={styles.textoChipPlanes}>♥ Tus planes te esperan</Text>
+                  </View>
+                </View>
+              </EscenaEscalada>
+              <View style={[styles.tarjetaMovil, vidrio]}>
+                <Titulo
+                  texto={'¡Hola de nuevo!\nentra al'}
+                  acento="mapa"
+                  color="lila"
+                  tamano={27}
+                />
+                <Text style={styles.introMovil}>
+                  Retoma tus planes guardados y tu ruta del finde.
+                </Text>
+                {formulario}
+              </View>
+              <Text style={styles.seguro}>Comunidad segura · Cero spam</Text>
             </View>
-            <View style={[styles.tarjetaMovil, vidrio]}>
-              <Titulo texto={'¡Hola de nuevo!\nentra al'} acento="mapa" color="lila" tamano={27} />
-              <Text style={styles.introMovil}>Retoma tus planes guardados y tu ruta del finde.</Text>
-              {formulario}
-            </View>
-            <Text style={styles.seguro}>Comunidad segura · Cero spam</Text>
           </ScrollView>
         </SafeAreaView>
       </View>
     );
   }
 
-  const tiles: { icono: NombreIcono; degradado: [string, string]; x: number; y: number; giro: number }[] = [
+  const tiles: {
+    icono: NombreIcono;
+    degradado: [string, string];
+    x: number;
+    y: number;
+    giro: number;
+  }[] = [
     { icono: 'jazz', degradado: ['#E6F3FC', '#8FC6EA'], x: 415, y: 40, giro: -8 },
     { icono: 'ferias', degradado: ['#FFF4D6', '#F2CC6B'], x: 730, y: 300, giro: 10 },
     { icono: 'arte', degradado: ['#FDE6EE', '#EE9FBD'], x: 20, y: 330, giro: -6 },
@@ -169,7 +204,7 @@ export default function LoginScreen() {
   ];
 
   return (
-    <View style={styles.flex}>
+    <View style={styles.raiz}>
       <Fondo
         tono="acceso"
         burbujas={[
@@ -183,7 +218,7 @@ export default function LoginScreen() {
         </Text>
       ))}
       <ScrollView contentContainerStyle={styles.scrollWeb} keyboardShouldPersistTaps="handled">
-        <View style={styles.cabeceraWeb}>
+        <View style={styles.cabeceraWeb} onLayout={escenaWeb.medirResto}>
           <Pressable onPress={volver} accessibilityRole="button" style={[styles.pastilla, vidrio]}>
             <Brillo />
             <Text style={styles.textoPastilla}>← Volver a explorar</Text>
@@ -198,59 +233,123 @@ export default function LoginScreen() {
         </View>
         <View style={styles.principal}>
           <View style={[styles.tarjetaWeb, vidrio]}>
-            <View style={[styles.velo, fondoCss('linear-gradient(180deg, rgba(214,195,250,0.35), rgba(255,255,255,0))')]} />
+            <View
+              style={[
+                styles.velo,
+                fondoCss('linear-gradient(180deg, rgba(214,195,250,0.35), rgba(255,255,255,0))'),
+              ]}
+            />
             <BurbujaSuelta tamano={70} style={{ right: -20, top: -20 }} />
             <Titulo texto={'¡Hola de nuevo!\nentra al'} acento="mapa" color="lila" tamano={44} />
-            <Text style={styles.introWeb}>Tus planes guardados y tu ruta del finde te esperan.</Text>
+            <Text style={styles.introWeb}>
+              Tus planes guardados y tu ruta del finde te esperan.
+            </Text>
             {formulario}
             <Text style={styles.seguroWeb}>Comunidad segura · Cero spam</Text>
           </View>
-          <View style={styles.escenaWeb}>
-            <View style={[styles.sombraEscena, fondoCss('radial-gradient(ellipse, rgba(255,255,255,0.75), rgba(255,255,255,0) 70%)')]} />
-            <Svg width={820} height={640} viewBox="0 0 820 640" style={styles.lineasEscena}>
-              <Path
-                d="M140 120 C 260 120, 300 220, 395 290 S 600 140, 640 130 M395 290 C 300 400, 200 420, 150 460 M395 290 C 520 420, 600 440, 640 475"
-                stroke="#FFFFFF"
-                strokeWidth={3}
-                strokeDasharray="2 10"
-                strokeLinecap="round"
-                fill="none"
-                opacity={0.95}
+          <EscenaEscalada
+            escala={escenaWeb.escala}
+            ancho={820}
+            alto={640}
+            style={styles.escenaEscaladaWeb}
+          >
+            <View style={styles.escenaWeb}>
+              <View
+                style={[
+                  styles.sombraEscena,
+                  fondoCss(
+                    'radial-gradient(ellipse, rgba(255,255,255,0.75), rgba(255,255,255,0) 70%)',
+                  ),
+                ]}
               />
-            </Svg>
-            {tiles.map((t) => (
-              <View key={t.icono} style={[styles.tile, { left: t.x, top: t.y, transform: [{ rotate: `${t.giro}deg` }] }, vertical(t.degradado[0], t.degradado[1])]}>
-                <Brillo />
-                <Icono nombre={t.icono} tamano={26} color="#2F2A3A" />
+              <Svg width={820} height={640} viewBox="0 0 820 640" style={styles.lineasEscena}>
+                <Path
+                  d="M140 120 C 260 120, 300 220, 395 290 S 600 140, 640 130 M395 290 C 300 400, 200 420, 150 460 M395 290 C 520 420, 600 440, 640 475"
+                  stroke="#FFFFFF"
+                  strokeWidth={3}
+                  strokeDasharray="2 10"
+                  strokeLinecap="round"
+                  fill="none"
+                  opacity={0.95}
+                />
+              </Svg>
+              {tiles.map((t) => (
+                <View
+                  key={t.icono}
+                  style={[
+                    styles.tile,
+                    { left: t.x, top: t.y, transform: [{ rotate: `${t.giro}deg` }] },
+                    vertical(t.degradado[0], t.degradado[1]),
+                  ]}
+                >
+                  <Brillo />
+                  <Icono nombre={t.icono} tamano={26} color="#2F2A3A" />
+                </View>
+              ))}
+              <BurbujaFoto
+                foto={fotos.mercado}
+                tamano={280}
+                relleno={9}
+                tinte="lila"
+                style={{ left: 250, top: 150 }}
+              />
+              <BurbujaFoto
+                foto={fotos.jazz}
+                tamano={150}
+                relleno={9}
+                tinte="lila"
+                style={{ left: 60, top: 40 }}
+              />
+              <BurbujaFoto
+                foto={fotos.arte}
+                tamano={130}
+                relleno={9}
+                tinte="lila"
+                style={{ left: 570, top: 60 }}
+              />
+              <BurbujaFoto
+                foto={fotos.caminata}
+                tamano={120}
+                relleno={9}
+                tinte="lila"
+                style={{ left: 90, top: 400 }}
+              />
+              <BurbujaFoto
+                foto={fotos.cafe}
+                tamano={150}
+                relleno={9}
+                tinte="lila"
+                style={{ left: 560, top: 400 }}
+              />
+              {[
+                { t: 44, x: 470, y: 70 },
+                { t: 26, x: 230, y: 110 },
+                { t: 60, x: 260, y: 520 },
+                { t: 20, x: 700, y: 330 },
+                { t: 30, x: 30, y: 290 },
+              ].map((b, i) => (
+                <BurbujaSuelta key={i} tamano={b.t} style={{ left: b.x, top: b.y, zIndex: 3 }} />
+              ))}
+              <View style={[styles.cartel, vidrio]}>
+                <Text style={styles.tituloCartel}>♥ Tus planes te esperan</Text>
+                <Text style={styles.textoCartel}>Ferias, jazz, rutas y cafés de autor</Text>
               </View>
-            ))}
-            <BurbujaFoto foto={fotos.mercado} tamano={280} relleno={9} tinte="lila" style={{ left: 250, top: 150 }} />
-            <BurbujaFoto foto={fotos.jazz} tamano={150} relleno={9} tinte="lila" style={{ left: 60, top: 40 }} />
-            <BurbujaFoto foto={fotos.arte} tamano={130} relleno={9} tinte="lila" style={{ left: 570, top: 60 }} />
-            <BurbujaFoto foto={fotos.caminata} tamano={120} relleno={9} tinte="lila" style={{ left: 90, top: 400 }} />
-            <BurbujaFoto foto={fotos.cafe} tamano={150} relleno={9} tinte="lila" style={{ left: 560, top: 400 }} />
-            {[
-              { t: 44, x: 470, y: 70 },
-              { t: 26, x: 230, y: 110 },
-              { t: 60, x: 260, y: 520 },
-              { t: 20, x: 700, y: 330 },
-              { t: 30, x: 30, y: 290 },
-            ].map((b, i) => (
-              <BurbujaSuelta key={i} tamano={b.t} style={{ left: b.x, top: b.y, zIndex: 3 }} />
-            ))}
-            <View style={[styles.cartel, vidrio]}>
-              <Text style={styles.tituloCartel}>♥ Tus planes te esperan</Text>
-              <Text style={styles.textoCartel}>Ferias, jazz, rutas y cafés de autor</Text>
+              {chips.map((c) => {
+                const cat = estiloDeCategoria(c.texto);
+                return (
+                  <Text
+                    key={c.texto}
+                    style={[
+                      styles.chip,
+                      { left: c.x, top: c.y, backgroundColor: cat.fondo, color: cat.texto },
+                    ]}
+                  >
+                    {c.texto}
+                  </Text>
+                );
+              })}
             </View>
-            {chips.map((c) => {
-              const cat = estiloDeCategoria(c.texto);
-              return (
-                <Text key={c.texto} style={[styles.chip, { left: c.x, top: c.y, backgroundColor: cat.fondo, color: cat.texto }]}>
-                  {c.texto}
-                </Text>
-              );
-            })}
-          </View>
+          </EscenaEscalada>
         </View>
       </ScrollView>
     </View>
@@ -258,40 +357,180 @@ export default function LoginScreen() {
 }
 
 const styles = StyleSheet.create({
+  // Recorta los adornos que quedan fuera de la pantalla (si no, la página entera hace scroll)
+  raiz: { flex: 1, overflow: 'hidden' },
   flex: { flex: 1 },
   formulario: { gap: 14 },
   formularioWeb: { gap: 18 },
-  filaRecordar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10, marginBottom: 4 },
+  filaRecordar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 10,
+    marginBottom: 4,
+  },
   olvido: { fontFamily: fonts.extrabold, fontSize: 12.5, color: LILA },
-  textoPie: { fontFamily: fonts.semibold, fontSize: 13, color: '#7A6874', textAlign: 'center', marginTop: 2 },
+  textoPie: {
+    fontFamily: fonts.semibold,
+    fontSize: 13,
+    color: '#7A6874',
+    textAlign: 'center',
+    marginTop: 2,
+  },
   enlace: { fontFamily: fonts.extrabold, color: '#4E8A2A' },
   scrollMovil: { paddingBottom: 18 },
-  cabeceraMovil: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 18, paddingTop: 18, zIndex: 5 },
-  redondo: { width: 42, height: 42, borderRadius: 21, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
+  cabeceraMovil: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 18,
+    paddingTop: 18,
+    zIndex: 5,
+  },
+  redondo: {
+    width: 42,
+    height: 42,
+    borderRadius: 21,
+    alignItems: 'center',
+    justifyContent: 'center',
+    overflow: 'hidden',
+  },
   redondoVacio: { width: 42 },
-  escenaMovil: { height: 250, width: 390, alignSelf: 'center' },
-  chipPlanes: { position: 'absolute', left: 216, top: 186, zIndex: 4, paddingVertical: 5, paddingHorizontal: 11, borderRadius: 999 },
+  escenaMovil: { height: 250, width: 390 },
+  centrada: { alignSelf: 'center' },
+  escenaEscaladaWeb: { flexShrink: 1 },
+  chipPlanes: {
+    position: 'absolute',
+    left: 216,
+    top: 186,
+    zIndex: 4,
+    paddingVertical: 5,
+    paddingHorizontal: 11,
+    borderRadius: 999,
+  },
   textoChipPlanes: { fontFamily: fonts.bold, fontSize: 11.5, color: '#3A2E39' },
   tarjetaMovil: { marginHorizontal: 16, marginBottom: 14, borderRadius: 28, padding: 18 },
-  introMovil: { fontFamily: fonts.semibold, fontSize: 13.5, color: '#7A6874', marginTop: 8, marginBottom: 16 },
+  introMovil: {
+    fontFamily: fonts.semibold,
+    fontSize: 13.5,
+    color: '#7A6874',
+    marginTop: 8,
+    marginBottom: 16,
+  },
   seguro: { fontFamily: fonts.semibold, fontSize: 11, color: '#7A6874', textAlign: 'center' },
-  destello: { position: 'absolute', color: '#FFFFFF', textShadowColor: '#E6D4FF', textShadowRadius: 10 },
+  destello: {
+    position: 'absolute',
+    color: '#FFFFFF',
+    textShadowColor: '#E6D4FF',
+    textShadowRadius: 10,
+  },
   scrollWeb: { flexGrow: 1, paddingBottom: 40 },
-  cabeceraWeb: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: 24, paddingHorizontal: 56 },
-  logoCentro: { position: 'absolute', left: 0, right: 0, alignItems: 'center', pointerEvents: 'none' },
-  pastilla: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingVertical: 9, paddingHorizontal: 16, borderRadius: 999, overflow: 'hidden', zIndex: 2 },
+  cabeceraWeb: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingVertical: 24,
+    paddingHorizontal: 56,
+  },
+  logoCentro: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    alignItems: 'center',
+    pointerEvents: 'none',
+  },
+  pastilla: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingVertical: 9,
+    paddingHorizontal: 16,
+    borderRadius: 999,
+    overflow: 'hidden',
+    zIndex: 2,
+  },
   textoPastilla: { fontFamily: fonts.bold, fontSize: 13, color: '#3A2E39' },
-  principal: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 40, paddingHorizontal: 56, paddingTop: 10, maxWidth: 1440, width: '100%', alignSelf: 'center' },
-  tarjetaWeb: { width: 520, borderRadius: 34, paddingVertical: 38, paddingHorizontal: 36, overflow: 'hidden' },
+  principal: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 40,
+    paddingHorizontal: 56,
+    paddingTop: 10,
+    maxWidth: 1440,
+    width: '100%',
+    alignSelf: 'center',
+  },
+  tarjetaWeb: {
+    width: 520,
+    borderRadius: 34,
+    paddingVertical: 38,
+    paddingHorizontal: 36,
+    overflow: 'hidden',
+  },
   velo: { position: 'absolute', left: 0, right: 0, top: 0, height: 110 },
-  introWeb: { fontFamily: fonts.semibold, fontSize: 15, color: '#7A6874', marginTop: 10, marginBottom: 24 },
-  seguroWeb: { fontFamily: fonts.semibold, fontSize: 12, color: '#7A6874', textAlign: 'center', marginTop: 10 },
-  escenaWeb: { width: 820, height: 640, flexShrink: 1 },
-  sombraEscena: { position: 'absolute', left: 180, top: 520, width: 480, height: 90, borderRadius: 999, zIndex: 1 },
+  introWeb: {
+    fontFamily: fonts.semibold,
+    fontSize: 15,
+    color: '#7A6874',
+    marginTop: 10,
+    marginBottom: 24,
+  },
+  seguroWeb: {
+    fontFamily: fonts.semibold,
+    fontSize: 12,
+    color: '#7A6874',
+    textAlign: 'center',
+    marginTop: 10,
+  },
+  escenaWeb: { width: 820, height: 640 },
+  sombraEscena: {
+    position: 'absolute',
+    left: 180,
+    top: 520,
+    width: 480,
+    height: 90,
+    borderRadius: 999,
+    zIndex: 1,
+  },
   lineasEscena: { position: 'absolute', left: 0, top: 0, zIndex: 2 },
-  tile: { position: 'absolute', zIndex: 4, width: 62, height: 62, borderRadius: 20, alignItems: 'center', justifyContent: 'center', overflow: 'hidden', borderWidth: 2, borderColor: '#FFFFFF', boxShadow: '0px 6px 12px rgba(0,0,0,0.1), inset 0px -5px 10px rgba(0,0,0,0.06)' },
-  cartel: { position: 'absolute', left: 275, top: 500, zIndex: 4, borderRadius: 24, paddingVertical: 16, paddingHorizontal: 22, width: 250, alignItems: 'center' },
+  tile: {
+    position: 'absolute',
+    zIndex: 4,
+    width: 62,
+    height: 62,
+    borderRadius: 20,
+    alignItems: 'center',
+    justifyContent: 'center',
+    overflow: 'hidden',
+    borderWidth: 2,
+    borderColor: '#FFFFFF',
+    boxShadow: '0px 6px 12px rgba(0,0,0,0.1), inset 0px -5px 10px rgba(0,0,0,0.06)',
+  },
+  cartel: {
+    position: 'absolute',
+    left: 275,
+    top: 500,
+    zIndex: 4,
+    borderRadius: 24,
+    paddingVertical: 16,
+    paddingHorizontal: 22,
+    width: 250,
+    alignItems: 'center',
+  },
   tituloCartel: { fontFamily: fonts.extrabold, fontSize: 18, color: '#3A2E39' },
   textoCartel: { fontFamily: fonts.semibold, fontSize: 12.5, color: '#7A6874', marginTop: 4 },
-  chip: { position: 'absolute', zIndex: 4, fontFamily: fonts.bold, fontSize: 12, paddingVertical: 5, paddingHorizontal: 11, borderRadius: 999, borderWidth: 1.5, borderColor: '#FFFFFF', overflow: 'hidden', boxShadow: '0px 3px 6px rgba(0,0,0,0.08)' },
+  chip: {
+    position: 'absolute',
+    zIndex: 4,
+    fontFamily: fonts.bold,
+    fontSize: 12,
+    paddingVertical: 5,
+    paddingHorizontal: 11,
+    borderRadius: 999,
+    borderWidth: 1.5,
+    borderColor: '#FFFFFF',
+    overflow: 'hidden',
+    boxShadow: '0px 3px 6px rgba(0,0,0,0.08)',
+  },
 });

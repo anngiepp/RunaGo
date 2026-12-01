@@ -1,7 +1,17 @@
 import { useState } from 'react';
 import { Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Redirect, router } from 'expo-router';
-import { Alerta, Brillo, Button, Fondo, Icono, Input, Logo, SoloEscritorio, Titulo } from '@/components';
+import {
+  Alerta,
+  Brillo,
+  Button,
+  Fondo,
+  Icono,
+  Input,
+  Logo,
+  SoloEscritorio,
+  Titulo,
+} from '@/components';
 import { useEsMovil } from '@/hooks/useEsMovil';
 import { useAuth } from '@/context/AuthContext';
 import { fonts, vertical, vidrio } from '@/theme';
@@ -41,7 +51,7 @@ export default function AdminLoginScreen() {
   }
 
   return (
-    <View style={styles.flex}>
+    <View style={styles.raiz}>
       <Fondo
         tono="plata"
         burbujas={[
@@ -63,7 +73,14 @@ export default function AdminLoginScreen() {
               <Icono nombre="lock" tamano={13} color="#2B4566" grosor={2.4} />
               <Text style={styles.textoAviso}>Solo personal autorizado</Text>
             </View>
-            <Titulo texto="Panel de" acento="administración" color="pizarra" tamano={36} saltoAntes style={styles.centrado} />
+            <Titulo
+              texto="Panel de"
+              acento="administración"
+              color="pizarra"
+              tamano={36}
+              saltoAntes
+              style={styles.centrado}
+            />
             <Text style={styles.intro}>Ingresa con tu cuenta de administrador de RunaGo.</Text>
             <View style={styles.campos}>
               {error ? <Alerta mensaje={error} /> : null}
@@ -92,11 +109,18 @@ export default function AdminLoginScreen() {
                 onSubmitEditing={entrar}
                 returnKeyType="go"
               />
-              <Button titulo="Ingresar al panel →" tamano="lg" variante="azul" cargando={cargando} onPress={entrar} />
+              <Button
+                titulo="Ingresar al panel →"
+                tamano="lg"
+                variante="azul"
+                cargando={cargando}
+                onPress={entrar}
+              />
               <View style={styles.nota}>
                 <Icono nombre="shield" tamano={16} color="#5A7AA0" />
                 <Text style={styles.textoNota}>
-                  Hay un límite de intentos de ingreso. Si no eres parte del equipo, vuelve a RunaGo.
+                  Hay un límite de intentos de ingreso. Si no eres parte del equipo, vuelve a
+                  RunaGo.
                 </Text>
               </View>
             </View>
@@ -111,18 +135,65 @@ export default function AdminLoginScreen() {
 }
 
 const styles = StyleSheet.create({
+  // Recorta los adornos que quedan fuera de la pantalla (si no, la página entera hace scroll)
+  raiz: { flex: 1, overflow: 'hidden' },
   flex: { flex: 1 },
-  scroll: { flexGrow: 1, paddingBottom: 40 },
-  cabecera: { paddingVertical: 24, paddingHorizontal: 56 },
+  scroll: { flexGrow: 1, paddingBottom: 16 },
+  cabecera: { paddingVertical: 20, paddingHorizontal: 56 },
   centro: { flex: 1, alignItems: 'center', justifyContent: 'center' },
-  tarjeta: { width: 464, borderRadius: 34, paddingVertical: 38, paddingHorizontal: 40, alignItems: 'center' },
-  escudo: { width: 78, height: 78, borderRadius: 26, alignItems: 'center', justifyContent: 'center', overflow: 'hidden', borderWidth: 3, borderColor: '#FFFFFF', boxShadow: '0px 10px 22px rgba(60,90,130,0.25)' },
-  aviso: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingVertical: 6, paddingHorizontal: 12, borderRadius: 999, marginTop: 18, marginBottom: 10 },
+  tarjeta: {
+    width: 464,
+    borderRadius: 34,
+    paddingVertical: 38,
+    paddingHorizontal: 40,
+    alignItems: 'center',
+  },
+  escudo: {
+    width: 78,
+    height: 78,
+    borderRadius: 26,
+    alignItems: 'center',
+    justifyContent: 'center',
+    overflow: 'hidden',
+    borderWidth: 3,
+    borderColor: '#FFFFFF',
+    boxShadow: '0px 10px 22px rgba(60,90,130,0.25)',
+  },
+  aviso: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingVertical: 6,
+    paddingHorizontal: 12,
+    borderRadius: 999,
+    marginTop: 18,
+    marginBottom: 10,
+  },
   textoAviso: { fontFamily: fonts.extrabold, fontSize: 12, color: '#2B4566' },
   centrado: { textAlign: 'center' },
-  intro: { fontFamily: fonts.semibold, fontSize: 14, color: '#7A6874', marginTop: 8, marginBottom: 20, textAlign: 'center' },
+  intro: {
+    fontFamily: fonts.semibold,
+    fontSize: 14,
+    color: '#7A6874',
+    marginTop: 8,
+    marginBottom: 20,
+    textAlign: 'center',
+  },
   campos: { alignSelf: 'stretch', gap: 14 },
-  nota: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 12, borderRadius: 16, backgroundColor: 'rgba(255,255,255,0.7)' },
-  textoNota: { flex: 1, fontFamily: fonts.semibold, fontSize: 11.5, lineHeight: 16, color: '#7A6874' },
+  nota: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    padding: 12,
+    borderRadius: 16,
+    backgroundColor: 'rgba(255,255,255,0.7)',
+  },
+  textoNota: {
+    flex: 1,
+    fontFamily: fonts.semibold,
+    fontSize: 11.5,
+    lineHeight: 16,
+    color: '#7A6874',
+  },
   volver: { fontFamily: fonts.extrabold, fontSize: 13, color: '#4E8A2A', marginTop: 18 },
 });
