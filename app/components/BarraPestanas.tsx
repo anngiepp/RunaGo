@@ -4,7 +4,7 @@ import { router, Tabs } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useFavoritos } from '@/context/FavoritosContext';
 import { useEsMovil } from '@/hooks/useEsMovil';
-import { fondoCss, fonts, vertical, vidrio, type NombreIcono } from '@/theme';
+import { fondoCss, fonts, layout, vertical, vidrio, type NombreIcono } from '@/theme';
 import { AvatarManzana } from './AvatarManzana';
 import { Brillo } from './Brillo';
 import { Icono } from './Icono';
@@ -30,7 +30,15 @@ export function Avatar({ tamano = 52, onPress }: { tamano?: number; onPress?: ()
 }
 
 // Orbe redondo de la barra de abajo (verde brillante cuando está activo)
-export function Orbe({ icono, activo, tamano = 36 }: { icono: NombreIcono; activo: boolean; tamano?: number }) {
+export function Orbe({
+  icono,
+  activo,
+  tamano = 36,
+}: {
+  icono: NombreIcono;
+  activo: boolean;
+  tamano?: number;
+}) {
   return (
     <View
       style={[
@@ -99,7 +107,10 @@ const pestanasMovil = [
 function BarraMovil({ activa, onIr }: { activa: string; onIr: (nombre: string) => void }) {
   const insets = useSafeAreaInsets();
   return (
-    <View pointerEvents="box-none" style={[styles.contenedorMovil, { bottom: Math.max(insets.bottom, 12) }]}>
+    <View
+      pointerEvents="box-none"
+      style={[styles.contenedorMovil, { bottom: Math.max(insets.bottom, 12) }]}
+    >
       <View style={[styles.barraMovil, vidrio]}>
         {pestanasMovil.map(({ nombre, titulo }) => {
           const esActiva = activa === nombre;
@@ -113,7 +124,9 @@ function BarraMovil({ activa, onIr }: { activa: string; onIr: (nombre: string) =
               style={styles.pestanaMovil}
             >
               <Orbe icono={iconos[nombre] ?? 'home'} activo={esActiva} />
-              <Text style={[styles.etiquetaMovil, esActiva && styles.etiquetaActiva]}>{titulo}</Text>
+              <Text style={[styles.etiquetaMovil, esActiva && styles.etiquetaActiva]}>
+                {titulo}
+              </Text>
             </Pressable>
           );
         })}
@@ -150,11 +163,20 @@ function BarraWebExplorador({ activa, onIr }: { activa: string; onIr: (nombre: s
                   onPress={() => onIr(nombre)}
                   accessibilityRole="tab"
                   accessibilityState={{ selected: esActiva }}
-                  style={[styles.pestanaWeb, esActiva && [vertical('#D6F2A6', '#8EC94F'), styles.pestanaActiva]]}
+                  style={[
+                    styles.pestanaWeb,
+                    esActiva && [vertical('#D6F2A6', '#8EC94F'), styles.pestanaActiva],
+                  ]}
                 >
                   {esActiva ? <Brillo /> : null}
-                  <Icono nombre={iconos[nombre] ?? 'home'} tamano={16} color={esActiva ? '#2E4A12' : '#7A6874'} />
-                  <Text style={[styles.etiquetaWeb, esActiva && { color: '#2E4A12' }]}>{titulo}</Text>
+                  <Icono
+                    nombre={iconos[nombre] ?? 'home'}
+                    tamano={16}
+                    color={esActiva ? '#2E4A12' : '#7A6874'}
+                  />
+                  <Text style={[styles.etiquetaWeb, esActiva && { color: '#2E4A12' }]}>
+                    {titulo}
+                  </Text>
                   {nombre === 'plan' && totalEnPlan > 0 ? (
                     <View style={styles.contador}>
                       <Text style={styles.textoContador}>{totalEnPlan}</Text>
@@ -169,10 +191,20 @@ function BarraWebExplorador({ activa, onIr }: { activa: string; onIr: (nombre: s
           onPress={() => router.push('/favoritos')}
           accessibilityRole="button"
           accessibilityLabel="Mis favoritos"
-          style={[styles.botonRedondo, activa === 'favoritos' ? [vertical('#FDE3EC', '#E8869F'), styles.corazonActivo] : vidrio]}
+          style={[
+            styles.botonRedondo,
+            activa === 'favoritos'
+              ? [vertical('#FDE3EC', '#E8869F'), styles.corazonActivo]
+              : vidrio,
+          ]}
         >
           <Brillo redondo />
-          <Icono nombre="heart" tamano={19} color={activa === 'favoritos' ? '#FFFFFF' : '#D9483F'} relleno={activa === 'favoritos' ? '#FFFFFF' : 'none'} />
+          <Icono
+            nombre="heart"
+            tamano={19}
+            color={activa === 'favoritos' ? '#FFFFFF' : '#D9483F'}
+            relleno={activa === 'favoritos' ? '#FFFFFF' : 'none'}
+          />
         </Pressable>
         <AvatarManzana onPress={() => onIr('perfil')} anillo={activa === 'perfil'} />
       </View>
@@ -182,9 +214,20 @@ function BarraWebExplorador({ activa, onIr }: { activa: string; onIr: (nombre: s
 
 // Para las pantallas del explorador que no son pestañas (detalle, favoritos, rutas, membresía): solo web
 // Con `movil`, en el celular muestra también la barra inferior de pestañas
-export function CabeceraExplorador({ activa = '', movil = false }: { activa?: string; movil?: boolean }) {
+export function CabeceraExplorador({
+  activa = '',
+  movil = false,
+}: {
+  activa?: string;
+  movil?: boolean;
+}) {
   const esMovil = useEsMovil();
-  const irA = (nombre: string) => router.navigate((nombre === 'perfil' ? '/perfil' : pestanasWeb.find((p) => p.nombre === nombre)?.ruta ?? '/') as never);
+  const irA = (nombre: string) =>
+    router.navigate(
+      (nombre === 'perfil'
+        ? '/perfil'
+        : (pestanasWeb.find((p) => p.nombre === nombre)?.ruta ?? '/')) as never,
+    );
   if (esMovil) return movil ? <BarraMovil activa={activa} onIr={irA} /> : null;
   return <BarraWebExplorador activa={activa} onIr={irA} />;
 }
@@ -233,6 +276,9 @@ const styles = StyleSheet.create({
     right: 28,
   },
   barraWeb: {
+    width: '100%',
+    maxWidth: layout.anchoWeb - 56,
+    alignSelf: 'center',
     flexDirection: 'row',
     alignItems: 'center',
     gap: 16,
@@ -284,7 +330,11 @@ const styles = StyleSheet.create({
     borderColor: '#FFFFFF',
   },
   textoContador: { fontFamily: fonts.extrabold, fontSize: 10, color: '#FFFFFF' },
-  corazonActivo: { borderWidth: 2, borderColor: '#FFFFFF', boxShadow: '0px 6px 14px rgba(232,134,159,0.4)' },
+  corazonActivo: {
+    borderWidth: 2,
+    borderColor: '#FFFFFF',
+    boxShadow: '0px 6px 14px rgba(232,134,159,0.4)',
+  },
   botonRedondo: {
     width: 44,
     height: 44,

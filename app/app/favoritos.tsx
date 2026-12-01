@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
 import {
   Alerta,
@@ -20,14 +20,15 @@ import { useEsMovil } from '@/hooks/useEsMovil';
 import { ApiError } from '@/lib/api';
 import { volver } from '@/lib/navegacion';
 import { listarFavoritos } from '@/services/favoritos';
-import { fonts, vertical, vidrio } from '@/theme';
+import { fonts, layout, vertical, vidrio } from '@/theme';
 import type { EventoFavorito } from '@/types';
+import { useVentana } from '@/hooks/useVentana';
 
-const ANCHO_WEB = 1440;
+const ANCHO_WEB = layout.anchoWeb;
 
 export default function FavoritosScreen() {
   const esMovil = useEsMovil();
-  const { width } = useWindowDimensions();
+  const { width } = useVentana();
   const { esFavorito, estaEnPlan, alternarPlan } = useFavoritos();
   const [filtro, setFiltro] = useState<'todos' | 'proximos' | 'finde' | 'pasados'>('todos');
   const [agregando, setAgregando] = useState(false);
@@ -71,7 +72,13 @@ export default function FavoritosScreen() {
   const proximos = visibles.filter((e) => !yaPaso(e));
   const filtrados = visibles
     .filter((e) =>
-      filtro === 'proximos' ? !yaPaso(e) : filtro === 'finde' ? dia(e) >= finde.desde && dia(e) <= finde.hasta : filtro === 'pasados' ? yaPaso(e) : true,
+      filtro === 'proximos'
+        ? !yaPaso(e)
+        : filtro === 'finde'
+          ? dia(e) >= finde.desde && dia(e) <= finde.hasta
+          : filtro === 'pasados'
+            ? yaPaso(e)
+            : true,
     )
     .sort((a, b) => Number(yaPaso(a)) - Number(yaPaso(b)));
   const columnas = esMovil ? 2 : 4;
@@ -118,15 +125,38 @@ export default function FavoritosScreen() {
         <Brillo />
         <Icono nombre="heart" tamano={54} color="#3A2E39" grosor={1.8} />
       </View>
-      <Titulo texto="Aún no tienes" acento="favoritos" color="rojo" tamano={24} style={styles.centrado} />
-      <Text style={styles.textoVacio}>Toca el corazón en cualquier evento para guardarlo aquí.</Text>
-      <Button titulo="Explorar eventos" iconoIzquierda="home" onPress={() => router.navigate('/')} />
+      <Titulo
+        texto="Aún no tienes"
+        acento="favoritos"
+        color="rojo"
+        tamano={24}
+        style={styles.centrado}
+      />
+      <Text style={styles.textoVacio}>
+        Toca el corazón en cualquier evento para guardarlo aquí.
+      </Text>
+      <Button
+        titulo="Explorar eventos"
+        iconoIzquierda="home"
+        onPress={() => router.navigate('/')}
+      />
     </View>
   ) : (
     <>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.filtros} style={esMovil && styles.sangria}>
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        contentContainerStyle={styles.filtros}
+        style={esMovil && styles.sangria}
+      >
         {filtros.map((f) => (
-          <Chip key={f.clave} etiqueta={f.texto} quitar={false} seleccionado={filtro === f.clave} onPress={() => setFiltro(f.clave)} />
+          <Chip
+            key={f.clave}
+            etiqueta={f.texto}
+            quitar={false}
+            seleccionado={filtro === f.clave}
+            onPress={() => setFiltro(f.clave)}
+          />
         ))}
       </ScrollView>
       {errorFavorito ? <Alerta mensaje={errorFavorito} /> : null}
@@ -150,7 +180,12 @@ export default function FavoritosScreen() {
   if (esMovil) {
     return (
       <Screen tono="rosa" estiloContenido={styles.contenidoMovil}>
-        <Pressable onPress={volver} accessibilityRole="button" accessibilityLabel="Volver" style={styles.volver}>
+        <Pressable
+          onPress={volver}
+          accessibilityRole="button"
+          accessibilityLabel="Volver"
+          style={styles.volver}
+        >
           <View style={[styles.redondo, vidrio]}>
             <Brillo redondo />
             <Icono nombre="back" tamano={19} color="#3A2E39" />
@@ -159,7 +194,12 @@ export default function FavoritosScreen() {
         </Pressable>
         <View>
           <Titulo texto="Tus" acento="favoritos" color="rojo" tamano={27} />
-          {visibles.length > 0 ? <Text style={styles.subtitulo}>{visibles.length} {visibles.length === 1 ? 'evento guardado' : 'eventos guardados'} con corazón</Text> : null}
+          {visibles.length > 0 ? (
+            <Text style={styles.subtitulo}>
+              {visibles.length} {visibles.length === 1 ? 'evento guardado' : 'eventos guardados'}{' '}
+              con corazón
+            </Text>
+          ) : null}
         </View>
         {contenido}
       </Screen>
@@ -174,11 +214,19 @@ export default function FavoritosScreen() {
             <Titulo texto="Tus" acento="favoritos" color="rojo" tamano={44} />
             {visibles.length > 0 ? (
               <Text style={styles.subtituloWeb}>
-                {visibles.length} {visibles.length === 1 ? 'evento guardado' : 'eventos guardados'} con corazón · {proximos.length} próximos
+                {visibles.length} {visibles.length === 1 ? 'evento guardado' : 'eventos guardados'}{' '}
+                con corazón · {proximos.length} próximos
               </Text>
             ) : null}
           </View>
-          {proximos.length > 0 ? <Button titulo="Agregar próximos a mi plan" iconoIzquierda="plus" cargando={agregando} onPress={agregarProximos} /> : null}
+          {proximos.length > 0 ? (
+            <Button
+              titulo="Agregar próximos a mi plan"
+              iconoIzquierda="plus"
+              cargando={agregando}
+              onPress={agregarProximos}
+            />
+          ) : null}
         </View>
         {contenido}
       </Screen>
@@ -193,7 +241,14 @@ const styles = StyleSheet.create({
   contenidoMovil: { paddingHorizontal: 18, paddingTop: 18, gap: 12 },
   contenidoWeb: { paddingHorizontal: 56, paddingTop: 116, paddingBottom: 40, gap: 18 },
   volver: { flexDirection: 'row', alignItems: 'center', gap: 10, alignSelf: 'flex-start' },
-  redondo: { width: 42, height: 42, borderRadius: 21, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
+  redondo: {
+    width: 42,
+    height: 42,
+    borderRadius: 21,
+    alignItems: 'center',
+    justifyContent: 'center',
+    overflow: 'hidden',
+  },
   textoVolver: { fontFamily: fonts.bold, fontSize: 13, color: '#7A6874' },
   subtitulo: { fontFamily: fonts.semibold, fontSize: 12.5, color: '#7A6874', marginTop: 3 },
   cabeceraWeb: { flexDirection: 'row', alignItems: 'flex-end', gap: 20 },
@@ -215,5 +270,11 @@ const styles = StyleSheet.create({
     boxShadow: '0px 18px 30px rgba(80, 100, 130, 0.18), inset 0px -8px 14px rgba(0,0,0,0.06)',
     marginBottom: 8,
   },
-  textoVacio: { fontFamily: fonts.semibold, fontSize: 13, lineHeight: 20, color: '#7A6874', textAlign: 'center' },
+  textoVacio: {
+    fontFamily: fonts.semibold,
+    fontSize: 13,
+    lineHeight: 20,
+    color: '#7A6874',
+    textAlign: 'center',
+  },
 });

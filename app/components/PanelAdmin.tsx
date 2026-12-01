@@ -3,7 +3,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import { useAuth } from '@/context/AuthContext';
 import { useEsMovil } from '@/hooks/useEsMovil';
-import { fonts, vertical, vidrio, type NombreIcono } from '@/theme';
+import { fonts, layout, vertical, vidrio, type NombreIcono } from '@/theme';
 import { AdminEventos } from './AdminEventos';
 import { AdminResumen } from './AdminResumen';
 import { AdminUsuarios } from './AdminUsuarios';
@@ -38,7 +38,12 @@ export function PanelAdmin() {
   if (esMovil) {
     return (
       <SoloEscritorio>
-        <Button titulo="Cerrar sesión" variante="secundario" iconoIzquierda="logout" onPress={salir} />
+        <Button
+          titulo="Cerrar sesión"
+          variante="secundario"
+          iconoIzquierda="logout"
+          onPress={salir}
+        />
       </SoloEscritorio>
     );
   }
@@ -65,7 +70,9 @@ export function PanelAdmin() {
               >
                 {activa ? <Brillo /> : null}
                 <Icono nombre={item.icono} tamano={19} color={activa ? '#2E4A12' : '#3A2E39'} />
-                <Text style={[styles.textoItem, activa && styles.textoActivo]}>{item.etiqueta}</Text>
+                <Text style={[styles.textoItem, activa && styles.textoActivo]}>
+                  {item.etiqueta}
+                </Text>
               </Pressable>
             );
           })}
@@ -99,17 +106,53 @@ export function PanelAdmin() {
 
 const styles = StyleSheet.create({
   flex: { flex: 1, minWidth: 0 },
-  pantalla: { flex: 1, flexDirection: 'row', gap: 24, padding: 24 },
+  pantalla: {
+    flex: 1,
+    width: '100%',
+    maxWidth: layout.anchoWeb,
+    alignSelf: 'center',
+    flexDirection: 'row',
+    gap: 24,
+    padding: 24,
+  },
   lateral: { width: 240, borderRadius: 32, paddingVertical: 28, paddingHorizontal: 18, gap: 14 },
-  chip: { flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', gap: 6, paddingVertical: 6, paddingHorizontal: 12, borderRadius: 999, marginLeft: 6 },
+  chip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    alignSelf: 'flex-start',
+    gap: 6,
+    paddingVertical: 6,
+    paddingHorizontal: 12,
+    borderRadius: 999,
+    marginLeft: 6,
+  },
   textoChip: { fontFamily: fonts.extrabold, fontSize: 12, color: '#2B4566' },
   menu: { gap: 6, marginTop: 10 },
-  item: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12, paddingHorizontal: 14, borderRadius: 18, overflow: 'hidden' },
-  itemActivo: { borderWidth: 2, borderColor: '#FFFFFF', boxShadow: '0px 8px 16px rgba(124,191,69,0.3)' },
+  item: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    paddingVertical: 12,
+    paddingHorizontal: 14,
+    borderRadius: 18,
+    overflow: 'hidden',
+  },
+  itemActivo: {
+    borderWidth: 2,
+    borderColor: '#FFFFFF',
+    boxShadow: '0px 8px 16px rgba(124,191,69,0.3)',
+  },
   textoItem: { fontFamily: fonts.extrabold, fontSize: 15, color: '#3A2E39' },
   textoActivo: { color: '#2E4A12' },
   pie: { marginTop: 'auto', gap: 16 },
-  cuenta: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 10, borderRadius: 20, backgroundColor: 'rgba(255,255,255,0.7)' },
+  cuenta: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    padding: 10,
+    borderRadius: 20,
+    backgroundColor: 'rgba(255,255,255,0.7)',
+  },
   nombre: { fontFamily: fonts.extrabold, fontSize: 13.5, color: '#3A2E39' },
   correo: { fontFamily: fonts.semibold, fontSize: 11.5, color: '#7A6874' },
   salir: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 10 },

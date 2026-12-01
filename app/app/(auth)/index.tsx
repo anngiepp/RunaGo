@@ -7,7 +7,7 @@ import {
   Text,
   TextInput,
   View,
-  useWindowDimensions,
+  type DimensionValue,
 } from 'react-native';
 import { router } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -29,8 +29,9 @@ import { useEsMovil } from '@/hooks/useEsMovil';
 import { estiloDeCategoria } from '@/lib/categorias';
 import { fechaCorta, precioReferencial } from '@/lib/formato';
 import { listarEventos } from '@/services/eventos';
-import { fondoCss, fonts, vertical, vidrio, type NombreIcono } from '@/theme';
+import { fondoCss, fonts, layout, vertical, vidrio, type NombreIcono } from '@/theme';
 import type { Evento } from '@/types';
+import { useVentana } from '@/hooks/useVentana';
 
 const irARegistro = () => router.push('/registro');
 const irALogin = () => router.push('/login');
@@ -117,7 +118,7 @@ export default function BienvenidaScreen() {
 }
 
 function BienvenidaMovil() {
-  const { width } = useWindowDimensions();
+  const { width } = useVentana();
   const { texto } = usePlanes();
   // Se achica con el ancho y, si la pantalla es baja, también con el alto
   const escena = useEscalaEscena(430, {
@@ -344,6 +345,7 @@ function BienvenidaWeb() {
               acento="cerca de ti."
               color="ambar"
               tamano={64}
+              fluido={{ min: 40, max: 56 }}
               style={styles.tituloHero}
             />
             <Text style={styles.introWeb}>
@@ -589,10 +591,12 @@ const styles = StyleSheet.create({
   rayo: { position: 'absolute', borderRadius: 60, transformOrigin: 'top' },
   nube: { position: 'absolute', borderRadius: 999 },
   barraWeb: {
+    width: 'calc(100% - 56px)' as DimensionValue, // deja 28 px a cada lado
+    maxWidth: layout.anchoWeb - 56,
+    alignSelf: 'center',
     flexDirection: 'row',
     alignItems: 'center',
     marginTop: 18,
-    marginHorizontal: 28,
     paddingVertical: 12,
     paddingHorizontal: 22,
     borderRadius: 30,
@@ -612,7 +616,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 64,
     paddingTop: 40,
     paddingBottom: 30,
-    maxWidth: 1440,
+    maxWidth: layout.anchoWeb,
     width: '100%',
     alignSelf: 'center',
   },
@@ -687,7 +691,7 @@ const styles = StyleSheet.create({
   seccion: {
     paddingHorizontal: 64,
     paddingVertical: 30,
-    maxWidth: 1440,
+    maxWidth: layout.anchoWeb,
     width: '100%',
     alignSelf: 'center',
   },
@@ -783,7 +787,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 64,
     paddingTop: 40,
     paddingBottom: 60,
-    maxWidth: 1440,
+    maxWidth: layout.anchoWeb,
     width: '100%',
     alignSelf: 'center',
   },

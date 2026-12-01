@@ -1,5 +1,5 @@
 import { ReactNode } from 'react';
-import { StyleProp, StyleSheet, Text, TextStyle, View } from 'react-native';
+import { Platform, StyleProp, StyleSheet, Text, TextStyle, View } from 'react-native';
 import { fondoCss, fonts, textoAcento, type NombreAcento } from '@/theme';
 
 type Props = {
@@ -9,26 +9,52 @@ type Props = {
   tamano?: number | 'xl' | 'lg' | 'md';
   despues?: string; // texto que sigue a la palabra clave ("¡Ya eres Premium!")
   saltoAntes?: boolean;
+  // En web el tamaño se adapta al ancho de la ventana: entre min y max (px)
+  fluido?: { min: number; max: number };
   style?: StyleProp<TextStyle>;
   // Se mantienen por compatibilidad con pantallas viejas
   colorAcento?: string;
 };
 
 // Título grueso de cada vista: la palabra clave lleva el degradado del color de la vista y un destello ✦
-export function Titulo({ texto, acento, color = 'rojo', tamano: t = 27, despues, saltoAntes = false, style }: Props) {
+export function Titulo({
+  texto,
+  acento,
+  color = 'rojo',
+  tamano: t = 27,
+  despues,
+  saltoAntes = false,
+  fluido,
+  style,
+}: Props) {
   const tamano = t === 'xl' ? 30 : t === 'lg' ? 27 : t === 'md' ? 19 : t;
+  // clamp() de CSS: solo en web (en el celular se queda el tamaño fijo)
+  const medida =
+    fluido && Platform.OS === 'web'
+      ? ({
+          fontSize: `clamp(${fluido.min}px, ${(fluido.max / 13.66).toFixed(2)}vw, ${fluido.max}px)`,
+          lineHeight: '1.12',
+        } as unknown as TextStyle)
+      : { fontSize: tamano, lineHeight: tamano * 1.12 };
   return (
-    <Text
-      style={[styles.titulo, { fontSize: tamano, lineHeight: tamano * 1.12 }, style]}
-      accessibilityRole="header"
-    >
+    <Text style={[styles.titulo, medida, style]} accessibilityRole="header">
       {texto}
       {acento ? (
         <>
           {saltoAntes ? '\n' : ' '}
           <Text style={textoAcento(color)}>{acento}</Text>
           {despues ?? ''}
-          <Text style={[styles.destello, { fontSize: tamano * 0.42 }]}> ✦</Text>
+          <Text
+            style={[
+              styles.destello,
+              fluido && Platform.OS === 'web'
+                ? ({ fontSize: '0.42em' } as unknown as TextStyle)
+                : { fontSize: tamano * 0.42 },
+            ]}
+          >
+            {' '}
+            ✦
+          </Text>
         </>
       ) : null}
     </Text>
@@ -36,7 +62,15 @@ export function Titulo({ texto, acento, color = 'rojo', tamano: t = 27, despues,
 }
 
 // Encabezado de sección con la bolita verde brillante ("Recomendados para ti")
-export function TituloSeccion({ texto, derecha, tamano = 17 }: { texto: string; derecha?: ReactNode; tamano?: number }) {
+export function TituloSeccion({
+  texto,
+  derecha,
+  tamano = 17,
+}: {
+  texto: string;
+  derecha?: ReactNode;
+  tamano?: number;
+}) {
   return (
     <View style={styles.seccion}>
       <Bolita />

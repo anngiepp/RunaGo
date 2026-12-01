@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { Platform } from 'react-native';
 import { useFonts } from 'expo-font';
 import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
@@ -6,6 +7,7 @@ import { StatusBar } from 'expo-status-bar';
 import { Button, Cargando, EstadoVista, Screen } from '@/components';
 import { AuthProvider, useAuth } from '@/context/AuthContext';
 import { FavoritosProvider } from '@/context/FavoritosContext';
+import { useVentana } from '@/hooks/useVentana';
 import { colors, fonts, fuentesACargar } from '@/theme';
 
 SplashScreen.preventAutoHideAsync();
@@ -15,7 +17,12 @@ function Navegacion() {
 
   if (estado === 'cargando') {
     return (
-      <Screen tono="rosado" centrado scroll={false} estiloContenido={{ justifyContent: 'center', alignItems: 'center' }}>
+      <Screen
+        tono="rosado"
+        centrado
+        scroll={false}
+        estiloContenido={{ justifyContent: 'center', alignItems: 'center' }}
+      >
         <Cargando mensaje="Revisando tu sesión..." />
       </Screen>
     );
@@ -85,12 +92,20 @@ function Navegacion() {
 export default function RootLayout() {
   const [fuentesListas, errorFuentes] = useFonts(fuentesACargar);
   const listo = fuentesListas || errorFuentes;
+  const { escala } = useVentana();
 
   useEffect(() => {
     if (listo) {
       SplashScreen.hideAsync();
     }
   }, [listo]);
+
+  // En web aplica la escala del tema a toda la página (también a los modales)
+  useEffect(() => {
+    if (Platform.OS === 'web') {
+      document.documentElement.style.zoom = escala === 1 ? '' : String(escala);
+    }
+  }, [escala]);
 
   if (!listo) {
     return <Cargando />;

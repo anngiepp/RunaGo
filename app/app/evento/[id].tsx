@@ -26,10 +26,10 @@ import { hoyEnLima } from '@/lib/fechasBusqueda';
 import { fechaCorta, fechaYHorario, horaCorta, iniciales, precioReferencial } from '@/lib/formato';
 import { volver } from '@/lib/navegacion';
 import { listarEventos, obtenerEvento } from '@/services/eventos';
-import { fondoCss, fonts, vertical, vidrio, type NombreIcono } from '@/theme';
+import { fondoCss, fonts, layout, type NombreIcono, vertical, vidrio } from '@/theme';
 import type { Evento, EventoDetalle } from '@/types';
 
-const ANCHO_WEB = 1328;
+const ANCHO_WEB = layout.anchoWeb;
 const DIA_MS = 24 * 60 * 60 * 1000;
 
 // Caja de dato con su cuadrito de color (Cuándo, Dónde, Precio referencial)

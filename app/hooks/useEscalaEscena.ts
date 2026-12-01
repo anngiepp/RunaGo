@@ -1,6 +1,7 @@
 import { useState } from 'react';
-import { useWindowDimensions, type LayoutChangeEvent } from 'react-native';
+import { type LayoutChangeEvent } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useVentana } from './useVentana';
 
 type Medida = { total: number; escala: number };
 
@@ -8,7 +9,7 @@ type Medida = { total: number; escala: number };
 // - medirContenido: en el contenedor de TODO el contenido (incluida la ilustración)
 // - medirResto: en lo que va encima de la ilustración, si ella sola define el alto (web)
 export function useEscalaEscena(altoEscena: number, { minimo = 0.55, maximo = 1, extra = 0 } = {}) {
-  const { height } = useWindowDimensions();
+  const { height } = useVentana();
   const insets = useSafeAreaInsets();
   const [medida, setMedida] = useState<Medida>();
 

@@ -43,7 +43,15 @@ export function Screen({
     : null;
 
   const contenido = (
-    <View style={[styles.contenido, { maxWidth: anchoMaximo }, !scroll && styles.lleno, espacio, estiloContenido]}>
+    <View
+      style={[
+        styles.contenido,
+        { maxWidth: esMovil ? anchoMaximo : Math.min(anchoMaximo, layout.anchoWeb) },
+        !scroll && styles.lleno,
+        espacio,
+        estiloContenido,
+      ]}
+    >
       {children}
     </View>
   );

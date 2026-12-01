@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import {
@@ -25,6 +25,7 @@ import { ApiError } from '@/lib/api';
 import { volver } from '@/lib/navegacion';
 import type { DatosRegistro } from '@/services/auth';
 import { fondoCss, fonts, vertical, vidrio, type NombreIcono } from '@/theme';
+import { useVentana } from '@/hooks/useVentana';
 
 const CORAL = '#EC7560';
 const MINIMO = 8;
@@ -43,7 +44,7 @@ function validar(nombre: string, correo: string, contrasena: string): Errores {
 
 export default function RegistroScreen() {
   // Si la pantalla es baja, se achica el carnet (celular) o el lienzo con burbujas y formulario (web)
-  const { width } = useWindowDimensions();
+  const { width } = useVentana();
   const [altoCarnet, setAltoCarnet] = useState(190);
   const carnet = useEscalaEscena(altoCarnet, { extra: 24, minimo: 0.5 });
   const lienzo = useEscalaEscena(700, { extra: 44, minimo: 0.6 });

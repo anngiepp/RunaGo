@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Platform, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import {
   Alerta,
@@ -23,10 +23,11 @@ import { useRetrasado } from '@/hooks/useRetrasado';
 import { fechaCorta } from '@/lib/formato';
 import { proximosDias, rangoDeFecha, type FiltroFecha } from '@/lib/fechasBusqueda';
 import { buscarEventos, listarCategorias, listarDistritos } from '@/services/eventos';
-import { fonts, vertical, vidrio } from '@/theme';
+import { fonts, layout, vertical, vidrio } from '@/theme';
 import type { Categoria, Evento } from '@/types';
+import { useVentana } from '@/hooks/useVentana';
 
-const ANCHO_WEB = 1440;
+const ANCHO_WEB = layout.anchoWeb;
 const ANCHO_FILTROS = 300;
 const DIAS_PARA_ELEGIR = 14;
 
@@ -39,7 +40,7 @@ const opcionesFecha: { valor: FiltroFecha; etiqueta: string }[] = [
 
 export default function BuscarScreen() {
   const esMovil = useEsMovil();
-  const { width } = useWindowDimensions();
+  const { width } = useVentana();
 
   const [texto, setTexto] = useState('');
   const [categoriaId, setCategoriaId] = useState<number>();
@@ -126,10 +127,15 @@ export default function BuscarScreen() {
   const textoFecha = opcionesFecha.find((o) => o.valor === filtroFecha)?.etiqueta.toLowerCase();
 
   // "12 planes en Barranco este finde"
-  const resumenTexto = cargando
-    ? 'Buscando...'
-    : `${total} ${total === 1 ? 'plan' : 'planes'}`;
-  const detalleResumen = [distrito ? `en ${distrito}` : '', filtroFecha === 'hoy' || filtroFecha === 'finde' ? textoFecha : filtroFecha === 'dia' && dia ? `el ${fechaCorta(`${dia}T12:00:00-05:00`)}` : '']
+  const resumenTexto = cargando ? 'Buscando...' : `${total} ${total === 1 ? 'plan' : 'planes'}`;
+  const detalleResumen = [
+    distrito ? `en ${distrito}` : '',
+    filtroFecha === 'hoy' || filtroFecha === 'finde'
+      ? textoFecha
+      : filtroFecha === 'dia' && dia
+        ? `el ${fechaCorta(`${dia}T12:00:00-05:00`)}`
+        : '',
+  ]
     .filter(Boolean)
     .join(' ');
 
@@ -171,7 +177,9 @@ export default function BuscarScreen() {
                 etiqueta={categoria.nombre}
                 icono="categoria"
                 seleccionado={categoria.id === categoriaId}
-                onPress={() => setCategoriaId(categoria.id === categoriaId ? undefined : categoria.id)}
+                onPress={() =>
+                  setCategoriaId(categoria.id === categoriaId ? undefined : categoria.id)
+                }
               />
             ))}
           </View>
@@ -182,7 +190,13 @@ export default function BuscarScreen() {
           {etiquetaGrupo('Distrito')}
           <View style={styles.envolver}>
             {distritos.map((nombre) => (
-              <Chip key={nombre} etiqueta={nombre} quitar={false} seleccionado={nombre === distrito} onPress={() => setDistrito(nombre === distrito ? undefined : nombre)} />
+              <Chip
+                key={nombre}
+                etiqueta={nombre}
+                quitar={false}
+                seleccionado={nombre === distrito}
+                onPress={() => setDistrito(nombre === distrito ? undefined : nombre)}
+              />
             ))}
           </View>
         </View>
@@ -191,13 +205,25 @@ export default function BuscarScreen() {
         {etiquetaGrupo('Fecha')}
         <View style={styles.envolver}>
           {opcionesFecha.map((opcion) => (
-            <Chip key={opcion.valor} etiqueta={opcion.etiqueta} quitar={false} seleccionado={opcion.valor === filtroFecha} onPress={() => elegirFecha(opcion.valor)} />
+            <Chip
+              key={opcion.valor}
+              etiqueta={opcion.etiqueta}
+              quitar={false}
+              seleccionado={opcion.valor === filtroFecha}
+              onPress={() => elegirFecha(opcion.valor)}
+            />
           ))}
         </View>
         {filtroFecha === 'dia' ? (
           <View style={styles.envolver}>
             {proximosDias(DIAS_PARA_ELEGIR).map((opcion) => (
-              <Chip key={opcion} etiqueta={fechaCorta(`${opcion}T12:00:00-05:00`)} quitar={false} seleccionado={opcion === dia} onPress={() => setDia(opcion)} />
+              <Chip
+                key={opcion}
+                etiqueta={fechaCorta(`${opcion}T12:00:00-05:00`)}
+                quitar={false}
+                seleccionado={opcion === dia}
+                onPress={() => setDia(opcion)}
+              />
             ))}
           </View>
         ) : null}
@@ -207,11 +233,38 @@ export default function BuscarScreen() {
 
   // Filtros activos en píldoras ámbar con ✕ (y los que faltan, con su flecha para abrir el panel)
   const filtrosActivos = (
-    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.filaActivos} style={styles.sangriaDerecha}>
-      {categoriaElegida ? <Chip etiqueta={categoriaElegida.nombre} seleccionado quitar onPress={() => setCategoriaId(undefined)} /> : <Chip etiqueta="Categoría" desplegable onPress={() => setVerFiltros(true)} />}
-      {distrito ? <Chip etiqueta={distrito} seleccionado quitar onPress={() => setDistrito(undefined)} /> : <Chip etiqueta="Distrito" desplegable onPress={() => setVerFiltros(true)} />}
+    <ScrollView
+      horizontal
+      showsHorizontalScrollIndicator={false}
+      contentContainerStyle={styles.filaActivos}
+      style={styles.sangriaDerecha}
+    >
+      {categoriaElegida ? (
+        <Chip
+          etiqueta={categoriaElegida.nombre}
+          seleccionado
+          quitar
+          onPress={() => setCategoriaId(undefined)}
+        />
+      ) : (
+        <Chip etiqueta="Categoría" desplegable onPress={() => setVerFiltros(true)} />
+      )}
+      {distrito ? (
+        <Chip etiqueta={distrito} seleccionado quitar onPress={() => setDistrito(undefined)} />
+      ) : (
+        <Chip etiqueta="Distrito" desplegable onPress={() => setVerFiltros(true)} />
+      )}
       {filtroFecha !== 'todas' ? (
-        <Chip etiqueta={filtroFecha === 'dia' && dia ? fechaCorta(`${dia}T12:00:00-05:00`) : opcionesFecha.find((o) => o.valor === filtroFecha)?.etiqueta ?? ''} seleccionado quitar onPress={() => elegirFecha('todas')} />
+        <Chip
+          etiqueta={
+            filtroFecha === 'dia' && dia
+              ? fechaCorta(`${dia}T12:00:00-05:00`)
+              : (opcionesFecha.find((o) => o.valor === filtroFecha)?.etiqueta ?? '')
+          }
+          seleccionado
+          quitar
+          onPress={() => elegirFecha('todas')}
+        />
       ) : (
         <Chip etiqueta="Fecha" desplegable onPress={() => setVerFiltros(true)} />
       )}
@@ -221,7 +274,8 @@ export default function BuscarScreen() {
   const resumen = (
     <View style={styles.resumen}>
       <Text style={styles.textoResumen}>
-        {resumenTexto} {detalleResumen ? <Text style={styles.textoResumenSuave}>{detalleResumen}</Text> : null}
+        {resumenTexto}{' '}
+        {detalleResumen ? <Text style={styles.textoResumenSuave}>{detalleResumen}</Text> : null}
       </Text>
       {hayFiltros ? (
         <Pressable onPress={limpiarFiltros} accessibilityRole="button">
@@ -239,7 +293,12 @@ export default function BuscarScreen() {
     ) : error ? (
       <View style={styles.estado}>
         <Alerta mensaje={error} />
-        <Button titulo="Reintentar" variante="contorno" iconoIzquierda="retry" onPress={() => setIntento((numero) => numero + 1)} />
+        <Button
+          titulo="Reintentar"
+          variante="contorno"
+          iconoIzquierda="retry"
+          onPress={() => setIntento((numero) => numero + 1)}
+        />
       </View>
     ) : eventos.length === 0 ? (
       <View style={[styles.estado, styles.vacio]}>
@@ -247,11 +306,21 @@ export default function BuscarScreen() {
           <Brillo />
           <Icono nombre="search" tamano={54} color="#3A2E39" grosor={1.8} />
         </View>
-        <Titulo texto="No encontramos" acento="planes" color="ambar" tamano={24} style={styles.centrado} />
+        <Titulo
+          texto="No encontramos"
+          acento="planes"
+          color="ambar"
+          tamano={24}
+          style={styles.centrado}
+        />
         <Text style={styles.textoVacio}>
-          {hayFiltros ? 'No hay eventos con esos filtros. Prueba otra fecha o quita algún filtro.' : 'No hay eventos próximos por ahora.'}
+          {hayFiltros
+            ? 'No hay eventos con esos filtros. Prueba otra fecha o quita algún filtro.'
+            : 'No hay eventos próximos por ahora.'}
         </Text>
-        {hayFiltros ? <Button titulo="Limpiar filtros" iconoIzquierda="x" onPress={limpiarFiltros} /> : null}
+        {hayFiltros ? (
+          <Button titulo="Limpiar filtros" iconoIzquierda="x" onPress={limpiarFiltros} />
+        ) : null}
       </View>
     ) : null;
 
@@ -260,7 +329,12 @@ export default function BuscarScreen() {
     if (mapaPantalla) {
       return (
         <View style={styles.flex}>
-          <MapaEventos eventos={eventos} onVerDetalle={verDetalle} style={StyleSheet.absoluteFill} margenTarjeta={92} />
+          <MapaEventos
+            eventos={eventos}
+            onVerDetalle={verDetalle}
+            style={StyleSheet.absoluteFill}
+            margenTarjeta={92}
+          />
           <View style={styles.sobreMapa} pointerEvents="box-none">
             <BarraBusqueda valor={texto} onCambiar={setTexto} derecha={botonFiltros} />
             <View style={styles.filaMapa}>
@@ -284,11 +358,23 @@ export default function BuscarScreen() {
         {verFiltros ? <View style={[styles.panelMovil, vidrio]}>{filtros}</View> : null}
         {resumen}
         {errorFavorito ? <Alerta mensaje={errorFavorito} /> : null}
-        {vista === 'mapa' && !esWeb ? <MapaEventos eventos={eventos} onVerDetalle={verDetalle} onVerLista={() => setVista('lista')} /> : null}
+        {vista === 'mapa' && !esWeb ? (
+          <MapaEventos
+            eventos={eventos}
+            onVerDetalle={verDetalle}
+            onVerLista={() => setVista('lista')}
+          />
+        ) : null}
         {estado ?? (
           <View style={[styles.lista, cargando && styles.actualizando]}>
             {eventos.map((evento) => (
-              <TarjetaEvento key={evento.id} evento={evento} compacta onPress={() => verDetalle(evento.id)} onErrorFavorito={setErrorFavorito} />
+              <TarjetaEvento
+                key={evento.id}
+                evento={evento}
+                compacta
+                onPress={() => verDetalle(evento.id)}
+                onErrorFavorito={setErrorFavorito}
+              />
             ))}
           </View>
         )}
@@ -298,20 +384,59 @@ export default function BuscarScreen() {
 
   if (vista === 'mapa') {
     return (
-      <Screen tono="crema" pestanas anchoMaximo={ANCHO_WEB} estiloContenido={styles.contenidoWeb} scroll={false}>
+      <Screen
+        tono="crema"
+        pestanas
+        anchoMaximo={ANCHO_WEB}
+        estiloContenido={styles.contenidoWeb}
+        scroll={false}
+      >
         <View style={styles.dosColumnasMapa}>
           <View style={[styles.listaMapa, vidrio]}>
             <Titulo texto="Encuentra tu" acento="plan" color="ambar" tamano={28} />
-            <BarraBusqueda valor={texto} onCambiar={setTexto} placeholder="Busca eventos o lugares" derecha={botonFiltros} style={styles.barraPequena} />
+            <BarraBusqueda
+              valor={texto}
+              onCambiar={setTexto}
+              placeholder="Busca eventos o lugares"
+              derecha={botonFiltros}
+              style={styles.barraPequena}
+            />
             <View style={styles.envolver}>
-              {categoriaElegida ? <Chip etiqueta={categoriaElegida.nombre} seleccionado quitar onPress={() => setCategoriaId(undefined)} /> : null}
-              {distrito ? <Chip etiqueta={distrito} seleccionado quitar onPress={() => setDistrito(undefined)} /> : null}
-              {filtroFecha !== 'todas' ? <Chip etiqueta={opcionesFecha.find((o) => o.valor === filtroFecha)?.etiqueta ?? ''} seleccionado quitar onPress={() => elegirFecha('todas')} /> : null}
-              {!categoriaElegida ? <Chip etiqueta="Categoría" desplegable onPress={() => setVerFiltros(!verFiltros)} /> : null}
+              {categoriaElegida ? (
+                <Chip
+                  etiqueta={categoriaElegida.nombre}
+                  seleccionado
+                  quitar
+                  onPress={() => setCategoriaId(undefined)}
+                />
+              ) : null}
+              {distrito ? (
+                <Chip
+                  etiqueta={distrito}
+                  seleccionado
+                  quitar
+                  onPress={() => setDistrito(undefined)}
+                />
+              ) : null}
+              {filtroFecha !== 'todas' ? (
+                <Chip
+                  etiqueta={opcionesFecha.find((o) => o.valor === filtroFecha)?.etiqueta ?? ''}
+                  seleccionado
+                  quitar
+                  onPress={() => elegirFecha('todas')}
+                />
+              ) : null}
+              {!categoriaElegida ? (
+                <Chip etiqueta="Categoría" desplegable onPress={() => setVerFiltros(!verFiltros)} />
+              ) : null}
             </View>
             {verFiltros ? <View style={styles.panelMapa}>{filtros}</View> : null}
             <View style={styles.resumen}>
-              <Text style={styles.textoResumen}>{cargando ? 'Buscando...' : `${total} ${total === 1 ? 'plan' : 'planes'} en el mapa`}</Text>
+              <Text style={styles.textoResumen}>
+                {cargando
+                  ? 'Buscando...'
+                  : `${total} ${total === 1 ? 'plan' : 'planes'} en el mapa`}
+              </Text>
               {hayFiltros ? (
                 <Pressable onPress={limpiarFiltros} accessibilityRole="button">
                   <Text style={styles.enlace}>Limpiar filtros</Text>
@@ -323,12 +448,29 @@ export default function BuscarScreen() {
                 eventos.map((evento) => {
                   const activo = evento.id === elegidoId;
                   return (
-                    <Pressable key={evento.id} onPress={() => setElegidoId(evento.id)} style={[styles.itemMapa, activo && [vertical('#F6FDEA', '#E6F6CF'), styles.itemActivo]]}>
-                      <PortadaEvento imagenUrl={evento.imagenUrl} categoria={evento.categoria.nombre} style={styles.fotoItem} tamanoIcono={20} />
+                    <Pressable
+                      key={evento.id}
+                      onPress={() => setElegidoId(evento.id)}
+                      style={[
+                        styles.itemMapa,
+                        activo && [vertical('#F6FDEA', '#E6F6CF'), styles.itemActivo],
+                      ]}
+                    >
+                      <PortadaEvento
+                        imagenUrl={evento.imagenUrl}
+                        categoria={evento.categoria.nombre}
+                        style={styles.fotoItem}
+                        tamanoIcono={20}
+                      />
                       <View style={styles.flex}>
                         <Insignia texto={evento.categoria.nombre} chica />
-                        <Text style={styles.tituloItem} numberOfLines={1}>{evento.titulo}</Text>
-                        <Text style={styles.metaItem}>{fechaCorta(evento.fechaInicio).replace(/ \w+$/, '')} · {evento.lugar.distrito}</Text>
+                        <Text style={styles.tituloItem} numberOfLines={1}>
+                          {evento.titulo}
+                        </Text>
+                        <Text style={styles.metaItem}>
+                          {fechaCorta(evento.fechaInicio).replace(/ \w+$/, '')} ·{' '}
+                          {evento.lugar.distrito}
+                        </Text>
                       </View>
                     </Pressable>
                   );
@@ -336,7 +478,13 @@ export default function BuscarScreen() {
             </ScrollView>
           </View>
           <View style={styles.zonaMapa}>
-            <MapaEventos eventos={eventos} onVerDetalle={verDetalle} style={StyleSheet.absoluteFill} elegidoId={elegidoId} onElegir={setElegidoId} />
+            <MapaEventos
+              eventos={eventos}
+              onVerDetalle={verDetalle}
+              style={StyleSheet.absoluteFill}
+              elegidoId={elegidoId}
+              onElegir={setElegidoId}
+            />
             <View style={[styles.segSobreMapa, vidrio]}>{segmentado()}</View>
           </View>
         </View>
@@ -372,13 +520,26 @@ export default function BuscarScreen() {
             grande
             valor={texto}
             onCambiar={setTexto}
-            derecha={<Button titulo="Buscar" tamano="sm" style={styles.botonBuscar} onPress={() => setIntento((n) => n + 1)} />}
+            derecha={
+              <Button
+                titulo="Buscar"
+                tamano="sm"
+                style={styles.botonBuscar}
+                onPress={() => setIntento((n) => n + 1)}
+              />
+            }
           />
           {errorFavorito ? <Alerta mensaje={errorFavorito} /> : null}
           {estado ?? (
             <View style={[styles.grilla, cargando && styles.actualizando]}>
               {eventos.map((evento) => (
-                <TarjetaEvento key={evento.id} evento={evento} style={{ width: anchoTarjeta }} onPress={() => verDetalle(evento.id)} onErrorFavorito={setErrorFavorito} />
+                <TarjetaEvento
+                  key={evento.id}
+                  evento={evento}
+                  style={{ width: anchoTarjeta }}
+                  onPress={() => verDetalle(evento.id)}
+                  onErrorFavorito={setErrorFavorito}
+                />
               ))}
             </View>
           )}
@@ -392,7 +553,12 @@ const styles = StyleSheet.create({
   flex: { flex: 1, minWidth: 0 },
   centrado: { textAlign: 'center' },
   contenidoMovil: { paddingHorizontal: 18, paddingTop: 18, gap: 12 },
-  cabecera: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
+  cabecera: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 12,
+  },
   botonFiltros: {
     width: 38,
     height: 38,
@@ -408,9 +574,22 @@ const styles = StyleSheet.create({
   filaActivos: { gap: 7, paddingRight: 18, paddingVertical: 2 },
   panelMovil: { borderRadius: 22, padding: 14, gap: 12 },
   grupo: { gap: 8 },
-  etiquetaGrupo: { fontFamily: fonts.extrabold, fontSize: 11.5, letterSpacing: 0.6, color: '#7A6874', textTransform: 'uppercase', marginTop: 4 },
+  etiquetaGrupo: {
+    fontFamily: fonts.extrabold,
+    fontSize: 11.5,
+    letterSpacing: 0.6,
+    color: '#7A6874',
+    textTransform: 'uppercase',
+    marginTop: 4,
+  },
   envolver: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
-  resumen: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10, paddingHorizontal: 2 },
+  resumen: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 10,
+    paddingHorizontal: 2,
+  },
   textoResumen: { fontFamily: fonts.extrabold, fontSize: 13, color: '#3A2E39', flexShrink: 1 },
   textoResumenSuave: { fontFamily: fonts.bold, color: '#7A6874' },
   enlace: { fontFamily: fonts.extrabold, fontSize: 12, color: '#4E8A2A' },
@@ -430,13 +609,25 @@ const styles = StyleSheet.create({
     boxShadow: '0px 18px 30px rgba(80, 100, 130, 0.18), inset 0px -8px 14px rgba(0,0,0,0.06)',
     marginBottom: 8,
   },
-  textoVacio: { fontFamily: fonts.semibold, fontSize: 13, lineHeight: 20, color: '#7A6874', textAlign: 'center' },
+  textoVacio: {
+    fontFamily: fonts.semibold,
+    fontSize: 13,
+    lineHeight: 20,
+    color: '#7A6874',
+    textAlign: 'center',
+  },
   sobreMapa: { position: 'absolute', top: 18, left: 14, right: 14, gap: 10 },
   filaMapa: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   segMapa: { width: 170, borderRadius: 999, padding: 0 },
   contenidoWeb: { paddingHorizontal: 28, paddingBottom: 30, gap: 0 },
   dosColumnas: { flexDirection: 'row', alignItems: 'flex-start', gap: 28 },
-  lateral: { width: ANCHO_FILTROS, borderRadius: 26, paddingVertical: 20, paddingHorizontal: 18, gap: 10 },
+  lateral: {
+    width: ANCHO_FILTROS,
+    borderRadius: 26,
+    paddingVertical: 20,
+    paddingHorizontal: 18,
+    gap: 10,
+  },
   tituloFiltros: { fontFamily: fonts.extrabold, fontSize: 17, color: '#3A2E39' },
   principal: { flex: 1, gap: 18 },
   cabeceraWeb: { flexDirection: 'row', alignItems: 'flex-end', gap: 20 },
@@ -450,11 +641,28 @@ const styles = StyleSheet.create({
   barraPequena: { minHeight: 44 },
   panelMapa: { gap: 8 },
   itemsMapa: { gap: 8, paddingBottom: 8 },
-  itemMapa: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 9, borderRadius: 18, backgroundColor: 'rgba(255,255,255,0.75)', borderWidth: 1.5, borderColor: '#FFFFFF', overflow: 'hidden' },
+  itemMapa: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    padding: 9,
+    borderRadius: 18,
+    backgroundColor: 'rgba(255,255,255,0.75)',
+    borderWidth: 1.5,
+    borderColor: '#FFFFFF',
+    overflow: 'hidden',
+  },
   itemActivo: { boxShadow: '0px 0px 0px 2px #8EC94F' },
   fotoItem: { width: 58, height: 58, borderRadius: 14, borderWidth: 2, borderColor: '#FFFFFF' },
   tituloItem: { fontFamily: fonts.extrabold, fontSize: 13, color: '#3A2E39', marginTop: 4 },
   metaItem: { fontFamily: fonts.semibold, fontSize: 11, color: '#7A6874', marginTop: 2 },
-  zonaMapa: { flex: 1, borderRadius: 28, overflow: 'hidden', borderWidth: 3, borderColor: '#FFFFFF', boxShadow: '0px 18px 40px rgba(170, 130, 70, 0.18)' },
+  zonaMapa: {
+    flex: 1,
+    borderRadius: 28,
+    overflow: 'hidden',
+    borderWidth: 3,
+    borderColor: '#FFFFFF',
+    boxShadow: '0px 18px 40px rgba(170, 130, 70, 0.18)',
+  },
   segSobreMapa: { position: 'absolute', right: 18, top: 18, width: 230, borderRadius: 999 },
 });
