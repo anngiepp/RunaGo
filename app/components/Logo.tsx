@@ -16,16 +16,18 @@ const styles = StyleSheet.create({
   fila: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 6,
+    gap: 2,
   },
   texto: {
     fontFamily: fonts.titulo,
     letterSpacing: -0.5,
   },
   punto: {
-    width: 10,
-    height: 10,
+    width: 9,
+    height: 9,
+    marginTop: 6,
     borderRadius: 5,
-    backgroundColor: colors.menta,
+    backgroundColor: colors.verde,
+    boxShadow: 'inset -1px -2px 2px rgba(60, 120, 20, 0.45)',
   },
 });

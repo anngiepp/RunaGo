@@ -17,7 +17,7 @@ export function Checkbox({ etiqueta, marcado, onCambiar }: Props) {
       style={styles.fila}
     >
       <View style={[styles.caja, marcado && styles.marcada]}>
-        {marcado ? <Ionicons name="checkmark" size={16} color={colors.sobrePrimario} /> : null}
+        {marcado ? <Ionicons name="checkmark" size={16} color={colors.sobreVerde} /> : null}
       </View>
       <Text style={[text.cuerpo, styles.texto]}>{etiqueta}</Text>
     </Pressable>
@@ -31,18 +31,18 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
   },
   caja: {
-    width: 20,
-    height: 20,
-    borderRadius: 4,
+    width: 22,
+    height: 22,
+    borderRadius: 7,
     borderWidth: 1.5,
-    borderColor: colors.texto,
-    backgroundColor: colors.blanco,
+    borderColor: colors.bordeInput,
+    backgroundColor: colors.superficie,
     alignItems: 'center',
     justifyContent: 'center',
   },
   marcada: {
-    backgroundColor: colors.primario,
-    borderColor: colors.primario,
+    backgroundColor: colors.verde,
+    borderColor: colors.verde,
   },
   texto: {
     flexShrink: 1,

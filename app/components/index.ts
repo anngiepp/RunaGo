@@ -29,3 +29,5 @@ export { AlertaLimite } from './AlertaLimite';
 export { FormularioEvento } from './FormularioEvento';
 export { MisEventos } from './MisEventos';
 export { PanelAdmin } from './PanelAdmin';
+export { Titulo, TituloSeccion } from './Titulo';
+export { Avatar, BarraPestanas } from './BarraPestanas';

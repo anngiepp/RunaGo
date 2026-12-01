@@ -6,11 +6,11 @@ export const spacing = {
   xl: 40,
 } as const;
 
-// 0.5rem, 0.75rem y 1rem (1rem = 16px)
+// Las vistas usan esquinas muy redondeadas: campos de 16, tarjetas de 22 y botones en píldora
 export const radius = {
-  sm: 8,
-  md: 12,
-  lg: 16,
+  sm: 10,
+  md: 16,
+  lg: 22,
   pill: 999,
 } as const;
 

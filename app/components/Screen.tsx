@@ -1,7 +1,7 @@
 import { ReactNode } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { Edge, SafeAreaView } from 'react-native-safe-area-context';
-import { colors, layout, spacing } from '@/theme';
+import { colors, degradados, layout, spacing } from '@/theme';
 
 type Props = {
   children: ReactNode;
@@ -27,7 +27,14 @@ export function Screen({
   );
 
   return (
-    <SafeAreaView style={[styles.pantalla, { backgroundColor: colors[fondo] }]} edges={bordes}>
+    <SafeAreaView
+      style={[
+        styles.pantalla,
+        { backgroundColor: colors[fondo] },
+        fondo === 'fondo' && degradados.fondo,
+      ]}
+      edges={bordes}
+    >
       {scroll ? (
         <ScrollView
           contentContainerStyle={[styles.scroll, centrado && styles.centrado]}

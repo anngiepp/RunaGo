@@ -1,10 +1,28 @@
 import { StyleSheet, Text, View } from 'react-native';
-import { colors, radius, spacing, text } from '@/theme';
+import { colorDeCategoria } from '@/lib/categorias';
+import { colors, coloresCategoria, fonts, radius, spacing } from '@/theme';
+
+// Etiqueta pastel. El color sale del texto: categoría, estado o plan
+function colorDe(texto: string) {
+  const t = texto.toLowerCase();
+  if (t.startsWith('oculto') || t === 'desactivado' || t === 'hoy') {
+    return { fondo: colors.errorFondo, texto: colors.error };
+  }
+  if (t === 'publicado' || t === 'activo' || t === 'actual') return coloresCategoria.verde;
+  if (t.startsWith('un día')) return coloresCategoria.verde;
+  if (t.startsWith('semana')) return coloresCategoria.lila;
+  if (t.startsWith('plan') || t === 'ya pasó') return coloresCategoria.gris;
+  if (t === 'administrador' || t === 'organizador' || t === 'explorador') {
+    return coloresCategoria.azul;
+  }
+  return colorDeCategoria(texto);
+}
 
 export function Insignia({ texto, centrada = false }: { texto: string; centrada?: boolean }) {
+  const color = colorDe(texto);
   return (
-    <View style={[styles.insignia, centrada && styles.centrada]}>
-      <Text style={styles.texto}>{texto}</Text>
+    <View style={[styles.insignia, { backgroundColor: color.fondo }, centrada && styles.centrada]}>
+      <Text style={[styles.texto, { color: color.texto }]}>{texto}</Text>
     </View>
   );
 }
@@ -12,18 +30,16 @@ export function Insignia({ texto, centrada = false }: { texto: string; centrada?
 const styles = StyleSheet.create({
   insignia: {
     alignSelf: 'flex-start',
-    paddingVertical: spacing.xs,
-    paddingHorizontal: spacing.md,
+    paddingVertical: 3,
+    paddingHorizontal: spacing.sm + 2,
     borderRadius: radius.pill,
-    borderWidth: 1,
-    borderColor: colors.texto,
-    backgroundColor: colors.crema,
   },
   centrada: {
     alignSelf: 'center',
   },
   texto: {
-    ...text.etiqueta,
-    fontSize: 11,
+    fontFamily: fonts.extrabold,
+    fontSize: 12,
+    lineHeight: 16,
   },
 });

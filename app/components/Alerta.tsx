@@ -13,7 +13,10 @@ export function Alerta({ mensaje, tipo = 'error' }: Props) {
 
   return (
     <View
-      style={[styles.alerta, { borderColor: color, backgroundColor: fondo }]}
+      style={[
+        styles.alerta,
+        { borderColor: tipo === 'error' ? '#F6C2BE' : '#C9E8A9', backgroundColor: fondo },
+      ]}
       accessibilityRole="alert"
       accessibilityLiveRegion="polite"
     >
@@ -33,9 +36,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: spacing.sm,
     padding: spacing.md,
-    borderRadius: radius.sm,
+    borderRadius: radius.md,
     borderWidth: 1,
-    borderLeftWidth: 4,
   },
   texto: {
     flex: 1,

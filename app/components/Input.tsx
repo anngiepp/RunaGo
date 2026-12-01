@@ -32,7 +32,8 @@ export function Input({
   icono,
   contrasena = false,
   extraEtiqueta,
-  etiquetaNormal = false,
+  // Ya no cambia nada: todas las etiquetas usan el estilo normal de las vistas
+  etiquetaNormal: _etiquetaNormal,
   relleno = 'blanco',
   style,
   onFocus,
@@ -47,7 +48,7 @@ export function Input({
   return (
     <View style={styles.contenedor}>
       <View style={styles.filaEtiqueta}>
-        <Text style={etiquetaNormal ? styles.etiquetaNormal : text.etiqueta}>{etiqueta}</Text>
+        <Text style={styles.etiquetaNormal}>{etiqueta}</Text>
         {extraEtiqueta}
       </View>
       <View
@@ -55,6 +56,7 @@ export function Input({
           styles.campo,
           !esMovil && styles.campoWeb,
           relleno === 'suave' && styles.suave,
+          shadows.suave,
           enfocado && styles.enfocado,
           enfocado && shadows.halo,
           conError && styles.conError,
@@ -113,26 +115,26 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
   },
   etiquetaNormal: {
-    fontFamily: fonts.bold,
-    fontSize: 13,
+    fontFamily: fonts.extrabold,
+    fontSize: 14,
     color: colors.texto,
   },
   campo: {
-    minHeight: 46,
+    minHeight: 52,
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.sm,
     paddingHorizontal: spacing.md,
     borderWidth: 1,
-    borderColor: colors.bordeSuave,
+    borderColor: colors.borde,
     borderRadius: radius.md,
-    backgroundColor: colors.blanco,
+    backgroundColor: colors.superficie,
   },
   campoWeb: {
-    minHeight: 42,
+    minHeight: 48,
   },
   inputWeb: {
-    minHeight: 40,
+    minHeight: 44,
   },
   suave: {
     backgroundColor: colors.fondo,
@@ -140,19 +142,20 @@ const styles = StyleSheet.create({
   },
   input: {
     flex: 1,
-    minHeight: 44,
-    fontFamily: fonts.regular,
-    fontSize: 14,
+    minHeight: 48,
+    fontFamily: fonts.semibold,
+    fontSize: 15,
     color: colors.texto,
     ...(Platform.OS === 'web' ? { outlineWidth: 0, outlineStyle: 'solid' } : null),
   },
   enfocado: {
     borderWidth: 2,
-    borderColor: colors.primario,
+    borderColor: colors.verde,
   },
   conError: {
     borderWidth: 2,
-    borderColor: colors.error,
+    borderColor: '#F0A3AE',
+    backgroundColor: '#FFF7F8',
   },
   filaError: {
     flexDirection: 'row',

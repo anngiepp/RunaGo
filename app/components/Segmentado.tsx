@@ -1,8 +1,7 @@
 import { ComponentProps } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { useEsMovil } from '@/hooks/useEsMovil';
-import { colors, radius, shadows, spacing, text } from '@/theme';
+import { colors, degradados, radius, shadows, spacing, text } from '@/theme';
 
 type Opcion<T extends string> = {
   valor: T;
@@ -16,14 +15,13 @@ type Props<T extends string> = {
   onCambiar: (valor: T) => void;
 };
 
+// Selector en píldora: la opción activa es verde con brillo
 export function Segmentado<T extends string>({ opciones, valor, onCambiar }: Props<T>) {
-  const esMovil = useEsMovil();
-  const sombra = esMovil ? shadows.suave : shadows.duraSm;
-
   return (
-    <View style={styles.contenedor} accessibilityRole="radiogroup">
+    <View style={[styles.contenedor, shadows.suave]} accessibilityRole="radiogroup">
       {opciones.map((opcion) => {
         const activa = opcion.valor === valor;
+        const color = activa ? colors.sobreVerde : colors.textoMedio;
         return (
           <Pressable
             key={opcion.valor}
@@ -32,21 +30,13 @@ export function Segmentado<T extends string>({ opciones, valor, onCambiar }: Pro
             accessibilityState={{ checked: activa }}
             style={[
               styles.opcion,
-              !esMovil && styles.opcionWeb,
               activa && styles.activa,
-              activa && sombra,
+              activa && degradados.verde,
+              activa && shadows.verde,
             ]}
           >
-            {opcion.icono ? (
-              <Ionicons
-                name={opcion.icono}
-                size={16}
-                color={activa ? colors.sobrePrimario : colors.texto}
-              />
-            ) : null}
-            <Text style={[text.boton, { color: activa ? colors.sobrePrimario : colors.texto }]}>
-              {opcion.etiqueta}
-            </Text>
+            {opcion.icono ? <Ionicons name={opcion.icono} size={16} color={color} /> : null}
+            <Text style={[text.boton, { color }]}>{opcion.etiqueta}</Text>
           </Pressable>
         );
       })}
@@ -57,12 +47,10 @@ export function Segmentado<T extends string>({ opciones, valor, onCambiar }: Pro
 const styles = StyleSheet.create({
   contenedor: {
     flexDirection: 'row',
-    gap: spacing.sm,
+    gap: spacing.xs,
     padding: spacing.xs,
-    borderRadius: radius.sm + spacing.xs,
-    borderWidth: 1,
-    borderColor: colors.borde,
-    backgroundColor: colors.crema,
+    borderRadius: radius.pill,
+    backgroundColor: 'rgba(255, 255, 255, 0.85)',
   },
   opcion: {
     flex: 1,
@@ -72,16 +60,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: spacing.sm,
-    borderRadius: radius.sm,
-    borderWidth: 1,
-    borderColor: colors.borde,
-    backgroundColor: colors.crema,
-  },
-  opcionWeb: {
-    minHeight: 38,
+    borderRadius: radius.pill,
   },
   activa: {
-    backgroundColor: colors.primario,
-    borderColor: colors.texto,
+    backgroundColor: colors.verde,
   },
 });
