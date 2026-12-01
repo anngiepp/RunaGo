@@ -5,11 +5,11 @@ import { router } from 'expo-router';
 import { Alerta, Button, Cargando, Chip, Screen, TarjetaEvento } from '@/components';
 import { useAuth } from '@/context/AuthContext';
 import { useEsMovil } from '@/hooks/useEsMovil';
-import { primerNombre } from '@/lib/formato';
+import { motivoRecomendacion, primerNombre } from '@/lib/formato';
 import { iconoDeInteres } from '@/lib/iconos';
-import { listarCategorias, listarEventos } from '@/services/eventos';
+import { listarCategorias, listarEventos, obtenerRecomendaciones } from '@/services/eventos';
 import { colors, spacing, text } from '@/theme';
-import type { Categoria, Evento } from '@/types';
+import type { Categoria, Evento, Recomendaciones } from '@/types';
 
 const ANCHO_WEB = 1120;
 
@@ -35,6 +35,7 @@ export default function ExplorarScreen() {
   const [cargandoMas, setCargandoMas] = useState(false);
   const [error, setError] = useState('');
   const [errorFavorito, setErrorFavorito] = useState('');
+  const [recomendados, setRecomendados] = useState<Recomendaciones>();
 
   const cargar = useCallback((categoria?: number) => {
     return listarEventos({ categoriaId: categoria })
@@ -55,6 +56,10 @@ export default function ExplorarScreen() {
     listarCategorias()
       .then((lista) => setCategorias(primeroMisIntereses(lista, idsIntereses)))
       .catch(() => setCategorias([]));
+    // Si fallan las recomendaciones, la sección simplemente no aparece
+    obtenerRecomendaciones()
+      .then(setRecomendados)
+      .catch(() => setRecomendados(undefined));
   }, [cargar, idsIntereses]);
 
   function elegirCategoria(id?: number) {
@@ -126,6 +131,36 @@ export default function ExplorarScreen() {
       ) : null}
 
       {errorFavorito ? <Alerta mensaje={errorFavorito} /> : null}
+
+      {!categoriaId && recomendados && recomendados.eventos.length > 0 ? (
+        <View style={styles.seccion}>
+          <Text style={text.tituloMd}>
+            {recomendados.fuente === 'intereses' ? 'Recomendados para ti' : 'Populares en RunaGo'}
+          </Text>
+          {recomendados.fuente === 'populares' ? (
+            <Text style={text.cuerpoSm}>
+              Aún no hay eventos de tus intereses, así que te mostramos los más guardados.
+            </Text>
+          ) : null}
+          <ScrollView
+            horizontal={esMovil}
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={esMovil ? styles.carrusel : styles.grilla}
+            style={esMovil && styles.filaChips}
+          >
+            {recomendados.eventos.slice(0, esMovil ? 10 : columnas).map((evento) => (
+              <TarjetaEvento
+                key={evento.id}
+                evento={evento}
+                motivo={motivoRecomendacion(evento)}
+                style={{ width: esMovil ? 260 : anchoTarjeta }}
+                onPress={() => router.push(`/evento/${evento.id}`)}
+                onErrorFavorito={setErrorFavorito}
+              />
+            ))}
+          </ScrollView>
+        </View>
+      ) : null}
 
       <View style={styles.encabezado}>
         <Text style={text.tituloMd}>
@@ -243,6 +278,14 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     flexWrap: 'wrap',
     gap: spacing.md,
+  },
+  seccion: {
+    gap: spacing.sm,
+  },
+  carrusel: {
+    gap: spacing.md,
+    paddingHorizontal: spacing.md,
+    paddingBottom: spacing.sm,
   },
   verMas: {
     alignSelf: 'center',

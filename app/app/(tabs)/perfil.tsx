@@ -173,28 +173,30 @@ function EditarIntereses({ usuario, onListo }: { usuario: Usuario; onListo: () =
 
 function FilaFavorito({ evento }: { evento: EventoFavorito }) {
   return (
-    <Pressable
-      onPress={() => router.push(`/evento/${evento.id}`)}
-      accessibilityRole="button"
-      accessibilityLabel={`Ver ${evento.titulo}`}
-      style={({ pressed }) => [styles.favorito, pressed && styles.presionado]}
-    >
-      <PortadaEvento
-        imagenUrl={evento.imagenUrl}
-        categoria={evento.categoria.nombre}
-        style={styles.miniatura}
-      />
-      <View style={styles.textoFavorito}>
-        <Insignia texto={evento.categoria.nombre} />
-        <Text style={styles.tituloFavorito} numberOfLines={2}>
-          {evento.titulo}
-        </Text>
-        <Text style={text.cuerpoSm}>
-          {fechaCorta(evento.fechaInicio)} · {evento.lugar.distrito}
-        </Text>
-      </View>
+    <View style={styles.favorito}>
+      <Pressable
+        onPress={() => router.push(`/evento/${evento.id}`)}
+        accessibilityRole="button"
+        accessibilityLabel={`Ver ${evento.titulo}`}
+        style={({ pressed }) => [styles.enlaceFavorito, pressed && styles.presionado]}
+      >
+        <PortadaEvento
+          imagenUrl={evento.imagenUrl}
+          categoria={evento.categoria.nombre}
+          style={styles.miniatura}
+        />
+        <View style={styles.textoFavorito}>
+          <Insignia texto={evento.categoria.nombre} />
+          <Text style={styles.tituloFavorito} numberOfLines={2}>
+            {evento.titulo}
+          </Text>
+          <Text style={text.cuerpoSm}>
+            {fechaCorta(evento.fechaInicio)} · {evento.lugar.distrito}
+          </Text>
+        </View>
+      </Pressable>
       <BotonFavorito eventoId={evento.id} />
-    </Pressable>
+    </View>
   );
 }
 
@@ -311,6 +313,22 @@ export default function PerfilScreen() {
         ) : null}
       </View>
 
+      <Card fondo="crema" style={styles.membresia}>
+        <View style={styles.filaMembresia}>
+          <View style={styles.textoMembresia}>
+            <Text style={text.subtitulo}>Membresía</Text>
+            <Text style={text.cuerpoSm}>
+              Mira tu plan y pásate a Premium para tener eventos sin límite en Mi plan.
+            </Text>
+          </View>
+          <Button
+            titulo="Ver planes"
+            variante="contorno"
+            onPress={() => router.push('/membresia')}
+          />
+        </View>
+      </Card>
+
       <Button
         titulo="Cerrar sesión"
         variante="contorno"
@@ -333,6 +351,21 @@ export default function PerfilScreen() {
 }
 
 const styles = StyleSheet.create({
+  membresia: {
+    padding: spacing.md,
+  },
+  filaMembresia: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: spacing.md,
+  },
+  textoMembresia: {
+    flex: 1,
+    minWidth: 200,
+    gap: spacing.xs,
+  },
   carnet: {
     padding: spacing.md,
     gap: spacing.md,
@@ -422,6 +455,12 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.borde,
     backgroundColor: colors.blanco,
+  },
+  enlaceFavorito: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
   },
   presionado: {
     opacity: 0.85,

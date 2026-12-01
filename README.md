@@ -4,22 +4,29 @@ Plataforma web y Android para descubrir eventos, lugares y experiencias en Perú
 
 Proyecto de titulación (línea StartUp) de Tecsup.
 
-## Esta rama: `feature/rutas-api`
+## Esta rama: `feature/acceso-admin`
 
-**Objetivo:** que la API ofrezca "Rutas": salidas armadas de 1 a 4 eventos, para que el explorador no tenga que juntarlos uno por uno.
+**Objetivo:** que el administrador tenga su propio punto de acceso y no entre por el login normal.
 
-**Qué cambió (solo `api/`):**
+**Qué cambió:**
 
-- Migración que solo agrega 3 tablas: `rutas`, `rutas_eventos` (eventos en orden) y `rutas_guardadas`.
-- El seed crea 8 rutas populares solo con eventos que ya existen, y se puede correr varias veces sin duplicar.
-- **Rutas populares** (`GET /routes/popular`): ordenadas por guardadas, veces agregadas al plan y coincidencias con tus intereses.
-- **Rutas sugeridas** (`GET /routes/suggested`): hasta 3 rutas con eventos a 5 km o menos de tu ubicación. Si hay sesión, primero van los que coinciden con tus intereses. Los eventos se ordenan por cercanía y traen los tramos a pie o en transporte.
-- Detalle de una ruta, guardar y quitar (`/routes/:id/save`), mis rutas (`GET /me/routes`) y agregar una ruta completa al plan (`POST /routes/:id/plan`), sin duplicar eventos.
-- 18 pruebas nuevas; en total, 64 pruebas en la API.
+- **API:**
+  - `POST /auth/admin/login` acepta solo administradores activos. En cualquier otro caso responde "Credenciales incorrectas" (401), sin revelar si la cuenta existe ni de qué rol es.
+  - Límite de 5 intentos fallidos por IP cada 15 minutos (429), con `express-rate-limit`.
+  - `POST /auth/login` rechaza a los administradores con el mensaje genérico de siempre.
+  - El registro ya rechazaba el rol `ADMIN` (400); ahora tiene su prueba.
+- **App:** pantalla `/admin` "Acceso de administración" con el aviso "Solo personal autorizado". No hay ningún enlace a ella: solo se llega escribiendo la ruta.
+  - Quien ya tiene sesión va a su pantalla normal.
+  - Cerrar sesión desde el panel de administración vuelve a `/admin`.
+- **Pruebas:** 7 nuevas en la API (121 en total).
+- **Paquete nuevo:** `express-rate-limit` en `api/`, para el límite de intentos.
+- **Trabajo futuro:** verificación en dos pasos para el acceso de administración.
 
-**Qué representa en la aplicación:** el explorador va a poder elegir una salida ya armada ("Del Centro al mar en transporte"), o una que se arma cerca de donde está, y pasarla a su plan con un toque. Las pantallas se conectan en una rama siguiente.
+**Cómo verlo:**
 
-**Cómo verlo:** en `api/`, `npx prisma migrate deploy`, `npm run db:seed` y `npm test`. Con la API corriendo, abre http://localhost:3000/routes/popular o http://localhost:3000/routes/suggested?lat=-12.1495&lng=-77.0228.
+1. En `api/` corre `npm install` (por el paquete nuevo), `npm run db:seed` y `npm run dev`.
+2. En `app/` corre `npx expo start --clear` y abre `http://localhost:8081/admin`.
+3. Entra con `admin.demo@runago.test` / `RunaGo2026`.
 
 ## ¿Qué es RunaGo?
 

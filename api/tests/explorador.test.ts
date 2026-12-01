@@ -10,11 +10,14 @@ const prismaMock = vi.hoisted(() => ({
   resena: { aggregate: vi.fn() },
   favorito: {
     findMany: vi.fn(),
+    findUnique: vi.fn(),
+    count: vi.fn(),
     upsert: vi.fn(),
     deleteMany: vi.fn(),
     updateMany: vi.fn(),
   },
   interesUsuario: { findMany: vi.fn() },
+  membresia: { findFirst: vi.fn() },
 }));
 
 vi.mock('../src/lib/prisma', () => ({ prisma: prismaMock }));
@@ -77,6 +80,9 @@ beforeEach(() => {
   prismaMock.evento.findMany.mockResolvedValue([crearEvento(1)]);
   prismaMock.evento.count.mockResolvedValue(1);
   prismaMock.favorito.findMany.mockResolvedValue([]);
+  prismaMock.favorito.findUnique.mockResolvedValue(null);
+  prismaMock.favorito.count.mockResolvedValue(0);
+  prismaMock.membresia.findFirst.mockResolvedValue(null);
 });
 
 describe('GET /events', () => {
@@ -148,6 +154,21 @@ describe('GET /events', () => {
       fechaInicio: {
         gte: new Date('2026-11-20T05:00:00.000Z'),
         lte: new Date('2026-11-26T04:59:59.999Z'),
+      },
+    });
+  });
+
+  it('combina texto, categoría, distrito y fechas en la misma búsqueda', async () => {
+    await request(app).get(
+      '/events?q=jazz&category=2&district=Barranco&from=2026-11-28&to=2026-11-29',
+    );
+    const condiciones = condicionesDelListado();
+    expect(condiciones).toHaveLength(5);
+    expect(condiciones).toContainEqual({ categoriaId: 2 });
+    expect(condiciones).toContainEqual({
+      fechaInicio: {
+        gte: new Date('2026-11-28T05:00:00.000Z'),
+        lte: new Date('2026-11-30T04:59:59.999Z'),
       },
     });
   });
@@ -337,10 +358,26 @@ describe('plan de salida', () => {
   });
 
   it('GET /plan devuelve las paradas por fecha y los tramos entre ellas', async () => {
+    // Las tres el mismo día en Lima (15:00, 17:00 y 18:00)
     prismaMock.favorito.findMany.mockResolvedValue([
-      { evento: crearEvento(1, { punto: barranco, dias: 1 }) },
-      { evento: crearEvento(2, { punto: barranco, dias: 2 }) },
-      { evento: crearEvento(3, { punto: centro, dias: 3 }) },
+      {
+        evento: {
+          ...crearEvento(1, { punto: barranco }),
+          fechaInicio: new Date('2030-03-10T20:00:00Z'),
+        },
+      },
+      {
+        evento: {
+          ...crearEvento(2, { punto: barranco }),
+          fechaInicio: new Date('2030-03-10T22:00:00Z'),
+        },
+      },
+      {
+        evento: {
+          ...crearEvento(3, { punto: centro }),
+          fechaInicio: new Date('2030-03-10T23:00:00Z'),
+        },
+      },
     ]);
 
     const res = await request(app).get('/plan').set(conToken);
@@ -364,6 +401,38 @@ describe('plan de salida', () => {
     expect(largo.distanciaKm).toBeCloseTo(distanciaKm(barranco, centro), 1);
     expect(largo.minutos).toBe(Math.ceil((distanciaKm(barranco, centro) / 20) * 60));
     expect(res.body.minutosTotales).toBe(1 + largo.minutos);
+  });
+
+  it('GET /plan no calcula tramos entre paradas de días distintos', async () => {
+    prismaMock.favorito.findMany.mockResolvedValue([
+      {
+        evento: {
+          ...crearEvento(1, { punto: barranco }),
+          fechaInicio: new Date('2030-03-10T20:00:00Z'),
+        },
+      },
+      {
+        evento: {
+          ...crearEvento(2, { punto: barranco }),
+          fechaInicio: new Date('2030-03-10T22:00:00Z'),
+        },
+      },
+      // Otro día en Lima: el 12 a las 10:00
+      {
+        evento: {
+          ...crearEvento(3, { punto: centro }),
+          fechaInicio: new Date('2030-03-12T15:00:00Z'),
+        },
+      },
+    ]);
+
+    const res = await request(app).get('/plan').set(conToken);
+
+    expect(res.body.paradas).toHaveLength(3);
+    expect(res.body.tramos).toEqual([
+      { desdeEventoId: 1, hastaEventoId: 2, distanciaKm: 0, minutos: 1, modo: 'A_PIE' },
+    ]);
+    expect(res.body.minutosTotales).toBe(1);
   });
 
   it('estima a pie bajo 1 km y en transporte público desde 1 km', () => {
@@ -397,6 +466,39 @@ describe('GET /recommendations', () => {
     expect(tercero).toMatchObject({ id: 1, motivo: 'Es pronto' });
     expect(primero.puntaje).toBeGreaterThan(segundo.puntaje);
     expect(segundo.puntaje).toBeGreaterThan(tercero.puntaje);
+  });
+
+  it('responde fuente intereses cuando hay coincidencias', async () => {
+    prismaMock.interesUsuario.findMany.mockResolvedValue([{ categoria: { nombre: 'Rock' } }]);
+    prismaMock.evento.findMany.mockResolvedValue([crearEvento(1, { categoria: 'Rock' })]);
+
+    const res = await request(app).get('/recommendations').set(conToken);
+    expect(res.body.fuente).toBe('intereses');
+    expect(res.body.eventos[0].coincidencias).toEqual(['rock']);
+  });
+
+  it('sin intereses muestra los populares, con más guardados primero', async () => {
+    prismaMock.interesUsuario.findMany.mockResolvedValue([]);
+    prismaMock.evento.findMany.mockResolvedValue([
+      { ...crearEvento(1, { dias: 1 }), _count: { favoritos: 2 } },
+      { ...crearEvento(2, { dias: 3 }), _count: { favoritos: 9 } },
+      { ...crearEvento(3, { dias: 2 }), _count: { favoritos: 2 } },
+    ]);
+
+    const res = await request(app).get('/recommendations').set(conToken);
+
+    expect(res.body.fuente).toBe('populares');
+    expect(res.body.eventos.map((evento: { id: number }) => evento.id)).toEqual([2, 1, 3]);
+    expect(res.body.eventos[0]).toMatchObject({ motivo: 'Popular en RunaGo', coincidencias: [] });
+    expect(res.body.eventos[0]).not.toHaveProperty('_count');
+  });
+
+  it('si los intereses no coinciden con ningún evento, también muestra los populares', async () => {
+    prismaMock.interesUsuario.findMany.mockResolvedValue([{ categoria: { nombre: 'Teatro' } }]);
+    prismaMock.evento.findMany.mockResolvedValue([crearEvento(1, { categoria: 'Rock' })]);
+
+    const res = await request(app).get('/recommendations').set(conToken);
+    expect(res.body.fuente).toBe('populares');
   });
 
   it('devuelve como máximo 10 eventos', async () => {

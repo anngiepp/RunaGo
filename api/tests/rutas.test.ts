@@ -3,8 +3,10 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 // Prisma falso: las pruebas nunca se conectan a una base real
 const prismaMock = vi.hoisted(() => ({
+  usuario: { findUnique: vi.fn() },
   evento: { findMany: vi.fn() },
-  favorito: { findMany: vi.fn(), upsert: vi.fn() },
+  favorito: { findMany: vi.fn(), upsert: vi.fn(), count: vi.fn() },
+  membresia: { findFirst: vi.fn() },
   interesUsuario: { findMany: vi.fn() },
   ruta: { findMany: vi.fn(), findFirst: vi.fn(), update: vi.fn() },
   rutaGuardada: { findMany: vi.fn(), upsert: vi.fn(), deleteMany: vi.fn() },
@@ -88,6 +90,8 @@ function crearRuta(
 
 beforeEach(() => {
   vi.clearAllMocks();
+  prismaMock.membresia.findFirst.mockResolvedValue(null);
+  prismaMock.favorito.count.mockResolvedValue(0);
   prismaMock.interesUsuario.findMany.mockResolvedValue([]);
   prismaMock.rutaGuardada.findMany.mockResolvedValue([]);
   prismaMock.favorito.findMany.mockResolvedValue([]);
@@ -177,7 +181,7 @@ describe('GET /routes/suggested', () => {
     expect(res.body).toEqual({ ok: true, rutas: [], radioKm: 5 });
   });
 
-  it('arma rutas de máximo 4 eventos, por cercanía y con los tramos del modo correcto', async () => {
+  it('arma rutas de máximo 4 eventos; a la misma hora, por cercanía; con los tramos del modo correcto', async () => {
     prismaMock.evento.findMany.mockResolvedValue([
       crearEvento(1, { categoria: 'Cine', punto: miraflores, distrito: 'Miraflores' }),
       crearEvento(2, { punto: barranco }),
@@ -194,7 +198,10 @@ describe('GET /routes/suggested', () => {
     expect(primera.eventos).toHaveLength(4);
     expect(primera.eventos.map((e: { id: number }) => e.id)).toEqual([2, 5, 3, 1]);
     expect(primera.motivo).toBe('Cerca de ti');
-    expect(primera.nombre).toBe('Plan cerca de ti');
+    expect(primera.nombre).toMatch(
+      /^Plan del (lunes|martes|miércoles|jueves|viernes|sábado|domingo) cerca de ti$/,
+    );
+    expect(primera).toMatchObject({ tipo: 'UN_DIA', dias: 1 });
     expect(segunda.eventos.map((e: { id: number }) => e.id)).toEqual([4]);
 
     expect(primera.tramos).toHaveLength(3);
@@ -235,6 +242,109 @@ describe('GET /routes/suggested', () => {
 
     // 20:00 UTC son las 15:00 en Lima
     expect(res.body.rutas[0].nombre).toBe('Tarde de jazz en Barranco');
+  });
+});
+
+describe('rutas de un día y de semana', () => {
+  function conFecha(evento: ReturnType<typeof crearEvento>, iso: string) {
+    return { ...evento, fechaInicio: new Date(iso) };
+  }
+
+  it('las sugeridas solo usan eventos de los próximos 7 días', async () => {
+    prismaMock.evento.findMany.mockResolvedValue([]);
+
+    await request(app).get('/routes/suggested?lat=-12.1495&lng=-77.0228');
+
+    const condiciones = prismaMock.evento.findMany.mock.calls[0][0].where.AND;
+    const limite = condiciones.find((c: { fechaInicio?: unknown }) => c.fechaInicio).fechaInicio
+      .lte;
+    const dias = (limite.getTime() - Date.now()) / (24 * 60 * 60 * 1000);
+    expect(dias).toBeGreaterThan(6.99);
+    expect(dias).toBeLessThanOrEqual(7);
+  });
+
+  it('arma una ruta por día y deja los sueltos en una ruta de la semana', async () => {
+    prismaMock.evento.findMany.mockResolvedValue([
+      // Sábado 9: dos eventos
+      conFecha(
+        crearEvento(1, { categoria: 'Cine', punto: cercaDeBarranco }),
+        '2030-03-09T20:00:00Z',
+      ),
+      conFecha(crearEvento(2, { categoria: 'Teatro', punto: barranco }), '2030-03-09T23:00:00Z'),
+      // Sueltos: lunes 11 y miércoles 13
+      conFecha(
+        crearEvento(3, { punto: miraflores, distrito: 'Miraflores' }),
+        '2030-03-13T20:00:00Z',
+      ),
+      conFecha(crearEvento(4, { categoria: 'Cine', punto: barranco }), '2030-03-11T20:00:00Z'),
+    ]);
+
+    const res = await request(app).get('/routes/suggested?lat=-12.1495&lng=-77.0228');
+
+    const [deUnDia, deSemana] = res.body.rutas;
+    expect(deUnDia).toMatchObject({
+      tipo: 'UN_DIA',
+      dias: 1,
+      nombre: 'Plan del sábado cerca de ti',
+    });
+    // Dentro del día van por hora (15:00 y luego 18:00), aunque el segundo esté más cerca
+    expect(deUnDia.eventos.map((e: { id: number }) => e.id)).toEqual([1, 2]);
+    expect(deUnDia.tramos).toHaveLength(1);
+
+    expect(deSemana).toMatchObject({ tipo: 'SEMANA', dias: 2, nombre: 'Tu semana cerca de ti' });
+    // Primero por día: el lunes antes que el miércoles, aunque el del miércoles esté más lejos
+    expect(deSemana.eventos.map((e: { id: number }) => e.id)).toEqual([4, 3]);
+    // Entre días distintos no hay tramo
+    expect(deSemana.tramos).toEqual([]);
+    expect(deSemana.minutosTotales).toBe(0);
+  });
+
+  it('las populares traen el tipo y se ocultan si ya no entran en 7 días', async () => {
+    prismaMock.ruta.findMany.mockResolvedValue([
+      crearRuta(1, {
+        eventos: [
+          conFecha(crearEvento(11), '2030-03-09T20:00:00Z'),
+          conFecha(crearEvento(12), '2030-03-09T23:00:00Z'),
+        ],
+      }),
+      crearRuta(2, {
+        eventos: [
+          conFecha(crearEvento(21), '2030-03-09T20:00:00Z'),
+          conFecha(crearEvento(22), '2030-03-15T20:00:00Z'),
+        ],
+      }),
+      crearRuta(3, {
+        eventos: [
+          conFecha(crearEvento(31), '2030-03-09T20:00:00Z'),
+          conFecha(crearEvento(32), '2030-03-16T20:00:00Z'),
+        ],
+      }),
+    ]);
+
+    const res = await request(app).get('/routes/popular');
+
+    expect(
+      res.body.rutas.map((r: { id: number; tipo: string; dias: number }) => [r.id, r.tipo, r.dias]),
+    ).toEqual([
+      [1, 'UN_DIA', 1],
+      [2, 'SEMANA', 2],
+    ]);
+  });
+
+  it('el detalle de una ruta de más de 7 días responde 409', async () => {
+    prismaMock.ruta.findFirst.mockResolvedValue(
+      crearRuta(3, {
+        eventos: [
+          conFecha(crearEvento(31), '2030-03-09T20:00:00Z'),
+          conFecha(crearEvento(32), '2030-03-16T20:00:00Z'),
+        ],
+      }),
+    );
+
+    const res = await request(app).get('/routes/3');
+
+    expect(res.status).toBe(409);
+    expect(res.body.error).toBe('Esta ruta ya no entra en 7 días');
   });
 });
 

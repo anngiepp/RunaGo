@@ -1,0 +1,15 @@
+import { rateLimit } from 'express-rate-limit';
+
+// Login de administración: 5 intentos fallidos por IP cada 15 minutos.
+// Los intentos correctos no cuentan. El contador vive en memoria: se borra al reiniciar la API
+export const limiteLoginAdmin = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 5,
+  skipSuccessfulRequests: true,
+  standardHeaders: 'draft-8',
+  legacyHeaders: false,
+  message: {
+    ok: false,
+    error: 'Demasiados intentos fallidos. Espera 15 minutos antes de volver a intentarlo.',
+  },
+});

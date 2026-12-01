@@ -50,6 +50,10 @@ export default function TabsLayout() {
         options={{ title: 'Buscar', tabBarIcon: icono('search', 'search-outline') }}
       />
       <Tabs.Screen
+        name="rutas"
+        options={{ title: 'Rutas', tabBarIcon: icono('trail-sign', 'trail-sign-outline') }}
+      />
+      <Tabs.Screen
         name="plan"
         options={{ title: 'Plan', tabBarIcon: icono('calendar', 'calendar-outline') }}
       />

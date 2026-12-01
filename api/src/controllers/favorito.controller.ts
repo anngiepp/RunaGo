@@ -21,7 +21,12 @@ export async function getFavoritos(req: Request, res: Response) {
 
 export async function putPlan(req: Request, res: Response) {
   const { eventId } = favoritoParamsSchema.parse(req.params);
-  const plan = await favoritoService.cambiarPlan(req.usuario!.id, eventId, req.body.enPlan);
+  const plan = await favoritoService.cambiarPlan(
+    req.usuario!.id,
+    eventId,
+    req.body.enPlan,
+    req.usuario!.rol,
+  );
   res.json({ ok: true, ...plan });
 }
 

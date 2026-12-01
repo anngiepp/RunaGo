@@ -38,7 +38,7 @@ export async function deleteGuardar(req: Request, res: Response) {
 
 export async function postPlan(req: Request, res: Response) {
   const { id } = rutaIdSchema.parse(req.params);
-  const resultado = await rutaService.agregarRutaAlPlan(req.usuario!.id, id);
+  const resultado = await rutaService.agregarRutaAlPlan(req.usuario!.id, id, req.usuario!.rol);
   res.json({ ok: true, ...resultado });
 }
 

@@ -8,3 +8,12 @@ export function volver() {
     router.replace('/');
   }
 }
+
+// Igual, pero para las pantallas del organizador
+export function volverAlPanel() {
+  if (router.canGoBack()) {
+    router.back();
+  } else {
+    router.replace('/panel');
+  }
+}

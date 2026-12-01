@@ -7,6 +7,7 @@ erDiagram
   USUARIOS ||--o{ INTERESES_USUARIO : tiene
   CATEGORIAS ||--o{ INTERESES_USUARIO : "es elegida"
   USUARIOS ||--o{ MEMBRESIAS : adquiere
+  USUARIOS ||--o{ PAGOS : "paga (simulado)"
   USUARIOS ||--o{ RESENAS : escribe
   EVENTOS ||--o{ RESENAS : recibe
   RESENAS ||--o{ FOTOS : incluye
@@ -20,6 +21,7 @@ erDiagram
     string correo
     string contrasena_hash
     string rol
+    boolean activo
   }
   EVENTOS {
     int id PK
@@ -33,6 +35,8 @@ erDiagram
     float latitud
     float longitud
     string imagen_url
+    string estado
+    datetime creado_en
   }
   LUGARES {
     int id PK
@@ -65,6 +69,14 @@ erDiagram
     string estado
     date fecha_inicio
     date fecha_fin
+  }
+  PAGOS {
+    int id PK
+    int usuario_id FK
+    string plan
+    decimal monto
+    string estado
+    datetime creado_en
   }
   RESENAS {
     int id PK

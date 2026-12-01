@@ -51,23 +51,58 @@ export function puntuarEvento(
   };
 }
 
+// Más guardados primero; si empatan, el más pronto
+function porPopularidad(eventos: EventoConFavoritos[]) {
+  return [...eventos].sort(
+    (a, b) =>
+      (b._count?.favoritos ?? 0) - (a._count?.favoritos ?? 0) ||
+      a.fechaInicio.getTime() - b.fechaInicio.getTime(),
+  );
+}
+
+type EventoConFavoritos = EventoConDatos & { _count?: { favoritos: number } };
+
 export async function recomendar(usuarioId: number, ubicacion?: Punto) {
   const [intereses, eventos, favoritos] = await Promise.all([
     prisma.interesUsuario.findMany({
       where: { usuarioId },
       select: { categoria: { select: { nombre: true } } },
     }),
-    prisma.evento.findMany({ where: eventosProximos(), include: incluirEvento }),
+    prisma.evento.findMany({
+      where: eventosProximos(),
+      include: { ...incluirEvento, _count: { select: { favoritos: true } } },
+    }),
     idsFavoritos(usuarioId),
   ]);
 
   const nombresIntereses = intereses.map((interes) => interes.categoria.nombre);
+  const puntuados = eventos.map((evento) => ({
+    evento,
+    ...puntuarEvento(evento, nombresIntereses, ubicacion),
+  }));
 
-  return eventos
-    .map((evento) => ({
-      ...formatearEvento(evento, favoritos),
-      ...puntuarEvento(evento, nombresIntereses, ubicacion),
-    }))
-    .sort((a, b) => b.puntaje - a.puntaje || a.fechaInicio.getTime() - b.fechaInicio.getTime())
-    .slice(0, CANTIDAD);
+  // Sin intereses o sin ninguna coincidencia: se muestran los populares
+  if (!puntuados.some((item) => item.coincidencias.length > 0)) {
+    return {
+      fuente: 'populares' as const,
+      eventos: porPopularidad(eventos)
+        .slice(0, CANTIDAD)
+        .map((evento) => ({
+          ...formatearEvento(evento, favoritos),
+          motivo: 'Popular en RunaGo',
+          coincidencias: [],
+        })),
+    };
+  }
+
+  return {
+    fuente: 'intereses' as const,
+    eventos: puntuados
+      .sort(
+        (a, b) =>
+          b.puntaje - a.puntaje || a.evento.fechaInicio.getTime() - b.evento.fechaInicio.getTime(),
+      )
+      .slice(0, CANTIDAD)
+      .map(({ evento, ...puntos }) => ({ ...formatearEvento(evento, favoritos), ...puntos })),
+  };
 }

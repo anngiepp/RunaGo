@@ -1,6 +1,9 @@
 import { prisma } from '../lib/prisma';
+import type { Rol } from '../generated/prisma/client';
+import { verificarLimite } from './membresia.service';
 import { HttpError } from '../lib/http-error';
 import { distanciaKm, redondear, type Punto } from '../lib/distancia';
+import { contarDias, diaLima, MAXIMO_DIAS_RUTA, tipoDeRuta } from '../lib/dias';
 import type { Prisma } from '../generated/prisma/client';
 import {
   eventosProximos,
@@ -56,11 +59,18 @@ function coincidenciasConIntereses(ruta: RutaConDatos, intereses: string[]) {
   ).length;
 }
 
+function tipoDe(ruta: RutaConDatos) {
+  return tipoDeRuta(ruta.eventos.map(({ evento }) => evento.fechaInicio));
+}
+
 function resumirRuta(ruta: RutaConDatos, guardadas?: Set<number>) {
+  const fechas = ruta.eventos.map(({ evento }) => evento.fechaInicio);
   return {
     id: ruta.id,
     nombre: ruta.nombre,
     descripcion: ruta.descripcion,
+    tipo: tipoDeRuta(fechas),
+    dias: contarDias(fechas),
     totalEventos: ruta.eventos.length,
     guardadas: ruta._count.guardadas,
     ...(guardadas && { esGuardada: guardadas.has(ruta.id) }),
@@ -86,7 +96,8 @@ export async function listarPopulares(
 
   // Popularidad = guardadas × 2 + veces agregada al plan + coincidencias con tus intereses
   const ordenadas = rutas
-    .filter((ruta) => ruta.eventos.length > 0)
+    // Una ruta que ya no entra en una semana no se muestra
+    .filter((ruta) => ruta.eventos.length > 0 && tipoDe(ruta) !== 'FUERA_DE_RANGO')
     .map((ruta) => ({
       ruta,
       popularidad:
@@ -116,6 +127,9 @@ async function buscarRuta(id: number) {
   });
   if (!ruta) {
     throw new HttpError(404, 'No encontramos esa ruta');
+  }
+  if (tipoDe(ruta) === 'FUERA_DE_RANGO') {
+    throw new HttpError(409, `Esta ruta ya no entra en ${MAXIMO_DIAS_RUTA} días`);
   }
   return ruta;
 }
@@ -153,11 +167,12 @@ export async function quitarRuta(usuarioId: number, rutaId: number) {
 }
 
 export async function listarGuardadas(usuarioId: number) {
-  const guardadas = await prisma.rutaGuardada.findMany({
+  const todas = await prisma.rutaGuardada.findMany({
     where: { usuarioId, ruta: { activa: true } },
     include: { ruta: { include: incluirRuta() } },
     orderBy: { creadaEn: 'desc' },
   });
+  const guardadas = todas.filter((guardada) => tipoDe(guardada.ruta) !== 'FUERA_DE_RANGO');
   const ids = new Set(guardadas.map((guardada) => guardada.rutaId));
   return guardadas.map((guardada) => ({
     ...resumirRuta(guardada.ruta, ids),
@@ -167,7 +182,7 @@ export async function listarGuardadas(usuarioId: number) {
 
 // Agrega todos los eventos de la ruta al plan (y a favoritos), sin duplicar los que ya estaban.
 // vecesAgregada solo sube si entró al menos un evento nuevo
-export async function agregarRutaAlPlan(usuarioId: number, rutaId: number) {
+export async function agregarRutaAlPlan(usuarioId: number, rutaId: number, rol: Rol) {
   const ruta = await buscarRuta(rutaId);
   const eventoIds = ruta.eventos.map(({ evento }) => evento.id);
   if (eventoIds.length === 0) {
@@ -184,6 +199,7 @@ export async function agregarRutaAlPlan(usuarioId: number, rutaId: number) {
   if (nuevos.length === 0) {
     return { rutaId, agregados: [], yaEstaban: [...yaEstaban] };
   }
+  await verificarLimite(usuarioId, rol, nuevos.length);
 
   await prisma.$transaction([
     ...nuevos.map((eventoId) =>
@@ -205,29 +221,20 @@ type Candidato = {
   evento: EventoConDatos;
   distancia: number;
   puntaje: number;
-  tema?: string;
   temas: string[];
 };
 
-// Vecino más cercano: desde el usuario, siempre al evento más próximo que falta
-export function ordenarPorCercania<T extends { evento: Punto }>(origen: Punto, items: T[]) {
-  const pendientes = [...items];
-  const orden: T[] = [];
-  let actual = origen;
-  while (pendientes.length > 0) {
-    let mejor = 0;
-    for (let i = 1; i < pendientes.length; i++) {
-      if (
-        distanciaKm(actual, pendientes[i].evento) < distanciaKm(actual, pendientes[mejor].evento)
-      ) {
-        mejor = i;
-      }
-    }
-    const [siguiente] = pendientes.splice(mejor, 1);
-    orden.push(siguiente);
-    actual = siguiente.evento;
-  }
-  return orden;
+const DIAS_SEMANA = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
+
+// Una salida se hace en orden de fecha y hora; si dos eventos empiezan a la vez, va primero
+// el más cercano al usuario
+export function ordenarParaSalir<T extends { distancia: number; evento: { fechaInicio: Date } }>(
+  items: T[],
+) {
+  return [...items].sort(
+    (a, b) =>
+      a.evento.fechaInicio.getTime() - b.evento.fechaInicio.getTime() || a.distancia - b.distancia,
+  );
 }
 
 function momentoDelDia(fecha: Date) {
@@ -237,29 +244,37 @@ function momentoDelDia(fecha: Date) {
   return 'Noche';
 }
 
+function nombreDelDia(fecha: Date) {
+  return DIAS_SEMANA[new Date(Date.parse(diaLima(fecha))).getUTCDay()];
+}
+
 function unirConY(palabras: string[]) {
   return palabras.length > 1
     ? `${palabras.slice(0, -1).join(', ')} y ${palabras[palabras.length - 1]}`
     : palabras[0];
 }
 
-// "Tarde de jazz en Barranco" si todos comparten categoría; "Tu plan de rock e indie" si viene
-// de tus intereses; si no, "Plan cerca de ti"
-function nombreSugerido(eventos: EventoConDatos[], usados: Set<string>, temas: string[] = []) {
+// De un día: "Tarde de jazz en Barranco", "Tu plan de rock e indie" o "Plan del sábado cerca de ti".
+// De semana: "Tu semana de rock e indie" o "Tu semana cerca de ti"
+function nombreSugerido(eventos: EventoConDatos[], usados: Set<string>, temas: string[]) {
+  const unDia = tipoDeRuta(eventos.map((evento) => evento.fechaInicio)) === 'UN_DIA';
   const categorias = new Set(eventos.map((evento) => evento.categoria.nombre));
-  const distritos = new Set(eventos.map((evento) => evento.lugar.distrito));
-  const distrito = eventos[0].lugar.distrito;
+  const primero = eventos[0];
 
-  const opciones =
-    categorias.size === 1
-      ? [
-          `${momentoDelDia(eventos[0].fechaInicio)} de ${eventos[0].categoria.nombre.toLowerCase()} en ${distrito}`,
-        ]
-      : [];
-  if (temas.length > 0) opciones.push(`Tu plan de ${unirConY(temas)}`);
-  opciones.push('Plan cerca de ti');
-  if (distritos.size === 1) opciones.push(`Plan en ${distrito}`);
-  opciones.push('Más planes cerca de ti', 'Otro plan cerca de ti');
+  const opciones: string[] = [];
+  if (unDia && categorias.size === 1) {
+    opciones.push(
+      `${momentoDelDia(primero.fechaInicio)} de ${primero.categoria.nombre.toLowerCase()} en ${primero.lugar.distrito}`,
+    );
+  }
+  if (temas.length > 0) {
+    opciones.push(`Tu ${unDia ? 'plan' : 'semana'} de ${unirConY(temas)}`);
+  }
+  opciones.push(
+    unDia ? `Plan del ${nombreDelDia(primero.fechaInicio)} cerca de ti` : 'Tu semana cerca de ti',
+    'Más planes cerca de ti',
+    'Otro plan cerca de ti',
+  );
 
   const nombre = opciones.find((opcion) => !usados.has(opcion)) ?? opciones[opciones.length - 1];
   usados.add(nombre);
@@ -269,12 +284,15 @@ function nombreSugerido(eventos: EventoConDatos[], usados: Set<string>, temas: s
 export async function sugerirRutas(ubicacion: Punto, usuarioId?: number) {
   const gradosLat = RADIO_SUGERIDAS_KM / 111;
   const gradosLng = RADIO_SUGERIDAS_KM / (111 * Math.cos((ubicacion.latitud * Math.PI) / 180));
+  // Solo eventos de los próximos 7 días, para que cada ruta se pueda hacer en una semana
+  const limite = new Date(Date.now() + MAXIMO_DIAS_RUTA * 24 * 60 * 60 * 1000);
 
   const [eventos, intereses, favoritos] = await Promise.all([
     prisma.evento.findMany({
       where: {
         AND: [
           eventosProximos(),
+          { fechaInicio: { lte: limite } },
           { latitud: { gte: ubicacion.latitud - gradosLat, lte: ubicacion.latitud + gradosLat } },
           {
             longitud: { gte: ubicacion.longitud - gradosLng, lte: ubicacion.longitud + gradosLng },
@@ -294,38 +312,59 @@ export async function sugerirRutas(ubicacion: Punto, usuarioId?: number) {
         evento,
         distancia: distanciaKm(ubicacion, evento),
         puntaje: resultado.puntaje,
-        tema: resultado.coincidencias[0],
         temas: resultado.coincidencias,
       };
     })
     .filter((candidato) => candidato.distancia <= RADIO_SUGERIDAS_KM);
 
-  // Primera ruta: los que coinciden con tus intereses, mejor puntuados por el recomendador.
-  // Las demás: los más cercanos que sobren, de a 4
   const grupos: { candidatos: Candidato[]; porIntereses: boolean }[] = [];
+
+  // 1. Con sesión: los que coinciden con tus intereses, mejor puntuados por el recomendador
   const coinciden = cercanos
-    .filter((candidato) => candidato.tema)
+    .filter((candidato) => candidato.temas.length > 0)
     .sort((a, b) => b.puntaje - a.puntaje)
     .slice(0, MAXIMO_EVENTOS_POR_RUTA);
   if (coinciden.length > 0) {
     grupos.push({ candidatos: coinciden, porIntereses: true });
   }
+
+  // 2. Rutas de un día: los días con 2 o más eventos cerca, primero los que tienen más
   const usados = new Set(coinciden.map((candidato) => candidato.evento.id));
+  const porDia = new Map<string, Candidato[]>();
+  for (const candidato of cercanos) {
+    if (usados.has(candidato.evento.id)) continue;
+    const dia = diaLima(candidato.evento.fechaInicio);
+    porDia.set(dia, [...(porDia.get(dia) ?? []), candidato]);
+  }
+  const dias = [...porDia.entries()]
+    .filter(([, candidatos]) => candidatos.length >= 2)
+    .sort(([diaA, a], [diaB, b]) => b.length - a.length || diaA.localeCompare(diaB));
+  for (const [, candidatos] of dias) {
+    const masCercanos = [...candidatos]
+      .sort((a, b) => a.distancia - b.distancia || a.evento.id - b.evento.id)
+      .slice(0, MAXIMO_EVENTOS_POR_RUTA);
+    grupos.push({ candidatos: masCercanos, porIntereses: false });
+    masCercanos.forEach((candidato) => usados.add(candidato.evento.id));
+  }
+
+  // 3. Con lo que sobra, una ruta de la semana con los más cercanos
   const resto = cercanos
     .filter((candidato) => !usados.has(candidato.evento.id))
-    .sort((a, b) => a.distancia - b.distancia || a.evento.id - b.evento.id);
-  for (let i = 0; i < resto.length; i += MAXIMO_EVENTOS_POR_RUTA) {
-    grupos.push({ candidatos: resto.slice(i, i + MAXIMO_EVENTOS_POR_RUTA), porIntereses: false });
+    .sort((a, b) => a.distancia - b.distancia || a.evento.id - b.evento.id)
+    .slice(0, MAXIMO_EVENTOS_POR_RUTA);
+  if (resto.length > 0) {
+    grupos.push({ candidatos: resto, porIntereses: false });
   }
 
   const nombres = new Set<string>();
   return grupos.slice(0, MAXIMO_RUTAS_SUGERIDAS).map((grupo) => {
-    const ordenados = ordenarPorCercania(ubicacion, grupo.candidatos);
+    const ordenados = ordenarParaSalir(grupo.candidatos);
     const temas = [...new Set(ordenados.flatMap((c) => c.temas))];
     const eventosRuta = ordenados.map((c) => ({
       ...formatearEvento(c.evento, favoritos),
       distanciaKm: redondear(c.distancia),
     }));
+    const fechas = eventosRuta.map((evento) => evento.fechaInicio);
     const tramos = calcularTramos(eventosRuta);
     return {
       nombre: nombreSugerido(
@@ -334,6 +373,8 @@ export async function sugerirRutas(ubicacion: Punto, usuarioId?: number) {
         grupo.porIntereses ? temas : [],
       ),
       motivo: grupo.porIntereses ? `Coincide con: ${temas.join(', ')}` : 'Cerca de ti',
+      tipo: tipoDeRuta(fechas),
+      dias: contarDias(fechas),
       totalEventos: eventosRuta.length,
       eventos: eventosRuta,
       tramos,

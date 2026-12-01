@@ -17,6 +17,15 @@ export async function login(correo: string, contrasena: string) {
   return datos.token;
 }
 
+// Acceso de administración. Los mensajes (credenciales incorrectas o demasiados intentos) vienen de la API
+export async function loginAdmin(correo: string, contrasena: string) {
+  const datos = await api<{ token: string }>('/auth/admin/login', {
+    method: 'POST',
+    body: { correo, contrasena },
+  });
+  return datos.token;
+}
+
 export async function registrar(datos: DatosRegistro) {
   await api('/auth/registro', {
     method: 'POST',

@@ -8,7 +8,9 @@ export function notFound(_req: Request, res: Response) {
 
 export function errorHandler(error: unknown, _req: Request, res: Response, _next: NextFunction) {
   if (error instanceof HttpError) {
-    res.status(error.status).json({ ok: false, error: error.message });
+    res
+      .status(error.status)
+      .json({ ok: false, error: error.message, ...(error.codigo && { codigo: error.codigo }) });
     return;
   }
 

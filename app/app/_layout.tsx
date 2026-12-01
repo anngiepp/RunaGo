@@ -29,6 +29,7 @@ function Navegacion() {
   }
 
   const esExplorador = usuario?.rol === 'EXPLORADOR';
+  const esOrganizador = usuario?.rol === 'ORGANIZADOR';
   const necesitaIntereses = esExplorador && usuario.intereses.length === 0;
 
   return (
@@ -48,6 +49,8 @@ function Navegacion() {
         <Stack.Screen name="(tabs)" />
         <Stack.Screen name="evento/[id]" />
         <Stack.Screen name="favoritos" />
+        <Stack.Screen name="ruta/[id]" />
+        <Stack.Screen name="ruta/sugerida/[indice]" />
         <Stack.Screen
           name="componentes"
           options={{ headerShown: true, title: 'Componentes (temporal)' }}
@@ -56,6 +59,22 @@ function Navegacion() {
       <Stack.Protected guard={Boolean(usuario) && !esExplorador}>
         <Stack.Screen name="panel" />
       </Stack.Protected>
+      <Stack.Protected guard={esOrganizador}>
+        <Stack.Screen
+          name="organizador/nuevo"
+          options={{ headerShown: true, title: 'Nuevo evento' }}
+        />
+        <Stack.Screen
+          name="organizador/[id]"
+          options={{ headerShown: true, title: 'Editar evento' }}
+        />
+      </Stack.Protected>
+      <Stack.Protected guard={(esExplorador && !necesitaIntereses) || esOrganizador}>
+        <Stack.Screen name="membresia" options={{ headerShown: true, title: 'Membresía' }} />
+      </Stack.Protected>
+      {/* Sin guardia y al final: si fuera primera, el router la abriría después de cualquier login.
+          La pantalla misma manda a cada quien a su lugar si ya tiene sesión */}
+      <Stack.Screen name="admin" />
     </Stack>
   );
 }
