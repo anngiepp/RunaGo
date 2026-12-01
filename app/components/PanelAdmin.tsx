@@ -12,6 +12,7 @@ import { Button } from './Button';
 import { Logo } from './Logo';
 import { Screen } from './Screen';
 import { Segmentado } from './Segmentado';
+import { SoloEscritorio } from './SoloEscritorio';
 
 type Seccion = 'resumen' | 'usuarios' | 'eventos';
 
@@ -25,6 +26,15 @@ export function PanelAdmin() {
   async function salir() {
     await cerrarSesion();
     router.replace('/admin');
+  }
+
+  // Sin versión para celular
+  if (esMovil) {
+    return (
+      <SoloEscritorio>
+        <Button titulo="Cerrar sesión" variante="contorno" onPress={salir} />
+      </SoloEscritorio>
+    );
   }
 
   return (

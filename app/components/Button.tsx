@@ -4,8 +4,8 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { colors, degradados, radius, shadows, spacing, text } from '@/theme';
 
 // primario: verde con brillo · secundario: blanco · contorno: blanco con borde · texto: solo texto
-// peligro: rojo suave (eliminar) · premium: naranja (mejorar plan)
-type Variante = 'primario' | 'secundario' | 'contorno' | 'texto' | 'peligro' | 'premium';
+// peligro: rojo suave (eliminar) · premium: naranja (mejorar plan) · azul: administración
+type Variante = 'primario' | 'secundario' | 'contorno' | 'texto' | 'peligro' | 'premium' | 'azul';
 
 type Props = {
   titulo: string;
@@ -25,6 +25,7 @@ const colorTexto: Record<Variante, string> = {
   texto: colors.primario,
   peligro: colors.error,
   premium: colors.sobreNaranja,
+  azul: colors.blanco,
 };
 
 export function Button({
@@ -53,6 +54,7 @@ export function Button({
         variante === 'primario' && !inactivo && shadows.verde,
         variante === 'premium' && degradados.naranja,
         variante === 'premium' && !inactivo && shadows.naranja,
+        variante === 'azul' && degradados.azul,
         (variante === 'secundario' || variante === 'contorno') && shadows.suave,
         pressed && styles.presionado,
         deshabilitado && styles.deshabilitado,
@@ -91,6 +93,12 @@ const styles = StyleSheet.create({
     backgroundColor: colors.naranja,
     borderWidth: 1,
     borderColor: 'rgba(214, 140, 50, 0.45)',
+  },
+  azul: {
+    backgroundColor: colors.azul,
+    borderWidth: 1,
+    borderColor: 'rgba(91, 127, 166, 0.5)',
+    boxShadow: '0px 6px 16px rgba(91, 127, 166, 0.35)',
   },
   secundario: {
     backgroundColor: colors.superficie,

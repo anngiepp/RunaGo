@@ -206,7 +206,7 @@ export default function RegistroScreen() {
 
   if (esMovil) {
     return (
-      <AuthLayout onVolver={volver}>
+      <AuthLayout tono="durazno" onVolver={volver}>
         <View style={styles.movil}>
           {compacto ? null : (
             <View style={styles.banner}>
@@ -258,7 +258,7 @@ export default function RegistroScreen() {
   const conLaterales = width >= 1100;
 
   return (
-    <AuthLayout onVolver={volver} fondo={colors.crema} centrar>
+    <AuthLayout tono="durazno" onVolver={volver} fondo={colors.crema} centrar>
       <View style={[styles.escritorio, compacto && styles.escritorioCompacto]}>
         {conLaterales ? (
           <View style={styles.lateral}>

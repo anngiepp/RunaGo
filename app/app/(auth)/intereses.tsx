@@ -82,7 +82,7 @@ export default function InteresesScreen() {
     );
 
   return (
-    <AuthLayout pie={pie}>
+    <AuthLayout pie={pie} tono="lila">
       <View style={[styles.contenido, !esMovil && styles.contenidoWeb]}>
         <View style={styles.saludo}>
           <View style={styles.punto} />
@@ -90,7 +90,7 @@ export default function InteresesScreen() {
         </View>
         <View>
           <Text style={[text.tituloXl, !esMovil && styles.tituloWeb]}>
-            ¿Qué te <Text style={text.acento}>mueve?</Text>
+            ¿Qué te <Text style={[text.acento, { color: '#3D8BD1' }]}>mueve?</Text>
           </Text>
           <Text style={styles.intro}>
             Elige al menos {MINIMO} para recomendarte eventos acordes a tu vibra.

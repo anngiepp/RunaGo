@@ -85,7 +85,6 @@ export default function BienvenidaScreen() {
 
   return (
     <AuthLayout
-      fondo="#FDFBF9"
       cabecera={
         <View style={styles.barraWeb}>
           <Logo tamano={22} />

@@ -8,7 +8,7 @@ export default function RecuperarScreen() {
   const esMovil = useEsMovil();
 
   return (
-    <AuthLayout onVolver={volver} fondo={esMovil ? colors.blanco : colors.crema}>
+    <AuthLayout onVolver={volver} tono="cielo">
       <View style={[styles.contenido, !esMovil && styles.tarjeta, !esMovil && shadows.duraSm]}>
         <Destello style={styles.destello} />
         <Insignia texto="Próximamente" />

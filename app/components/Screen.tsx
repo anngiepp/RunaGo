@@ -10,6 +10,7 @@ type Props = {
   fondo?: 'fondo' | 'crema' | 'blanco';
   anchoMaximo?: number;
   centrado?: boolean;
+  degradado?: 'fondo' | 'azul';
 };
 
 export function Screen({
@@ -19,6 +20,7 @@ export function Screen({
   fondo = 'fondo',
   anchoMaximo = layout.anchoMaximo,
   centrado = false,
+  degradado = 'fondo',
 }: Props) {
   const contenido = (
     <View style={[styles.contenido, { maxWidth: anchoMaximo }, !scroll && styles.lleno]}>
@@ -31,7 +33,7 @@ export function Screen({
       style={[
         styles.pantalla,
         { backgroundColor: colors[fondo] },
-        fondo === 'fondo' && degradados.fondo,
+        fondo === 'fondo' && (degradado === 'azul' ? degradados.fondoAzul : degradados.fondo),
       ]}
       edges={bordes}
     >

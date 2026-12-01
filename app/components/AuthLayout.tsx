@@ -1,11 +1,11 @@
 import { ReactNode } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Platform, Pressable, ScrollView, StyleSheet, View, type ViewStyle } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Logo } from './Logo';
 import { PieWeb } from './PieWeb';
 import { useEsMovil } from '@/hooks/useEsMovil';
-import { colors, spacing, text } from '@/theme';
+import { colors, shadows, spacing } from '@/theme';
 
 type Props = {
   children: ReactNode;
@@ -14,38 +14,64 @@ type Props = {
   fondo?: string;
   cabecera?: ReactNode;
   centrar?: boolean;
+  tono?: Tono;
 };
+
+type Tono = 'cielo' | 'durazno' | 'lila' | 'crema';
+
+// Fondos con degradado de las vistas de acceso: cielo (login), durazno (registro), lila (intereses)
+const fondos: Record<Tono, string> = {
+  cielo: 'linear-gradient(180deg, #CFE8F8 0%, #EAF3FB 40%, #F1E9FB 100%)',
+  durazno: 'linear-gradient(180deg, #FFE9DA 0%, #FFF4EA 45%, #EAF6DD 100%)',
+  lila: 'linear-gradient(180deg, #EEF4FF 0%, #F6F2FF 50%, #EEF7E6 100%)',
+  crema: 'linear-gradient(180deg, #FFF7E5 0%, #FFF8EC 45%, #EFF6E3 100%)',
+};
+
+function degradado(tono: Tono) {
+  return (
+    Platform.OS === 'web'
+      ? { backgroundImage: fondos[tono] }
+      : { experimental_backgroundImage: fondos[tono] }
+  ) as ViewStyle;
+}
 
 // Marco de las pantallas de acceso: barra superior, contenido y, en web, el pie de página
 export function AuthLayout({
   children,
   onVolver,
   pie,
-  fondo = colors.blanco,
+  fondo = colors.fondo,
   cabecera,
   centrar = false,
+  tono = 'crema',
 }: Props) {
   const esMovil = useEsMovil();
 
   const volver = onVolver ? (
-    <Pressable onPress={onVolver} accessibilityRole="button" style={styles.volver} hitSlop={8}>
-      <View style={!esMovil && styles.circulo}>
-        <Ionicons name="arrow-back" size={esMovil ? 20 : 18} color={colors.texto} />
-      </View>
-      <Text style={[text.subtitulo, styles.textoVolver]}>Volver</Text>
+    <Pressable
+      onPress={onVolver}
+      accessibilityRole="button"
+      accessibilityLabel="Volver"
+      style={[styles.circulo, shadows.suave]}
+      hitSlop={8}
+    >
+      <Ionicons name="arrow-back" size={20} color={colors.texto} />
     </Pressable>
   ) : null;
 
   const barra = cabecera ?? (
     <View style={[styles.barra, !esMovil && styles.barraEscritorio]}>
       <View style={styles.lado}>{volver}</View>
-      <Logo tamano={20} />
+      <Logo tamano={24} />
       <View style={styles.lado} />
     </View>
   );
 
   return (
-    <SafeAreaView style={[styles.pantalla, { backgroundColor: fondo }]} edges={['top', 'bottom']}>
+    <SafeAreaView
+      style={[styles.pantalla, { backgroundColor: fondo }, degradado(tono)]}
+      edges={['top', 'bottom']}
+    >
       {barra}
       <ScrollView
         contentContainerStyle={[styles.scroll, centrar && styles.centrado]}
@@ -70,9 +96,6 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.sm + 4,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.borde,
-    backgroundColor: colors.blanco,
   },
   barraEscritorio: {
     paddingHorizontal: spacing.xl,
@@ -82,24 +105,14 @@ const styles = StyleSheet.create({
   lado: {
     flex: 1,
   },
-  volver: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.sm,
-    alignSelf: 'flex-start',
-  },
   circulo: {
-    width: 32,
-    height: 32,
-    borderRadius: 16,
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    alignSelf: 'flex-start',
     alignItems: 'center',
     justifyContent: 'center',
-    borderWidth: 1,
-    borderColor: colors.borde,
-    backgroundColor: colors.crema,
-  },
-  textoVolver: {
-    fontSize: 14,
+    backgroundColor: colors.superficie,
   },
   scroll: {
     flexGrow: 1,
@@ -113,8 +126,6 @@ const styles = StyleSheet.create({
   pie: {
     padding: spacing.md,
     gap: spacing.sm,
-    borderTopWidth: 1,
-    borderTopColor: colors.borde,
-    backgroundColor: colors.blanco,
+    backgroundColor: 'rgba(255, 255, 255, 0.7)',
   },
 });

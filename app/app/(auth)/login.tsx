@@ -121,7 +121,7 @@ export default function LoginScreen() {
 
   if (esMovil) {
     return (
-      <AuthLayout onVolver={volver}>
+      <AuthLayout onVolver={volver} tono="cielo">
         <View style={[styles.movil, compacto && styles.movilCompacto]}>
           <Destello style={styles.destelloIzq} tamano={14} />
           <Destello style={styles.destelloDer} tamano={12} />
@@ -176,7 +176,7 @@ export default function LoginScreen() {
   }
 
   return (
-    <AuthLayout onVolver={volver} fondo="#FDFBF9" centrar>
+    <AuthLayout onVolver={volver} tono="cielo" centrar>
       <View style={[styles.escritorio, compacto && styles.escritorioCompacto]}>
         <View style={[styles.tarjeta, compacto && styles.tarjetaCompacta, shadows.duraSm]}>
           {compacto ? null : <Insignia texto="Acceso indie · Perú" />}
@@ -265,9 +265,13 @@ const styles = StyleSheet.create({
     gap: spacing.sm + 2,
   },
   movil: {
-    padding: spacing.md,
-    paddingTop: spacing.md + 4,
+    margin: spacing.md,
+    padding: spacing.lg - 4,
+    paddingTop: spacing.lg,
     gap: spacing.md - 2,
+    borderRadius: 28,
+    backgroundColor: 'rgba(255, 255, 255, 0.92)',
+    boxShadow: '0px 10px 30px rgba(58, 46, 57, 0.10)',
   },
   destelloIzq: {
     position: 'absolute',
@@ -283,8 +287,8 @@ const styles = StyleSheet.create({
     ...text.tituloXl,
   },
   acentoMovil: {
-    fontSize: 24,
-    lineHeight: 30,
+    ...text.tituloXl,
+    color: '#8E5BD9',
   },
   intro: {
     fontFamily: fonts.semibold,
@@ -391,6 +395,7 @@ const styles = StyleSheet.create({
   acentoWeb: {
     fontSize: 30,
     lineHeight: 36,
+    color: '#8E5BD9',
   },
   introWeb: {
     fontFamily: fonts.regular,
