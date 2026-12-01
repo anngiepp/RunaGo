@@ -19,7 +19,7 @@ import { abrirComoLlegar } from '@/lib/comoLlegar';
 import { fechaYHorario, iniciales, precioReferencial } from '@/lib/formato';
 import { volver } from '@/lib/navegacion';
 import { obtenerEvento } from '@/services/eventos';
-import { colors, fonts, radius, shadows, spacing, text } from '@/theme';
+import { colors, fonts, radius, shadows, spacing, text, coloresCategoria } from '@/theme';
 import type { EventoDetalle } from '@/types';
 
 type NombreIcono = ComponentProps<typeof Ionicons>['name'];
@@ -40,16 +40,18 @@ function Titulo({ titulo, esMovil }: { titulo: string; esMovil: boolean }) {
 function Dato({
   icono,
   etiqueta,
+  color = 'verde',
   children,
 }: {
   icono: NombreIcono;
   etiqueta: string;
+  color?: keyof typeof coloresCategoria;
   children: ReactNode;
 }) {
   return (
     <View style={styles.dato}>
-      <View style={styles.iconoDato}>
-        <Ionicons name={icono} size={18} color={colors.primario} />
+      <View style={[styles.iconoDato, { backgroundColor: coloresCategoria[color].fondo }]}>
+        <Ionicons name={icono} size={19} color={coloresCategoria[color].texto} />
       </View>
       <View style={styles.textoDato}>
         <Text style={styles.etiquetaDato}>{etiqueta}</Text>
@@ -215,7 +217,7 @@ export default function DetalleEventoScreen() {
 
   const datos = (
     <View style={styles.tarjetaDatos}>
-      <Dato icono="calendar-outline" etiqueta="Fecha y horario">
+      <Dato icono="calendar-outline" etiqueta="Fecha y horario" color="rosa">
         <Text style={styles.valorDato}>{fechaYHorario(evento.fechaInicio, evento.fechaFin)}</Text>
       </Dato>
       <View style={styles.separador} />
@@ -226,7 +228,7 @@ export default function DetalleEventoScreen() {
         </Text>
       </Dato>
       <View style={styles.separador} />
-      <Dato icono="pricetag-outline" etiqueta="Ingreso">
+      <Dato icono="pricetag-outline" etiqueta="Ingreso" color="amarillo">
         <Text style={styles.valorDato}>
           Precio referencial: {precioReferencial(evento.precioReferencia)}
         </Text>
@@ -464,8 +466,9 @@ const styles = StyleSheet.create({
     padding: spacing.md,
     borderRadius: radius.lg,
     borderWidth: 1,
-    borderColor: colors.borde,
-    backgroundColor: colors.blanco,
+    borderColor: 'rgba(255, 255, 255, 0.9)',
+    backgroundColor: colors.superficie,
+    boxShadow: '0px 6px 18px rgba(58, 46, 57, 0.08)',
     gap: spacing.md,
   },
   dato: {
@@ -474,16 +477,16 @@ const styles = StyleSheet.create({
     alignItems: 'flex-start',
   },
   iconoDato: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
+    width: 42,
+    height: 42,
+    borderRadius: 14,
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: colors.crema,
   },
   avatar: {
-    borderWidth: 1,
-    borderColor: colors.borde,
+    borderRadius: 21,
+    backgroundColor: coloresCategoria.lila.fondo,
   },
   iniciales: {
     fontFamily: fonts.bold,
@@ -495,10 +498,11 @@ const styles = StyleSheet.create({
     gap: 2,
   },
   etiquetaDato: {
-    ...text.cuerpoSm,
+    ...text.etiqueta,
+    fontSize: 11,
   },
   valorDato: {
-    fontFamily: fonts.semibold,
+    fontFamily: fonts.extrabold,
     fontSize: 15,
     lineHeight: 21,
     color: colors.texto,
@@ -524,10 +528,10 @@ const styles = StyleSheet.create({
   ficha: {
     padding: spacing.md,
     borderRadius: radius.lg,
-    borderWidth: 2,
+    borderWidth: 1.5,
     borderStyle: 'dashed',
-    borderColor: colors.turquesa,
-    backgroundColor: colors.menta,
+    borderColor: colors.verde,
+    backgroundColor: colors.mentaSuave,
     gap: spacing.sm,
   },
   tituloFicha: {
@@ -536,7 +540,7 @@ const styles = StyleSheet.create({
   },
   separadorFicha: {
     height: 1,
-    backgroundColor: 'rgba(34, 22, 20, 0.25)',
+    backgroundColor: 'rgba(78, 138, 42, 0.2)',
   },
   filaTransporte: {
     flexDirection: 'row',
