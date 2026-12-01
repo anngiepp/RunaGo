@@ -2,7 +2,18 @@ import { useCallback, useEffect, useState } from 'react';
 import { ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
-import { Alerta, Button, Cargando, Chip, Screen, TarjetaEvento } from '@/components';
+import {
+  Alerta,
+  Avatar,
+  Button,
+  Cargando,
+  Logo,
+  MosaicoCategoria,
+  Screen,
+  TarjetaEvento,
+  Titulo,
+  TituloSeccion,
+} from '@/components';
 import { useAuth } from '@/context/AuthContext';
 import { useEsMovil } from '@/hooks/useEsMovil';
 import { motivoRecomendacion, primerNombre } from '@/lib/formato';
@@ -96,13 +107,22 @@ export default function ExplorarScreen() {
 
   return (
     <Screen anchoMaximo={esMovil ? undefined : ANCHO_WEB}>
+      {esMovil ? (
+        <View style={styles.cabecera}>
+          <Logo tamano={24} />
+          <Avatar onPress={() => router.push('/perfil')} />
+        </View>
+      ) : null}
       <View style={styles.saludo}>
         <View style={styles.punto} />
         <Text style={styles.hola}>Hola, {primerNombre(usuario?.nombre ?? '')}</Text>
       </View>
-      <Text style={text.tituloXl}>
-        ¿Qué hacemos <Text style={text.acento}>hoy</Text>?
-      </Text>
+      <View>
+        <Titulo texto="¿Qué hacemos" acento="hoy?" colorAcento={colors.rojo} tamano="xl" />
+        <Text style={[text.cuerpo, styles.suave]}>
+          Suelta el celu un rato. Esto pasa cerca de ti.
+        </Text>
+      </View>
 
       {categorias.length > 0 ? (
         // En celular los chips se deslizan; en web bajan a otra línea para que se vean todos
@@ -112,14 +132,14 @@ export default function ExplorarScreen() {
           contentContainerStyle={[styles.chips, !esMovil && styles.chipsWeb]}
           style={esMovil && styles.filaChips}
         >
-          <Chip
+          <MosaicoCategoria
             etiqueta="Todos"
             icono="sparkles-outline"
             seleccionado={!categoriaId}
             onPress={() => elegirCategoria(undefined)}
           />
           {categorias.map((categoria) => (
-            <Chip
+            <MosaicoCategoria
               key={categoria.id}
               etiqueta={categoria.nombre}
               icono={iconoDeInteres(categoria.nombre)}
@@ -134,9 +154,16 @@ export default function ExplorarScreen() {
 
       {!categoriaId && recomendados && recomendados.eventos.length > 0 ? (
         <View style={styles.seccion}>
-          <Text style={text.tituloMd}>
-            {recomendados.fuente === 'intereses' ? 'Recomendados para ti' : 'Populares en RunaGo'}
-          </Text>
+          <TituloSeccion
+            texto={
+              recomendados.fuente === 'intereses' ? 'Recomendados para ti' : 'Populares en RunaGo'
+            }
+          />
+          {recomendados.fuente === 'intereses' && usuario?.intereses.length ? (
+            <Text style={[text.cuerpoSm, styles.sangria]}>
+              Según tus intereses: {usuario.intereses.map((interes) => interes.nombre).join(', ')}
+            </Text>
+          ) : null}
           {recomendados.fuente === 'populares' ? (
             <Text style={text.cuerpoSm}>
               Aún no hay eventos de tus intereses, así que te mostramos los más guardados.
@@ -162,16 +189,16 @@ export default function ExplorarScreen() {
         </View>
       ) : null}
 
-      <View style={styles.encabezado}>
-        <Text style={text.tituloMd}>
-          {categoriaElegida ? categoriaElegida.nombre : 'Próximos eventos'}
-        </Text>
-        {!cargando && !error ? (
-          <Text style={text.cuerpoSm}>
-            {total} {total === 1 ? 'evento' : 'eventos'}
-          </Text>
-        ) : null}
-      </View>
+      <TituloSeccion
+        texto={categoriaElegida ? categoriaElegida.nombre : 'Próximos eventos'}
+        derecha={
+          !cargando && !error ? (
+            <Text style={text.cuerpoSm}>
+              {total} {total === 1 ? 'evento' : 'eventos'}
+            </Text>
+          ) : null
+        }
+      />
 
       {cargando ? (
         <View style={styles.estado}>
@@ -204,6 +231,7 @@ export default function ExplorarScreen() {
               <TarjetaEvento
                 key={evento.id}
                 evento={evento}
+                compacta={esMovil}
                 style={{ width: esMovil ? '100%' : anchoTarjeta }}
                 onPress={() => router.push(`/evento/${evento.id}`)}
                 onErrorFavorito={setErrorFavorito}
@@ -227,20 +255,34 @@ export default function ExplorarScreen() {
 }
 
 const styles = StyleSheet.create({
+  cabecera: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  suave: {
+    color: colors.textoMedio,
+    marginTop: 4,
+  },
+  sangria: {
+    marginLeft: 22,
+    marginTop: -4,
+  },
   saludo: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.sm,
   },
   punto: {
-    width: 8,
-    height: 8,
-    borderRadius: 4,
-    backgroundColor: colors.menta,
+    width: 10,
+    height: 10,
+    borderRadius: 5,
+    backgroundColor: colors.verde,
   },
   hola: {
     ...text.cuerpo,
-    color: colors.textoSuave,
+    fontFamily: 'Nunito_800ExtraBold',
+    color: colors.primario,
   },
   filaChips: {
     marginHorizontal: -spacing.md,
@@ -249,11 +291,13 @@ const styles = StyleSheet.create({
   chips: {
     gap: spacing.sm,
     paddingHorizontal: spacing.md,
+    paddingVertical: spacing.xs,
   },
   chipsWeb: {
     flexDirection: 'row',
     flexWrap: 'wrap',
     paddingHorizontal: 0,
+    rowGap: spacing.md,
   },
   encabezado: {
     flexDirection: 'row',
@@ -280,7 +324,8 @@ const styles = StyleSheet.create({
     gap: spacing.md,
   },
   seccion: {
-    gap: spacing.sm,
+    gap: spacing.sm + 2,
+    marginTop: spacing.sm,
   },
   carrusel: {
     gap: spacing.md,

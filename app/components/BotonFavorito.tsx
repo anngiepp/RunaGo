@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Pressable, StyleSheet, Text } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useFavoritos } from '@/context/FavoritosContext';
-import { colors, fonts, radius, shadows, spacing } from '@/theme';
+import { colors, degradados, fonts, radius, shadows, spacing } from '@/theme';
 
 type Props = {
   eventoId: number;
@@ -36,16 +36,21 @@ export function BotonFavorito({ eventoId, conTexto = false, onError }: Props) {
       hitSlop={6}
       style={({ pressed }) => [
         conTexto ? styles.conTexto : styles.circulo,
-        guardado && conTexto && styles.guardado,
+        guardado && styles.guardado,
+        guardado && degradados.rosa,
         pressed && styles.presionado,
       ]}
     >
       <Ionicons
         name={guardado ? 'heart' : 'heart-outline'}
         size={conTexto ? 18 : 20}
-        color={guardado ? colors.primario : colors.texto}
+        color={guardado ? colors.blanco : colors.rosaOscuro}
       />
-      {conTexto ? <Text style={styles.texto}>{guardado ? 'Guardado' : 'Guardar'}</Text> : null}
+      {conTexto ? (
+        <Text style={[styles.texto, guardado && { color: colors.blanco }]}>
+          {guardado ? 'Guardado' : 'Guardar'}
+        </Text>
+      ) : null}
     </Pressable>
   );
 }
@@ -57,9 +62,7 @@ const styles = StyleSheet.create({
     borderRadius: 19,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: colors.blanco,
-    borderWidth: 1,
-    borderColor: colors.borde,
+    backgroundColor: colors.superficie,
     ...shadows.suave,
   },
   conTexto: {
@@ -67,23 +70,21 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: spacing.xs,
-    minHeight: 44,
-    paddingHorizontal: spacing.md,
-    borderRadius: radius.md,
-    borderWidth: 1,
-    borderColor: colors.borde,
-    backgroundColor: colors.blanco,
+    minHeight: 48,
+    paddingHorizontal: spacing.lg - 4,
+    borderRadius: radius.pill,
+    backgroundColor: colors.superficie,
+    ...shadows.suave,
   },
   guardado: {
-    backgroundColor: colors.crema,
-    borderColor: colors.primario,
+    backgroundColor: colors.rosa,
   },
   presionado: {
     opacity: 0.7,
   },
   texto: {
-    fontFamily: fonts.semibold,
-    fontSize: 14,
+    fontFamily: fonts.extrabold,
+    fontSize: 15,
     color: colors.texto,
   },
 });

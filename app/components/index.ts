@@ -32,3 +32,4 @@ export { PanelAdmin } from './PanelAdmin';
 export { Titulo, TituloSeccion } from './Titulo';
 export { Avatar, BarraPestanas } from './BarraPestanas';
 export { SoloEscritorio } from './SoloEscritorio';
+export { MosaicoCategoria } from './MosaicoCategoria';

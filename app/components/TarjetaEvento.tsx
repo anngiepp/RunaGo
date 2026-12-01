@@ -1,6 +1,7 @@
 import { Pressable, StyleProp, StyleSheet, Text, View, ViewStyle } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { fechaCorta, precioReferencial } from '@/lib/formato';
+import { hoyEnLima } from '@/lib/fechasBusqueda';
+import { fechaCorta, horaCorta, precioReferencial } from '@/lib/formato';
 import { colors, fonts, radius, shadows, spacing, text } from '@/theme';
 import type { Evento } from '@/types';
 import { BotonFavorito } from './BotonFavorito';
@@ -13,51 +14,66 @@ type Props = {
   onErrorFavorito?: (mensaje: string) => void;
   style?: StyleProp<ViewStyle>;
   motivo?: string;
+  compacta?: boolean; // fila con miniatura, como la lista de Buscar en celular
 };
 
-export function TarjetaEvento({ evento, onPress, onErrorFavorito, style, motivo }: Props) {
+export function TarjetaEvento({
+  evento,
+  onPress,
+  onErrorFavorito,
+  style,
+  motivo,
+  compacta = false,
+}: Props) {
+  const esHoy = hoyEnLima(new Date(evento.fechaInicio)) === hoyEnLima();
+
+  const datos = (
+    <>
+      <View style={styles.insignias}>
+        <Insignia texto={evento.categoria.nombre} />
+        {esHoy ? <Insignia texto="HOY" /> : null}
+      </View>
+      <Text style={styles.titulo} numberOfLines={2}>
+        {evento.titulo}
+      </Text>
+      <View style={styles.fila}>
+        <Ionicons name="calendar-outline" size={13} color={colors.textoSuave} />
+        <Text style={text.cuerpoSm}>
+          {fechaCorta(evento.fechaInicio)} · {horaCorta(evento.fechaInicio)}
+        </Text>
+      </View>
+      <View style={styles.fila}>
+        <Ionicons name="location-outline" size={13} color={colors.textoSuave} />
+        <Text style={text.cuerpoSm}>{evento.lugar.distrito} ·</Text>
+        <Text style={styles.precio}>{precioReferencial(evento.precioReferencia)}</Text>
+      </View>
+      {motivo ? (
+        <View style={styles.fila}>
+          <Ionicons name="sparkles" size={13} color={colors.naranja} />
+          <Text style={styles.motivo}>{motivo}</Text>
+        </View>
+      ) : null}
+    </>
+  );
+
   return (
     // El corazón va al lado del Pressable y no dentro: en web no puede haber un botón dentro de otro
-    <View style={[styles.tarjeta, style]}>
+    <View style={[styles.tarjeta, shadows.duraSm, compacta && styles.tarjetaCompacta, style]}>
       <Pressable
         onPress={onPress}
         accessibilityRole="button"
         accessibilityLabel={`Ver ${evento.titulo}`}
-        style={({ pressed }) => pressed && styles.presionada}
+        style={({ pressed }) => [compacta && styles.filaCompacta, pressed && styles.presionada]}
       >
-        <View>
-          <PortadaEvento
-            imagenUrl={evento.imagenUrl}
-            categoria={evento.categoria.nombre}
-            style={styles.portada}
-          />
-          <View style={styles.insignia}>
-            <Insignia texto={evento.categoria.nombre} />
-          </View>
-        </View>
-        <View style={styles.contenido}>
-          <Text style={styles.titulo} numberOfLines={2}>
-            {evento.titulo}
-          </Text>
-          <View style={styles.fila}>
-            <Ionicons name="calendar-outline" size={14} color={colors.textoSuave} />
-            <Text style={text.cuerpoSm}>{fechaCorta(evento.fechaInicio)}</Text>
-            <Text style={text.cuerpoSm}>·</Text>
-            <Ionicons name="location-outline" size={14} color={colors.textoSuave} />
-            <Text style={text.cuerpoSm}>{evento.lugar.distrito}</Text>
-          </View>
-          <Text style={styles.precio}>
-            Precio referencial: {precioReferencial(evento.precioReferencia)}
-          </Text>
-          {motivo ? (
-            <View style={styles.fila}>
-              <Ionicons name="sparkles-outline" size={14} color={colors.turquesa} />
-              <Text style={styles.motivo}>{motivo}</Text>
-            </View>
-          ) : null}
-        </View>
+        <PortadaEvento
+          imagenUrl={evento.imagenUrl}
+          categoria={evento.categoria.nombre}
+          style={compacta ? styles.miniatura : styles.portada}
+          tamanoIcono={compacta ? 22 : 30}
+        />
+        <View style={[styles.contenido, compacta && styles.contenidoCompacto]}>{datos}</View>
       </Pressable>
-      <View style={styles.favorito}>
+      <View style={[styles.favorito, compacta && styles.favoritoCompacto]}>
         <BotonFavorito eventoId={evento.id} onError={onErrorFavorito} />
       </View>
     </View>
@@ -68,33 +84,58 @@ const styles = StyleSheet.create({
   tarjeta: {
     borderRadius: radius.lg,
     borderWidth: 1,
-    borderColor: colors.borde,
-    backgroundColor: colors.blanco,
+    borderColor: 'rgba(255, 255, 255, 0.9)',
+    backgroundColor: colors.superficie,
     overflow: 'hidden',
-    ...shadows.suave,
+  },
+  tarjetaCompacta: {
+    padding: spacing.sm + 2,
+  },
+  filaCompacta: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md - 2,
+    paddingRight: 44,
   },
   presionada: {
     opacity: 0.85,
   },
   portada: {
-    height: 140,
+    height: 150,
+    margin: 4,
+    borderRadius: radius.lg - 4,
   },
-  insignia: {
-    position: 'absolute',
-    top: spacing.sm,
-    left: spacing.sm,
+  miniatura: {
+    width: 76,
+    height: 76,
+    borderRadius: radius.md,
   },
   favorito: {
     position: 'absolute',
-    top: spacing.sm,
-    right: spacing.sm,
+    top: spacing.md - 4,
+    right: spacing.md - 4,
+  },
+  favoritoCompacto: {
+    top: spacing.md - 2,
+    right: spacing.md - 2,
   },
   contenido: {
-    padding: spacing.md,
+    paddingHorizontal: spacing.md,
+    paddingTop: spacing.sm,
+    paddingBottom: spacing.md,
+    gap: 4,
+  },
+  contenidoCompacto: {
+    flex: 1,
+    padding: 0,
+  },
+  insignias: {
+    flexDirection: 'row',
     gap: spacing.xs,
+    marginBottom: 2,
   },
   titulo: {
-    fontFamily: fonts.bold,
+    fontFamily: fonts.extrabold,
     fontSize: 16,
     lineHeight: 21,
     color: colors.texto,
@@ -103,15 +144,16 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     flexWrap: 'wrap',
-    gap: spacing.xs,
+    gap: 4,
   },
   precio: {
     ...text.cuerpoSm,
-    color: colors.textoMedio,
+    fontFamily: fonts.extrabold,
+    color: colors.primario,
   },
   motivo: {
     ...text.cuerpoSm,
-    fontFamily: fonts.semibold,
-    color: colors.turquesa,
+    fontFamily: fonts.bold,
+    color: colors.naranjaOscuro,
   },
 });
