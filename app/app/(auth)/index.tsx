@@ -143,10 +143,6 @@ function BienvenidaMovil() {
           <View onLayout={escena.medirContenido}>
             <View style={styles.cabeceraMovil}>
               <Logo />
-              <View style={[styles.lugar, vidrio]}>
-                <Icono nombre="pin" tamano={15} color="#4E8A2A" />
-                <Text style={styles.textoLugar}>Barranco, Lima</Text>
-              </View>
             </View>
             <View style={{ height: 430 * escala, alignItems: 'center' }}>
               <View
@@ -366,10 +362,6 @@ function BienvenidaWeb() {
                 placeholderTextColor="#7A6874"
                 style={styles.campoBuscar}
               />
-              <View style={styles.zona}>
-                <Icono nombre="pin" tamano={15} color="#4E8A2A" />
-                <Text style={styles.textoZona}>Barranco</Text>
-              </View>
               <Button titulo="Explorar →" onPress={irARegistro} />
             </View>
             <View style={styles.moods}>
@@ -531,15 +523,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: 18,
     paddingTop: 18,
   },
-  lugar: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    paddingVertical: 9,
-    paddingHorizontal: 16,
-    borderRadius: 999,
-  },
-  textoLugar: { fontFamily: fonts.bold, fontSize: 12.5, color: '#3A2E39' },
   pastillaMovil: {
     position: 'absolute',
     top: 352,
@@ -651,15 +634,6 @@ const styles = StyleSheet.create({
     color: '#3A2E39',
     outlineStyle: 'none',
   } as object,
-  zona: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    paddingRight: 12,
-    borderRightWidth: 1.5,
-    borderColor: '#F0E4E1',
-  },
-  textoZona: { fontFamily: fonts.bold, fontSize: 14, color: '#3A2E39' },
   moods: { flexDirection: 'row', gap: 10, marginTop: 22 },
   miniEvento: {
     position: 'absolute',

@@ -443,11 +443,6 @@ export default function ExplorarScreen() {
       >
         <View style={styles.cabecera}>
           <Logo tamano={20} />
-          <View style={[styles.lugar, vidrio]}>
-            <Icono nombre="pin" tamano={13} color="#4E8A2A" />
-            <Text style={styles.textoLugar}>Barranco, Lima</Text>
-            <Icono nombre="down" tamano={12} color="#7A6874" grosor={2.5} />
-          </View>
           <AvatarManzana tamano={44} onPress={() => router.push('/perfil')} />
         </View>
         <View>
@@ -717,17 +712,12 @@ const styles = StyleSheet.create({
   flex: { flex: 1, minWidth: 0 },
   contenidoMovil: { paddingHorizontal: 18, paddingTop: 16, gap: 14 },
   sangria: { marginHorizontal: -18, flexGrow: 0 },
-  cabecera: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  lugar: {
-    marginLeft: 'auto',
+  cabecera: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 5,
-    paddingVertical: 8,
-    paddingHorizontal: 12,
-    borderRadius: 999,
+    justifyContent: 'space-between',
+    gap: 10,
   },
-  textoLugar: { fontFamily: fonts.bold, fontSize: 11.5, color: '#3A2E39' },
   saludo: { flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 2 },
   hola: { fontFamily: fonts.bold, fontSize: 12.5, color: '#4E8A2A' },
   subtitulo: { fontFamily: fonts.semibold, fontSize: 12.5, color: '#7A6874', marginTop: 4 },

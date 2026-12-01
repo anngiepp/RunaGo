@@ -149,10 +149,6 @@ function BarraWebExplorador({ activa, onIr }: { activa: string; onIr: (nombre: s
     <View pointerEvents="box-none" style={styles.contenedorWeb}>
       <View style={[styles.barraWeb, vidrio]}>
         <Logo />
-        <View style={[styles.lugar, vidrio]}>
-          <Icono nombre="pin" tamano={15} color="#4E8A2A" />
-          <Text style={styles.textoLugar}>Barranco, Lima</Text>
-        </View>
         <View style={styles.centroWeb}>
           <View style={styles.grupo}>
             {pestanasWeb.map(({ nombre, titulo }) => {
@@ -287,16 +283,6 @@ const styles = StyleSheet.create({
     paddingRight: 14,
     borderRadius: 30,
   },
-  lugar: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    paddingVertical: 8,
-    paddingHorizontal: 15,
-    borderRadius: 999,
-    boxShadow: '0px 4px 12px rgba(150, 120, 120, 0.1)',
-  },
-  textoLugar: { fontFamily: fonts.bold, fontSize: 12.5, color: '#3A2E39' },
   centroWeb: { flex: 1, alignItems: 'center' },
   grupo: {
     flexDirection: 'row',

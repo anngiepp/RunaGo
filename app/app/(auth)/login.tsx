@@ -226,10 +226,6 @@ export default function LoginScreen() {
           <View style={styles.logoCentro}>
             <Logo />
           </View>
-          <View style={[styles.pastilla, vidrio]}>
-            <Icono nombre="pin" tamano={15} color="#4E8A2A" />
-            <Text style={styles.textoPastilla}>Barranco, Lima</Text>
-          </View>
         </View>
         <View style={styles.principal}>
           <View style={[styles.tarjetaWeb, vidrio]}>
