@@ -315,20 +315,25 @@ export default function ExplorarScreen() {
               </>
             ) : (
               <>
-                <View style={styles.linea}>
+                <View style={styles.lineaWeb}>
                   <Icono nombre="pin" tamano={15} color="#D9483F" />
-                  <Text style={styles.metaWeb}>
+                  <Text style={[styles.metaWeb, styles.flex]} numberOfLines={1}>
                     {actual.lugar.nombre} · {actual.lugar.distrito}
                     {actual.lugar.minutosAPie ? ` · ${actual.lugar.minutosAPie} min a pie` : ''}
                   </Text>
                 </View>
-                <View style={styles.linea}>
+                <View style={styles.lineaWeb}>
                   <Icono nombre="cal" tamano={15} color="#D9483F" />
-                  <Text style={styles.metaWeb}>
+                  <Text style={[styles.metaWeb, styles.flex]} numberOfLines={1}>
                     {fechaCorta(actual.fechaInicio).replace(/ \w+$/, '')} ·{' '}
                     {horaCorta(actual.fechaInicio)}
-                    {actual.fechaFin ? ` – ${horaCorta(actual.fechaFin)}` : ''} · Precio
-                    referencial: {precioTexto(actual.precioReferencia)} · Organiza:{' '}
+                    {actual.fechaFin ? ` – ${horaCorta(actual.fechaFin)}` : ''}
+                  </Text>
+                </View>
+                <View style={styles.lineaWeb}>
+                  <Icono nombre="tag" tamano={15} color="#D9483F" />
+                  <Text style={[styles.metaWeb, styles.flex]} numberOfLines={1}>
+                    Precio referencial: {precioTexto(actual.precioReferencia)} · Organiza:{' '}
                     {actual.organizador.nombre}
                   </Text>
                 </View>
@@ -533,7 +538,7 @@ export default function ExplorarScreen() {
       anchoMaximo={1440}
       estiloContenido={styles.contenidoWeb}
       burbujas={[
-        { tamano: 44, x: '29%', y: 190 },
+        { tamano: 44, x: '24%', y: 260 },
         { tamano: 150, x: '21%', y: 500 },
         { tamano: 30, x: '73%', y: 150 },
       ]}
@@ -735,7 +740,7 @@ const styles = StyleSheet.create({
     marginTop: 2,
   },
   mazo: { height: 262, marginHorizontal: 4 },
-  mazoWeb: { height: 450, width: 560, alignSelf: 'center', marginHorizontal: 0, marginTop: 8 },
+  mazoWeb: { height: 378, width: 560, alignSelf: 'center', marginHorizontal: 0, marginTop: 8 },
   atras: { position: 'absolute', top: 10, left: 8, right: 8, bottom: 0, borderRadius: 28 },
   carta: {
     position: 'absolute',
@@ -747,7 +752,7 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
   fotoMazo: { height: 168 },
-  fotoMazoWeb: { height: 310 },
+  fotoMazoWeb: { height: 250 },
   chipFoto: { position: 'absolute', left: 12, bottom: 12 },
   contadorMazo: {
     position: 'absolute',
@@ -764,6 +769,8 @@ const styles = StyleSheet.create({
   tituloCarta: { fontFamily: fonts.extrabold, fontSize: 16, color: '#3A2E39', flexShrink: 1 },
   tituloCartaWeb: { fontSize: 20 },
   linea: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 5 },
+  // Una línea por dato: el ícono siempre al lado del texto y lo largo se corta con …
+  lineaWeb: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   metaCarta: { fontFamily: fonts.semibold, fontSize: 11, color: '#7A6874', lineHeight: 16 },
   metaWeb: { fontFamily: fonts.semibold, fontSize: 13, color: '#7A6874' },
   corazonCarta: { position: 'absolute', top: 12, right: 12 },
