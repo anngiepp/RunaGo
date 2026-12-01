@@ -48,6 +48,17 @@ export function fechaCorta(fechaIso: string) {
 }
 
 // "Sáb 24 de noviembre · 20:00 – 23:00"
+// "30 dic 2026"
+export function fechaLarga(fechaIso: string) {
+  const f = enLima(fechaIso);
+  return `${f.getUTCDate()} ${MESES[f.getUTCMonth()].slice(0, 3)} ${f.getUTCFullYear()}`;
+}
+
+// "30 de diciembre"
+export function diaYMes(fecha: Date) {
+  return `${fecha.getDate()} de ${MESES[fecha.getMonth()]}`;
+}
+
 export function fechaYHorario(inicioIso: string, finIso: string | null) {
   const inicio = enLima(inicioIso);
   const dia = `${DIAS[inicio.getUTCDay()]} ${inicio.getUTCDate()} de ${MESES[inicio.getUTCMonth()]}`;
@@ -96,4 +107,9 @@ export function motivoRecomendacion(evento: {
 // 45.8 → "S/ 45,80"
 export function soles(monto: number) {
   return `S/ ${monto.toFixed(2).replace('.', ',')}`;
+}
+
+// 1248 → "1.248"
+export function miles(n: number) {
+  return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
 }

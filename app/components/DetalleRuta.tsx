@@ -1,20 +1,28 @@
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
-import Ionicons from '@expo/vector-icons/Ionicons';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { router } from 'expo-router';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { useAuth } from '@/context/AuthContext';
 import { useFavoritos } from '@/context/FavoritosContext';
 import { ApiError, esLimitePlan } from '@/lib/api';
 import { volver } from '@/lib/navegacion';
 import { guardarRuta, quitarRuta } from '@/services/rutas';
-import { colors, fonts, radius, spacing, text } from '@/theme';
+import { fondoCss, fonts, vidrio } from '@/theme';
+import { useEsMovil } from '@/hooks/useEsMovil';
 import type { Evento, TipoRuta, Tramo } from '@/types';
 import { AccionesMapa } from './AccionesMapa';
 import { Alerta } from './Alerta';
 import { AlertaLimite } from './AlertaLimite';
 import { Button } from './Button';
 import { ListaParadas } from './ListaParadas';
-import { Screen } from './Screen';
+import { CabeceraExplorador } from './BarraPestanas';
+import { Brillo } from './Brillo';
+import { Fondo } from './Fondo';
+import { Icono } from './Icono';
+import { Insignia } from './Insignia';
+import { MapaRuta } from './MapaRuta';
+import { EtiquetaDuracion } from './TarjetaRuta';
+import { Titulo } from './Titulo';
 
 export type ResultadoAgregar = { agregados: number; yaEstaban: number };
 
@@ -62,6 +70,7 @@ export function DetalleRuta({
   onAgregarPlan,
 }: Props) {
   const { cerrarSesion } = useAuth();
+  const esMovil = useEsMovil();
   const { recargar } = useFavoritos();
   const [guardada, setGuardada] = useState(esGuardada);
   const [totalGuardadas, setTotalGuardadas] = useState(guardadas);
@@ -123,62 +132,20 @@ export function DetalleRuta({
   }
 
   const palabras = nombre.split(' ');
-  const ultima = palabras.pop();
-  const datos = [
-    tipo === 'UN_DIA' ? 'Ruta de un día' : `Ruta de la semana · ${dias} días`,
-    `${eventos.length} ${eventos.length === 1 ? 'parada' : 'paradas'}`,
-    minutosTotales > 0 ? `${minutosTotales} min de traslados` : null,
-    rutaId ? `${totalGuardadas} ${totalGuardadas === 1 ? 'la guardó' : 'la guardaron'}` : null,
-  ].filter(Boolean);
+  const ultima = palabras.pop() ?? '';
+  const categorias = Array.from(new Set(eventos.map((e) => e.categoria.nombre))).slice(0, esMovil ? 2 : 3);
+  const totalKm = tramos.reduce((suma, t) => suma + t.distanciaKm, 0);
+  const hayTransporte = tramos.some((t) => t.modo !== 'A_PIE');
 
-  return (
-    <Screen>
-      <Pressable onPress={volver} accessibilityRole="button" style={styles.volver}>
-        <Ionicons name="arrow-back" size={18} color={colors.textoSuave} />
-        <Text style={text.cuerpoSm}>Rutas</Text>
-      </Pressable>
-
-      <Text style={text.tituloXl}>
-        {palabras.join(' ')} <Text style={text.acento}>{ultima}</Text>
-      </Text>
-      {motivo ? (
-        <View style={styles.motivo}>
-          <Ionicons
-            name={motivo.startsWith('Coincide') ? 'sparkles-outline' : 'navigate-outline'}
-            size={14}
-            color={colors.texto}
-          />
-          <Text style={styles.textoMotivo}>{motivo}</Text>
-        </View>
-      ) : null}
-      <Text style={text.cuerpoLg}>{descripcion}</Text>
-      <Text style={text.cuerpoSm}>{datos.join(' · ')}</Text>
-
-      {eventos.length === 0 ? (
-        <Alerta mensaje="Esta ruta ya no tiene eventos próximos." />
-      ) : (
-        <ListaParadas paradas={eventos} tramos={tramos} onError={setError} />
-      )}
-
-      {tramos.length > 0 ? (
-        <View style={styles.nota}>
-          <Ionicons name="information-circle-outline" size={16} color={colors.textoSuave} />
-          <Text style={[text.cuerpoSm, styles.textoNota]}>
-            Los tiempos son estimados, en línea recta. Toca un tramo para ver la ruta en transporte
-            público.
-          </Text>
-        </View>
-      ) : null}
-
+  const avisos = (
+    <>
       {exito ? (
-        <View style={styles.aviso}>
-          <Alerta mensaje={exito} tipo="exito" />
-          <Button
-            titulo="Ver mi plan"
-            variante="texto"
-            iconoDerecha="arrow-forward"
-            onPress={() => router.navigate('/plan')}
-          />
+        <View style={[styles.exito, vidrio]}>
+          <View style={[styles.check, fondoCss('radial-gradient(circle at 35% 30%, #FFFFFF, #A8DC6C 45%, #5EA832)')]}>
+            <Icono nombre="check" tamano={17} color="#FFFFFF" grosor={3} />
+          </View>
+          <Text style={styles.textoExito}>{exito}</Text>
+          <Button titulo="Ver mi plan" tamano="sm" onPress={() => router.navigate('/plan')} />
         </View>
       ) : null}
       {error ? limite ? <AlertaLimite mensaje={error} /> : <Alerta mensaje={error} /> : null}
@@ -188,102 +155,205 @@ export function DetalleRuta({
           <Button titulo="Iniciar sesión" variante="contorno" onPress={cerrarSesion} />
         </View>
       ) : null}
+    </>
+  );
 
-      {eventos.length > 0 ? (
-        <View style={styles.acciones}>
-          <Button
-            titulo="Agregar a mi plan"
-            iconoDerecha="add-circle-outline"
-            cargando={agregando}
-            onPress={agregar}
-          />
-          {rutaId ? (
-            <Pressable
-              onPress={alternarGuardada}
-              disabled={guardando}
-              accessibilityRole="button"
-              accessibilityLabel={guardada ? 'Quitar de guardadas' : 'Guardar ruta'}
-              accessibilityState={{ selected: guardada, disabled: guardando }}
-              style={({ pressed }) => [
-                styles.botonGuardar,
-                guardada && styles.guardada,
-                pressed && styles.presionado,
-              ]}
-            >
-              <Ionicons
-                name={guardada ? 'bookmark' : 'bookmark-outline'}
-                size={18}
-                color={guardada ? colors.primario : colors.texto}
-              />
-              <Text style={styles.textoGuardar}>{guardada ? 'Ruta guardada' : 'Guardar ruta'}</Text>
-            </Pressable>
-          ) : null}
-          <AccionesMapa paradas={eventos} onError={setError} />
+  const etiquetas = (
+    <View style={styles.filaEtiquetas}>
+      <EtiquetaDuracion tipo={tipo} />
+      {categorias.map((c) => (
+        <Insignia key={c} texto={c} chica />
+      ))}
+      {motivo ? (
+        <View style={styles.motivo}>
+          <Icono nombre="spark" tamano={12} color="#4B2F86" />
+          <Text style={styles.textoMotivo}>{motivo}</Text>
         </View>
       ) : null}
-    </Screen>
+    </View>
+  );
+
+  const datos = (
+    <View style={styles.datos}>
+      <View style={styles.dato}>
+        <Icono nombre="stop" tamano={13} color="#9A8893" />
+        <Text style={styles.textoDato}>{eventos.length} {eventos.length === 1 ? 'parada' : 'paradas'}</Text>
+      </View>
+      <View style={styles.dato}>
+        <Icono nombre={tipo === 'UN_DIA' ? 'sun' : 'cal'} tamano={13} color="#9A8893" />
+        <Text style={styles.textoDato}>{tipo === 'UN_DIA' ? 'Un día' : `${dias} días`}</Text>
+      </View>
+      {totalKm > 0 ? (
+        <View style={styles.dato}>
+          <Icono nombre="route" tamano={13} color="#9A8893" />
+          <Text style={styles.textoDato}>{totalKm.toFixed(1).replace('.', ',')} km</Text>
+        </View>
+      ) : null}
+      {minutosTotales > 0 ? (
+        <View style={styles.dato}>
+          <Icono nombre={hayTransporte ? 'bus' : 'walk'} tamano={13} color="#9A8893" />
+          <Text style={styles.textoDato}>{minutosTotales} min de traslados</Text>
+        </View>
+      ) : null}
+      {rutaId ? (
+        <View style={styles.dato}>
+          <Icono nombre="plan" tamano={13} color="#9A8893" />
+          <Text style={styles.textoDato}>{totalGuardadas} {totalGuardadas === 1 ? 'la guardó' : 'la guardaron'}</Text>
+        </View>
+      ) : null}
+    </View>
+  );
+
+  const botonGuardar = rutaId ? (
+    <Button
+      titulo={guardada ? 'Guardada' : esMovil ? 'Guardar' : 'Guardar ruta'}
+      variante="rosa"
+      iconoIzquierda="plan"
+      colorIcono="#D9483F"
+      rellenoIcono={guardada ? '#D9483F' : undefined}
+      cargando={guardando}
+      onPress={alternarGuardada}
+    />
+  ) : null;
+
+  const botonAgregar = <Button titulo="Agregar a mi plan" iconoIzquierda="plus" cargando={agregando} onPress={agregar} />;
+
+  const paradas =
+    eventos.length === 0 ? (
+      <Alerta mensaje="Esta ruta ya no tiene eventos próximos." />
+    ) : (
+      <ListaParadas paradas={eventos} tramos={tramos} onError={setError} grande={!esMovil} />
+    );
+
+  if (esMovil) {
+    return (
+      <View style={styles.flex}>
+        <Fondo tono="lavanda" />
+        <ScrollView contentContainerStyle={styles.scroll}>
+          <View style={styles.zonaMapa}>
+            {eventos.length > 0 ? <MapaRuta paradas={eventos} tramos={tramos} style={StyleSheet.absoluteFill} ancho={390} alto={250} /> : null}
+            <SafeAreaView edges={['top']} style={styles.barraMapa}>
+              <Pressable onPress={volver} accessibilityRole="button" accessibilityLabel="Volver" style={[styles.redondo, vidrio]}>
+                <Brillo redondo />
+                <Icono nombre="back" tamano={19} color="#3A2E39" />
+              </Pressable>
+            </SafeAreaView>
+          </View>
+          <View style={[styles.hoja, fondoCss('linear-gradient(180deg, rgba(253,250,255,0.98), rgba(255,247,242,0.96))')]}>
+            <View style={styles.filaHoja}>
+              <View style={styles.flex}>{etiquetas}</View>
+            </View>
+            <Titulo texto={palabras.join(' ')} acento={ultima} color="lila" tamano={23} />
+            {descripcion ? <Text style={styles.descripcion}>{descripcion}</Text> : null}
+            {datos}
+            {eventos.length > 0 ? <AccionesMapa paradas={eventos} onError={setError} sinNota /> : null}
+            {paradas}
+            {tramos.length > 0 ? (
+              <Text style={styles.nota}>Los tiempos son estimados, en línea recta. Toca un tramo para verlo en transporte público.</Text>
+            ) : null}
+            {avisos}
+          </View>
+        </ScrollView>
+        {eventos.length > 0 ? (
+          <SafeAreaView edges={['bottom']} style={[styles.barraAcciones, vidrio]}>
+            {botonGuardar}
+            <View style={styles.flex}>{botonAgregar}</View>
+          </SafeAreaView>
+        ) : null}
+      </View>
+    );
+  }
+
+  return (
+    <View style={styles.flex}>
+      <Fondo tono="lavanda" />
+      <ScrollView contentContainerStyle={styles.scrollWeb}>
+        <Pressable onPress={volver} accessibilityRole="link" style={styles.migas}>
+          <Text style={styles.enlace}>← Volver a Rutas</Text>
+        </Pressable>
+        <View style={styles.columnas}>
+          <View style={styles.mapaWeb}>
+            {eventos.length > 0 ? <MapaRuta paradas={eventos} tramos={tramos} style={StyleSheet.absoluteFill} ancho={760} alto={760} /> : null}
+            <View style={styles.leyenda}>
+              <View style={styles.chipLeyenda}>
+                <Icono nombre="walk" tamano={13} color="#7A6874" />
+                <Text style={styles.textoLeyenda}>A pie</Text>
+              </View>
+              <View style={[styles.chipLeyenda, styles.chipBus]}>
+                <Icono nombre="bus" tamano={13} color="#1F4F73" />
+                <Text style={[styles.textoLeyenda, styles.textoBus]}>Bus / metro</Text>
+              </View>
+            </View>
+          </View>
+          <View style={[styles.lateral, vidrio]}>
+            {etiquetas}
+            <Titulo texto={palabras.join(' ')} acento={ultima} color="lila" tamano={31} />
+            {descripcion ? <Text style={styles.descripcionWeb}>{descripcion}</Text> : null}
+            {datos}
+            {eventos.length > 0 ? (
+              <View style={styles.botonesWeb}>
+                <View style={styles.fila}>
+                  <View style={styles.flex}>{botonAgregar}</View>
+                  {botonGuardar ? <View style={styles.flex}>{botonGuardar}</View> : null}
+                </View>
+                <AccionesMapa paradas={eventos} onError={setError} />
+              </View>
+            ) : null}
+            {avisos}
+            {paradas}
+          </View>
+        </View>
+      </ScrollView>
+      <CabeceraExplorador activa="rutas" />
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  volver: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.xs,
-    alignSelf: 'flex-start',
+  flex: { flex: 1, minWidth: 0 },
+  fila: { flexDirection: 'row', gap: 8 },
+  scroll: { paddingBottom: 100 },
+  zonaMapa: { height: 250 },
+  barraMapa: { flexDirection: 'row', paddingHorizontal: 16, paddingTop: 18 },
+  redondo: { width: 42, height: 42, borderRadius: 21, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
+  hoja: {
+    marginTop: -36,
+    borderTopLeftRadius: 30,
+    borderTopRightRadius: 30,
+    borderTopWidth: 2,
+    borderColor: '#FFFFFF',
+    paddingHorizontal: 18,
+    paddingTop: 16,
+    paddingBottom: 18,
+    gap: 10,
+    backgroundColor: '#FDFAFF',
+    boxShadow: '0px -10px 30px rgba(100, 70, 150, 0.12)',
   },
-  motivo: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    alignSelf: 'flex-start',
-    gap: spacing.xs,
-    paddingVertical: 2,
-    paddingHorizontal: spacing.sm,
-    borderRadius: radius.pill,
-    backgroundColor: colors.mentaSuave,
-  },
-  textoMotivo: {
-    fontFamily: fonts.semibold,
-    fontSize: 12,
-    color: colors.texto,
-  },
-  nota: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    gap: spacing.xs,
-  },
-  textoNota: {
-    flex: 1,
-  },
-  aviso: {
-    gap: spacing.xs,
-  },
-  acciones: {
-    gap: spacing.sm,
-    marginTop: spacing.sm,
-  },
-  botonGuardar: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: spacing.xs,
-    minHeight: 44,
-    paddingHorizontal: spacing.md,
-    borderRadius: radius.md,
-    borderWidth: 1,
-    borderColor: colors.borde,
-    backgroundColor: colors.blanco,
-  },
-  guardada: {
-    backgroundColor: colors.crema,
-    borderColor: colors.primario,
-  },
-  presionado: {
-    opacity: 0.7,
-  },
-  textoGuardar: {
-    fontFamily: fonts.semibold,
-    fontSize: 14,
-    color: colors.texto,
-  },
+  filaHoja: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  filaEtiquetas: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 6 },
+  motivo: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingVertical: 3, paddingHorizontal: 9, borderRadius: 999, backgroundColor: '#F3ECFF', borderWidth: 1.5, borderColor: '#FFFFFF' },
+  textoMotivo: { fontFamily: fonts.bold, fontSize: 10.5, color: '#4B2F86' },
+  descripcion: { fontFamily: fonts.semibold, fontSize: 12, lineHeight: 17, color: '#7A6874' },
+  descripcionWeb: { fontFamily: fonts.semibold, fontSize: 13.5, lineHeight: 20, color: '#7A6874' },
+  datos: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
+  dato: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  textoDato: { fontFamily: fonts.bold, fontSize: 11.5, color: '#7A6874' },
+  nota: { fontFamily: fonts.semibold, fontSize: 11, lineHeight: 15, color: '#9A8893', textAlign: 'center' },
+  aviso: { gap: 6 },
+  exito: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 11, borderRadius: 22 },
+  check: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: '#FFFFFF' },
+  textoExito: { flex: 1, fontFamily: fonts.extrabold, fontSize: 12.5, color: '#3A2E39' },
+  barraAcciones: { position: 'absolute', left: 0, right: 0, bottom: 0, flexDirection: 'row', gap: 8, paddingHorizontal: 14, paddingTop: 12, paddingBottom: 14, borderTopLeftRadius: 26, borderTopRightRadius: 26, borderBottomLeftRadius: 0, borderBottomRightRadius: 0 },
+  scrollWeb: { paddingHorizontal: 56, paddingTop: 116, paddingBottom: 40, gap: 14 },
+  migas: { alignSelf: 'flex-start' },
+  enlace: { fontFamily: fonts.extrabold, fontSize: 13, color: '#4E8A2A' },
+  columnas: { flexDirection: 'row', gap: 26, alignItems: 'flex-start' },
+  mapaWeb: { flex: 1, minHeight: 760, borderRadius: 28, overflow: 'hidden', borderWidth: 3, borderColor: '#FFFFFF', boxShadow: '0px 18px 40px rgba(110, 80, 160, 0.18)' },
+  leyenda: { position: 'absolute', left: 16, bottom: 16, flexDirection: 'row', gap: 6 },
+  chipLeyenda: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingVertical: 4, paddingHorizontal: 10, borderRadius: 999, backgroundColor: 'rgba(255,255,255,0.85)', borderWidth: 1.5, borderColor: '#FFFFFF' },
+  chipBus: { backgroundColor: '#E3F1FB' },
+  textoLeyenda: { fontFamily: fonts.extrabold, fontSize: 11, color: '#7A6874' },
+  textoBus: { color: '#1F4F73' },
+  lateral: { width: 470, borderRadius: 28, padding: 22, gap: 12 },
+  botonesWeb: { gap: 8, marginTop: 2 },
 });

@@ -1,73 +1,81 @@
 import { ReactNode } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { ScrollView, StyleProp, StyleSheet, View, ViewStyle } from 'react-native';
 import { Edge, SafeAreaView } from 'react-native-safe-area-context';
-import { colors, degradados, layout, spacing } from '@/theme';
+import { useEsMovil } from '@/hooks/useEsMovil';
+import { layout, spacing, type NombreFondo } from '@/theme';
+import { ALTO_BARRA_MOVIL, ALTO_BARRA_WEB } from './BarraPestanas';
+import { Fondo, type Burbuja } from './Fondo';
 
 type Props = {
   children: ReactNode;
   scroll?: boolean;
   bordes?: Edge[];
-  fondo?: 'fondo' | 'crema' | 'blanco';
+  tono?: NombreFondo;
+  burbujas?: Burbuja[];
   anchoMaximo?: number;
   centrado?: boolean;
+  pestanas?: boolean; // deja libre el espacio de la barra flotante (arriba en web, abajo en el celular)
+  estiloContenido?: StyleProp<ViewStyle>;
+  // Se mantienen por compatibilidad con pantallas viejas
+  fondo?: 'fondo' | 'crema' | 'blanco';
   degradado?: 'fondo' | 'azul';
 };
 
+// Pantalla con el fondo de su vista (degradado, aurora y burbujas) y el contenido centrado
 export function Screen({
   children,
   scroll = true,
   bordes = ['top'],
-  fondo = 'fondo',
+  tono,
+  burbujas,
   anchoMaximo = layout.anchoMaximo,
   centrado = false,
-  degradado = 'fondo',
+  pestanas = false,
+  estiloContenido,
+  degradado,
 }: Props) {
+  const esMovil = useEsMovil();
+  const fondo = tono ?? (degradado === 'azul' ? 'plata' : 'crema');
+  const espacio = pestanas
+    ? esMovil
+      ? { paddingBottom: ALTO_BARRA_MOVIL + 16 }
+      : { paddingTop: ALTO_BARRA_WEB + 14 }
+    : null;
+
   const contenido = (
-    <View style={[styles.contenido, { maxWidth: anchoMaximo }, !scroll && styles.lleno]}>
+    <View style={[styles.contenido, { maxWidth: anchoMaximo }, !scroll && styles.lleno, espacio, estiloContenido]}>
       {children}
     </View>
   );
 
   return (
-    <SafeAreaView
-      style={[
-        styles.pantalla,
-        { backgroundColor: colors[fondo] },
-        fondo === 'fondo' && (degradado === 'azul' ? degradados.fondoAzul : degradados.fondo),
-      ]}
-      edges={bordes}
-    >
-      {scroll ? (
-        <ScrollView
-          contentContainerStyle={[styles.scroll, centrado && styles.centrado]}
-          keyboardShouldPersistTaps="handled"
-        >
-          {contenido}
-        </ScrollView>
-      ) : (
-        contenido
-      )}
-    </SafeAreaView>
+    <View style={styles.pantalla}>
+      <Fondo tono={fondo} burbujas={burbujas} />
+      <SafeAreaView style={styles.pantalla} edges={bordes}>
+        {scroll ? (
+          <ScrollView
+            contentContainerStyle={[styles.scroll, centrado && styles.centrado]}
+            keyboardShouldPersistTaps="handled"
+          >
+            {contenido}
+          </ScrollView>
+        ) : (
+          contenido
+        )}
+      </SafeAreaView>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  pantalla: {
-    flex: 1,
-  },
-  scroll: {
-    flexGrow: 1,
-  },
-  centrado: {
-    justifyContent: 'center',
-  },
+  pantalla: { flex: 1 },
+  scroll: { flexGrow: 1 },
+  centrado: { justifyContent: 'center' },
   contenido: {
     width: '100%',
     alignSelf: 'center',
     padding: spacing.md,
     gap: spacing.md,
   },
-  lleno: {
-    flex: 1,
-  },
+  lleno: { flex: 1 },
 });

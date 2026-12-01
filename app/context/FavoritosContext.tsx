@@ -14,6 +14,7 @@ type FavoritosContextValue = {
   esFavorito: (eventoId: number) => boolean;
   estaEnPlan: (eventoId: number) => boolean;
   totalFavoritos: number;
+  totalEnPlan: number;
   alternarFavorito: (eventoId: number) => Promise<void>;
   alternarPlan: (eventoId: number) => Promise<void>;
   recargar: () => void;
@@ -113,6 +114,7 @@ export function FavoritosProvider({ children }: { children: ReactNode }) {
     esFavorito: (eventoId) => favoritos.has(eventoId),
     estaEnPlan: (eventoId) => enPlan.has(eventoId),
     totalFavoritos: favoritos.size,
+    totalEnPlan: enPlan.size,
     alternarFavorito,
     alternarPlan,
     recargar: () => setIntento((n) => n + 1),

@@ -3,3 +3,19 @@ export { fonts, fuentesACargar, text } from './typography';
 export { layout, radius, spacing } from './spacing';
 export { shadows } from './shadows';
 export { degradados } from './degradados';
+export {
+  acentos,
+  capasPorDefecto,
+  type CapaWeb,
+  brillos,
+  fondoCss,
+  fondos,
+  textoAcento,
+  vertical,
+  vidrio,
+  type NombreAcento,
+  type NombreBrillo,
+  type NombreFondo,
+} from './aero';
+export { trazos, type NombreIcono } from './trazos';
+export { estiloCategorias } from './categorias';

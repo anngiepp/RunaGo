@@ -1,12 +1,10 @@
 import { useCallback, useEffect, useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
-import Ionicons from '@expo/vector-icons/Ionicons';
+import { StyleSheet } from 'react-native';
 import { useLocalSearchParams } from 'expo-router';
-import { Alerta, Button, Cargando, DetalleRuta, Screen } from '@/components';
+import { Button, Cargando, DetalleRuta, EstadoVista, Screen } from '@/components';
 import { ApiError } from '@/lib/api';
 import { volver } from '@/lib/navegacion';
 import { agregarRutaAlPlan, obtenerRuta } from '@/services/rutas';
-import { colors, spacing, text } from '@/theme';
 import type { RutaDetalle } from '@/types';
 
 export default function DetalleRutaPopularScreen() {
@@ -42,20 +40,17 @@ export default function DetalleRutaPopularScreen() {
 
   if (!ruta) {
     return (
-      <Screen>
-        <View style={styles.estado}>
-          <Ionicons
-            name={noExiste ? 'search-outline' : 'cloud-offline-outline'}
-            size={40}
-            color={colors.primario}
-          />
-          <Text style={text.tituloMd}>
-            {noExiste ? 'No encontramos esa ruta' : 'No pudimos cargar la ruta'}
-          </Text>
-          {!noExiste ? <Alerta mensaje={error} /> : null}
-          {!noExiste ? <Button titulo="Reintentar" onPress={reintentar} /> : null}
-          <Button titulo="Volver" variante="contorno" onPress={volver} />
-        </View>
+      <Screen tono="lavanda" estiloContenido={styles.contenido}>
+        <EstadoVista
+          icono={noExiste ? 'search' : 'cloud'}
+          texto={noExiste ? 'No encontramos esa' : 'Algo salió'}
+          acento={noExiste ? 'ruta' : 'mal'}
+          color={noExiste ? 'lila' : 'rojo'}
+          mensaje={noExiste ? 'Puede que ya no exista. Vuelve a Rutas para ver otras.' : error}
+        >
+          {!noExiste ? <Button titulo="Reintentar" iconoIzquierda="retry" onPress={reintentar} /> : null}
+          <Button titulo="Volver" variante="secundario" onPress={volver} />
+        </EstadoVista>
       </Screen>
     );
   }
@@ -81,10 +76,5 @@ export default function DetalleRutaPopularScreen() {
 }
 
 const styles = StyleSheet.create({
-  estado: {
-    minHeight: 320,
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: spacing.md,
-  },
+  contenido: { paddingTop: 40 },
 });

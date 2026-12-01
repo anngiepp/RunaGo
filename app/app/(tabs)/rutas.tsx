@@ -1,15 +1,18 @@
-import { ComponentProps, useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import Ionicons from '@expo/vector-icons/Ionicons';
 import { router, useFocusEffect } from 'expo-router';
 import {
   Alerta,
+  AvatarManzana,
+  Brillo,
   Button,
   Cargando,
+  Icono,
   PideSesion,
   Screen,
   Segmentado,
   TarjetaRuta,
+  Titulo,
 } from '@/components';
 import { useEsMovil } from '@/hooks/useEsMovil';
 import { ApiError } from '@/lib/api';
@@ -20,7 +23,7 @@ import {
   listarSugeridas,
   recordarSugeridas,
 } from '@/services/rutas';
-import { colors, spacing, text } from '@/theme';
+import { fonts, vertical, type NombreIcono } from '@/theme';
 import type { PaginaRutas, RutaResumen, RutaSugerida } from '@/types';
 
 type Seccion = 'cerca' | 'populares' | 'guardadas';
@@ -32,7 +35,7 @@ function Estado({
   boton,
   onPress,
 }: {
-  icono: ComponentProps<typeof Ionicons>['name'];
+  icono: NombreIcono;
   titulo: string;
   mensaje?: string;
   boton?: string;
@@ -40,10 +43,13 @@ function Estado({
 }) {
   return (
     <View style={styles.estado}>
-      <Ionicons name={icono} size={40} color={colors.primario} />
-      <Text style={[text.subtitulo, styles.centro]}>{titulo}</Text>
-      {mensaje ? <Text style={[text.cuerpo, styles.centroSuave]}>{mensaje}</Text> : null}
-      {boton && onPress ? <Button titulo={boton} variante="contorno" onPress={onPress} /> : null}
+      <View style={[styles.ilustracion, vertical('#EFE6FD', '#C9ADF5')]}>
+        <Brillo />
+        <Icono nombre={icono} tamano={54} color="#3A2E39" grosor={1.8} />
+      </View>
+      <Text style={styles.tituloEstado}>{titulo}</Text>
+      {mensaje ? <Text style={styles.textoEstado}>{mensaje}</Text> : null}
+      {boton && onPress ? <Button titulo={boton} onPress={onPress} /> : null}
     </View>
   );
 }
@@ -66,7 +72,7 @@ function ErrorConReintento({
   return (
     <View style={styles.estado}>
       <Alerta mensaje={mensaje} />
-      <Button titulo="Reintentar" variante="contorno" onPress={onReintentar} />
+      <Button titulo="Reintentar" variante="contorno" iconoIzquierda="retry" onPress={onReintentar} />
     </View>
   );
 }
@@ -74,7 +80,8 @@ function ErrorConReintento({
 function CercaDeTi({ onVerPopulares }: { onVerPopulares: () => void }) {
   const esMovil = useEsMovil();
   // En web las rutas van de dos en dos
-  const anchoTarjeta = esMovil ? undefined : styles.mitad;
+  const anchoTarjeta = esMovil ? undefined : styles.tercio;
+  const compacta = (i: number) => esMovil && i > 0;
   const [rutas, setRutas] = useState<RutaSugerida[]>([]);
   const [cargando, setCargando] = useState(true);
   const [sinPermiso, setSinPermiso] = useState('');
@@ -111,7 +118,7 @@ function CercaDeTi({ onVerPopulares }: { onVerPopulares: () => void }) {
   if (sinPermiso) {
     return (
       <Estado
-        icono="location-outline"
+        icono="locate"
         titulo={sinPermiso}
         mensaje="Usamos tu ubicación solo para armar rutas con eventos a 5 km o menos. No la guardamos."
         boton="Reintentar"
@@ -123,7 +130,7 @@ function CercaDeTi({ onVerPopulares }: { onVerPopulares: () => void }) {
   if (rutas.length === 0) {
     return (
       <Estado
-        icono="map-outline"
+        icono="map"
         titulo="No hay eventos a 5 km de ti esta semana"
         mensaje="Mira las rutas populares o vuelve a intentarlo desde otro lugar."
         boton="Ver rutas populares"
@@ -134,12 +141,13 @@ function CercaDeTi({ onVerPopulares }: { onVerPopulares: () => void }) {
 
   return (
     <View style={[styles.lista, !esMovil && styles.listaWeb]}>
-      <Text style={[text.cuerpoSm, styles.anchoCompleto]}>
+      <Text style={[styles.nota, styles.anchoCompleto]}>
         Rutas armadas con eventos a 5 km o menos de ti, en los próximos 7 días.
       </Text>
       {rutas.map((ruta, i) => (
         <TarjetaRuta
           style={anchoTarjeta}
+          compacta={compacta(i)}
           key={`${ruta.nombre}-${i}`}
           nombre={ruta.nombre}
           motivo={ruta.motivo}
@@ -153,6 +161,8 @@ function CercaDeTi({ onVerPopulares }: { onVerPopulares: () => void }) {
             titulo: evento.titulo,
             fechaInicio: evento.fechaInicio,
             distrito: evento.lugar.distrito,
+            categoria: evento.categoria,
+            imagenUrl: evento.imagenUrl,
           }))}
           totalEventos={ruta.totalEventos}
           tipo={ruta.tipo}
@@ -168,7 +178,8 @@ function CercaDeTi({ onVerPopulares }: { onVerPopulares: () => void }) {
 function Populares() {
   const esMovil = useEsMovil();
   // En web las rutas van de dos en dos
-  const anchoTarjeta = esMovil ? undefined : styles.mitad;
+  const anchoTarjeta = esMovil ? undefined : styles.tercio;
+  const compacta = (i: number) => esMovil && i > 0;
   const [datos, setDatos] = useState<PaginaRutas>();
   const [cargando, setCargando] = useState(true);
   const [cargandoMas, setCargandoMas] = useState(false);
@@ -214,7 +225,7 @@ function Populares() {
   if (!datos || datos.rutas.length === 0) {
     return (
       <Estado
-        icono="trail-sign-outline"
+        icono="route"
         titulo="Todavía no hay rutas populares"
         mensaje="Vuelve pronto: aquí aparecerán las salidas armadas por RunaGo."
       />
@@ -224,9 +235,10 @@ function Populares() {
   return (
     <View style={[styles.lista, !esMovil && styles.listaWeb]}>
       {error ? <Alerta mensaje={error} /> : null}
-      {datos.rutas.map((ruta) => (
+      {datos.rutas.map((ruta, i) => (
         <TarjetaRuta
           style={anchoTarjeta}
+          compacta={compacta(i)}
           key={ruta.id}
           nombre={ruta.nombre}
           subtitulo={ruta.descripcion}
@@ -254,7 +266,8 @@ function Populares() {
 function Guardadas({ onVerPopulares }: { onVerPopulares: () => void }) {
   const esMovil = useEsMovil();
   // En web las rutas van de dos en dos
-  const anchoTarjeta = esMovil ? undefined : styles.mitad;
+  const anchoTarjeta = esMovil ? undefined : styles.tercio;
+  const compacta = (i: number) => esMovil && i > 0;
   const [rutas, setRutas] = useState<RutaResumen[]>([]);
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState('');
@@ -290,7 +303,7 @@ function Guardadas({ onVerPopulares }: { onVerPopulares: () => void }) {
   if (rutas.length === 0) {
     return (
       <Estado
-        icono="bookmark-outline"
+        icono="route"
         titulo="Aún no guardas rutas"
         mensaje="Abre una ruta popular y toca “Guardar ruta” para tenerla a mano."
         boton="Ver rutas populares"
@@ -301,9 +314,10 @@ function Guardadas({ onVerPopulares }: { onVerPopulares: () => void }) {
 
   return (
     <View style={[styles.lista, !esMovil && styles.listaWeb]}>
-      {rutas.map((ruta) => (
+      {rutas.map((ruta, i) => (
         <TarjetaRuta
           style={anchoTarjeta}
+          compacta={compacta(i)}
           key={ruta.id}
           nombre={ruta.nombre}
           subtitulo={ruta.descripcion}
@@ -324,63 +338,74 @@ export default function RutasScreen() {
   const esMovil = useEsMovil();
   const [seccion, setSeccion] = useState<Seccion>('cerca');
 
-  return (
-    <Screen anchoMaximo={esMovil ? undefined : 1120}>
-      <Text style={text.tituloXl}>
-        Rutas para <Text style={text.acento}>salir</Text>
-      </Text>
-      <Text style={[text.cuerpo, styles.intro]}>
-        Salidas de un día o de una semana, con el tiempo entre cada parada.
-      </Text>
+  const segmentado = (
+    <Segmentado
+      opciones={[
+        { valor: 'cerca', etiqueta: 'Cerca de ti' },
+        { valor: 'populares', etiqueta: 'Populares' },
+        { valor: 'guardadas', etiqueta: 'Guardadas' },
+      ]}
+      valor={seccion}
+      onCambiar={setSeccion}
+      style={!esMovil && styles.segWeb}
+    />
+  );
 
-      <Segmentado
-        opciones={[
-          { valor: 'cerca', etiqueta: 'Cerca de ti', icono: 'navigate-outline' },
-          { valor: 'populares', etiqueta: 'Populares', icono: 'flame-outline' },
-          { valor: 'guardadas', etiqueta: 'Guardadas', icono: 'bookmark-outline' },
-        ]}
-        valor={seccion}
-        onCambiar={setSeccion}
-      />
+  return (
+    <Screen tono="lavanda" pestanas anchoMaximo={esMovil ? undefined : 1440} estiloContenido={esMovil ? styles.contenidoMovil : styles.contenidoWeb}>
+      {esMovil ? (
+        <>
+          <View style={styles.cabecera}>
+            <Titulo texto="Rutas para" acento="recorrer" color="lila" tamano={26} />
+            <AvatarManzana tamano={42} onPress={() => router.push('/perfil')} />
+          </View>
+          <Text style={styles.intro}>Planes armados parada por parada, con cómo llegar en transporte.</Text>
+          {segmentado}
+        </>
+      ) : (
+        <View style={styles.cabeceraWeb}>
+          <View style={styles.flex}>
+            <Titulo texto="Rutas para" acento="recorrer" color="lila" tamano={44} />
+            <Text style={styles.introWeb}>Planes armados parada por parada, con cómo llegar en transporte.</Text>
+          </View>
+          {segmentado}
+        </View>
+      )}
 
       {seccion === 'cerca' ? <CercaDeTi onVerPopulares={() => setSeccion('populares')} /> : null}
       {seccion === 'populares' ? <Populares /> : null}
-      {seccion === 'guardadas' ? (
-        <Guardadas onVerPopulares={() => setSeccion('populares')} />
-      ) : null}
+      {seccion === 'guardadas' ? <Guardadas onVerPopulares={() => setSeccion('populares')} /> : null}
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  intro: {
-    color: colors.textoSuave,
-  },
-  lista: {
-    gap: spacing.md,
-  },
-  listaWeb: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-  },
-  mitad: {
-    width: '48.9%',
-  },
-  anchoCompleto: {
-    width: '100%',
-  },
-  estado: {
-    minHeight: 260,
+  flex: { flex: 1 },
+  contenidoMovil: { paddingHorizontal: 18, paddingTop: 18, gap: 12 },
+  contenidoWeb: { paddingHorizontal: 56, paddingBottom: 40, gap: 22 },
+  cabecera: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  cabeceraWeb: { flexDirection: 'row', alignItems: 'flex-end', gap: 20 },
+  intro: { fontFamily: fonts.semibold, fontSize: 12.5, color: '#7A6874', marginTop: -6 },
+  introWeb: { fontFamily: fonts.semibold, fontSize: 15, color: '#7A6874', marginTop: 6 },
+  segWeb: { width: 390 },
+  nota: { fontFamily: fonts.semibold, fontSize: 12, color: '#7A6874' },
+  lista: { gap: 10 },
+  listaWeb: { flexDirection: 'row', flexWrap: 'wrap', gap: 20 },
+  tercio: { width: '31.9%' },
+  anchoCompleto: { width: '100%' },
+  estado: { minHeight: 300, alignItems: 'center', justifyContent: 'center', gap: 12, paddingHorizontal: 24 },
+  ilustracion: {
+    width: 120,
+    height: 120,
+    borderRadius: 38,
     alignItems: 'center',
     justifyContent: 'center',
-    gap: spacing.md,
-    paddingHorizontal: spacing.lg,
+    overflow: 'hidden',
+    borderWidth: 3,
+    borderColor: '#FFFFFF',
+    boxShadow: '0px 18px 30px rgba(80, 100, 130, 0.18), inset 0px -8px 14px rgba(0,0,0,0.06)',
+    marginBottom: 8,
   },
-  centro: {
-    textAlign: 'center',
-  },
-  centroSuave: {
-    textAlign: 'center',
-    color: colors.textoSuave,
-  },
+  tituloEstado: { fontFamily: fonts.extrabold, fontSize: 21, color: '#3A2E39', textAlign: 'center' },
+  textoEstado: { fontFamily: fonts.semibold, fontSize: 13, lineHeight: 20, color: '#7A6874', textAlign: 'center' },
 });

@@ -2,34 +2,57 @@ import { useEffect, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { useAuth } from '@/context/AuthContext';
 import { useRetrasado } from '@/hooks/useRetrasado';
-import { nombreRol } from '@/lib/formato';
-import { cambiarEstadoUsuario, listarUsuarios } from '@/services/admin';
-import { colors, spacing, text } from '@/theme';
-import type { Rol, UsuarioAdmin } from '@/types';
+import { fechaLarga, iniciales, miles, nombreRol } from '@/lib/formato';
+import { cambiarEstadoUsuario, listarUsuarios, obtenerResumen } from '@/services/admin';
+import { fondoCss, fonts, vidrio } from '@/theme';
+import type { ResumenAdmin, Rol, UsuarioAdmin } from '@/types';
+import { BuscadorAdmin, CabeceraTabla, EncabezadoAdmin, Paginacion, POR_PAGINA, estilosTabla } from './AdminComun';
 import { Alerta } from './Alerta';
 import { Button } from './Button';
-import { Card } from './Card';
 import { Cargando } from './Cargando';
-import { Chip } from './Chip';
-import { Input } from './Input';
 import { Insignia } from './Insignia';
+import { Segmentado } from './Segmentado';
 
-const filtrosRol: { valor?: Rol; etiqueta: string }[] = [
-  { etiqueta: 'Todos' },
-  { valor: 'EXPLORADOR', etiqueta: 'Exploradores' },
-  { valor: 'ORGANIZADOR', etiqueta: 'Organizadores' },
-  { valor: 'ADMIN', etiqueta: 'Administradores' },
+type Filtro = 'todos' | 'EXPLORADOR' | 'ORGANIZADOR' | 'desactivados';
+
+const coloresAvatar = ['#E8635B', '#4AA6DC', '#9A7BE0', '#F2A03D', '#3FBFAE', '#E37B6E', '#7CBF45', '#E06B8C', '#5A7AA0'];
+
+function Avatar({ nombre, id }: { nombre: string; id: number }) {
+  const color = coloresAvatar[id % coloresAvatar.length];
+  return (
+    <View style={[styles.avatar, fondoCss(`radial-gradient(circle at 35% 30%, #FFFFFF55, ${color} 60%)`), { backgroundColor: color }]}>
+      <Text style={styles.iniciales}>{iniciales(nombre)}</Text>
+    </View>
+  );
+}
+
+const columnas = [
+  { texto: 'USUARIO', flex: 3 },
+  { texto: 'ROL', flex: 1.5 },
+  { texto: 'PLAN', flex: 1.1 },
+  { texto: 'SE UNIÓ', flex: 1.3 },
+  { texto: 'ESTADO', flex: 1.3 },
+  { texto: 'ACCIÓN', flex: 1.3, derecha: true },
 ];
 
 export function AdminUsuarios() {
   const { usuario: yo } = useAuth();
   const [texto, setTexto] = useState('');
-  const [rol, setRol] = useState<Rol>();
+  const [filtro, setFiltro] = useState<Filtro>('todos');
   const [usuarios, setUsuarios] = useState<UsuarioAdmin[]>();
+  const [resumen, setResumen] = useState<ResumenAdmin>();
   const [error, setError] = useState('');
   const [cambiando, setCambiando] = useState<number>();
   const [intento, setIntento] = useState(0);
+  const [pagina, setPagina] = useState(1);
   const textoBuscado = useRetrasado(texto.trim());
+  const rol: Rol | undefined = filtro === 'EXPLORADOR' || filtro === 'ORGANIZADOR' ? filtro : undefined;
+
+  useEffect(() => {
+    obtenerResumen()
+      .then(setResumen)
+      .catch(() => undefined);
+  }, []);
 
   useEffect(() => {
     let vigente = true;
@@ -38,6 +61,7 @@ export function AdminUsuarios() {
         if (!vigente) return;
         setUsuarios(lista);
         setError('');
+        setPagina(1);
       })
       .catch((e: Error) => vigente && setError(e.message));
     return () => {
@@ -50,9 +74,7 @@ export function AdminUsuarios() {
     setError('');
     try {
       await cambiarEstadoUsuario(usuario.id, !usuario.activo);
-      setUsuarios((lista) =>
-        lista?.map((item) => (item.id === usuario.id ? { ...item, activo: !item.activo } : item)),
-      );
+      setUsuarios((lista) => lista?.map((item) => (item.id === usuario.id ? { ...item, activo: !item.activo } : item)));
     } catch (e) {
       setError(e instanceof Error ? e.message : 'No pudimos cambiar la cuenta');
     } finally {
@@ -60,105 +82,99 @@ export function AdminUsuarios() {
     }
   }
 
+  const lista = (usuarios ?? []).filter((u) => filtro !== 'desactivados' || !u.activo);
+  const visibles = lista.slice((pagina - 1) * POR_PAGINA, pagina * POR_PAGINA);
+  const u = resumen?.usuarios;
+
   return (
-    <View style={styles.contenedor}>
-      <Input
-        etiqueta="Buscar usuarios"
-        icono="search-outline"
-        placeholder="Nombre o correo"
-        value={texto}
-        onChangeText={setTexto}
-        autoCapitalize="none"
+    <>
+      <EncabezadoAdmin
+        texto="Gestiona los"
+        acento="usuarios"
+        detalle={u ? `${miles(u.total)} cuentas · ${miles(u.EXPLORADOR)} exploradores · ${miles(u.ORGANIZADOR)} organizadores` : undefined}
       />
-      <View style={styles.chips}>
-        {filtrosRol.map((filtro) => (
-          <Chip
-            key={filtro.etiqueta}
-            etiqueta={filtro.etiqueta}
-            seleccionado={filtro.valor === rol}
-            onPress={() => setRol(filtro.valor)}
-          />
-        ))}
+      <View style={styles.filaFiltros}>
+        <Segmentado
+          opciones={[
+            { valor: 'todos' as Filtro, etiqueta: u ? `Todos · ${miles(u.total)}` : 'Todos' },
+            { valor: 'EXPLORADOR' as Filtro, etiqueta: 'Exploradores' },
+            { valor: 'ORGANIZADOR' as Filtro, etiqueta: 'Organizadores' },
+            { valor: 'desactivados' as Filtro, etiqueta: u ? `Desactivados · ${u.desactivados}` : 'Desactivados' },
+          ]}
+          valor={filtro}
+          onCambiar={setFiltro}
+          style={styles.segmento}
+        />
+        <BuscadorAdmin valor={texto} onCambiar={setTexto} placeholder="Buscar por nombre o correo" />
       </View>
-      {error ? (
-        <View style={styles.estado}>
-          <Alerta mensaje={error} />
-          {!usuarios ? (
-            <Button
-              titulo="Reintentar"
-              variante="contorno"
-              onPress={() => setIntento((numero) => numero + 1)}
-            />
-          ) : null}
-        </View>
-      ) : null}
-      {!usuarios ? (
-        error ? null : (
-          <Cargando mensaje="Cargando usuarios..." />
-        )
-      ) : usuarios.length === 0 ? (
-        <Text style={[text.cuerpo, styles.vacio]}>No hay usuarios con esos filtros.</Text>
-      ) : (
-        <>
-          <Text style={text.cuerpoSm}>
-            {usuarios.length} {usuarios.length === 1 ? 'usuario' : 'usuarios'}
-            {usuarios.length === 100 ? ' (se muestran los 100 más recientes)' : ''}
-          </Text>
-          {usuarios.map((usuario) => (
-            <Card key={usuario.id} style={styles.fila}>
-              <View style={styles.datos}>
-                <Text style={text.subtitulo}>{usuario.nombre}</Text>
-                <Text style={text.cuerpoSm}>{usuario.correo}</Text>
-                <View style={styles.chips}>
-                  <Insignia texto={nombreRol(usuario.rol)} />
-                  {usuario.plan ? <Insignia texto={`Plan ${usuario.plan}`} /> : null}
-                  <Insignia texto={usuario.activo ? 'Activo' : 'Desactivado'} />
+      {error ? <Alerta mensaje={error} /> : null}
+      <View style={[estilosTabla.tabla, vidrio]}>
+        <CabeceraTabla columnas={columnas} />
+        {!usuarios ? (
+          error ? (
+            <Button titulo="Reintentar" variante="secundario" iconoIzquierda="retry" onPress={() => setIntento((n) => n + 1)} />
+          ) : (
+            <Cargando mensaje="Cargando usuarios..." />
+          )
+        ) : visibles.length === 0 ? (
+          <Text style={[estilosTabla.celdaSuave, styles.vacio]}>No hay usuarios con esos filtros.</Text>
+        ) : (
+          visibles.map((usuario) => (
+            <View key={usuario.id} style={estilosTabla.fila}>
+              <View style={[styles.colUsuario, !usuario.activo && estilosTabla.apagada]}>
+                <Avatar nombre={usuario.nombre} id={usuario.id} />
+                <View style={styles.flex}>
+                  <Text style={estilosTabla.principal} numberOfLines={1}>
+                    {usuario.nombre}
+                  </Text>
+                  <Text style={estilosTabla.secundario} numberOfLines={1}>
+                    {usuario.correo}
+                  </Text>
                 </View>
               </View>
-              {usuario.id === yo?.id ? (
-                <Text style={text.cuerpoSm}>Eres tú</Text>
-              ) : (
-                <Button
-                  titulo={usuario.activo ? 'Desactivar' : 'Activar'}
-                  variante={usuario.activo ? 'peligro' : 'primario'}
-                  cargando={cambiando === usuario.id}
-                  onPress={() => alternar(usuario)}
-                />
-              )}
-            </Card>
-          ))}
-        </>
-      )}
-    </View>
+              <View style={[{ flex: 1.5 }, !usuario.activo && estilosTabla.apagada]}>
+                <Insignia texto={nombreRol(usuario.rol)} />
+              </View>
+              <Text style={[estilosTabla.celda, { flex: 1.1 }]}>{usuario.plan ?? (usuario.rol === 'ADMIN' ? '—' : 'Gratuito')}</Text>
+              <Text style={[estilosTabla.celdaSuave, { flex: 1.3 }]}>{fechaLarga(usuario.creadoEn)}</Text>
+              <View style={[styles.estado, { flex: 1.3 }]}>
+                <View style={[styles.punto, { backgroundColor: usuario.activo ? '#5EA832' : '#CFC7CC' }]} />
+                <Text style={estilosTabla.celda}>{usuario.activo ? 'Activa' : 'Desactivada'}</Text>
+              </View>
+              <View style={styles.colAccion}>
+                {usuario.id === yo?.id ? (
+                  <Text style={estilosTabla.celdaSuave}>Eres tú</Text>
+                ) : (
+                  <Button
+                    titulo={usuario.activo ? 'Desactivar' : 'Activar'}
+                    variante={usuario.activo ? 'peligro' : 'primario'}
+                    tamano="sm"
+                    iconoIzquierda={usuario.activo ? 'ban' : 'check'}
+                    cargando={cambiando === usuario.id}
+                    onPress={() => alternar(usuario)}
+                  />
+                )}
+              </View>
+            </View>
+          ))
+        )}
+        {usuarios && lista.length > 0 ? <Paginacion total={lista.length} pagina={pagina} onCambiar={setPagina} /> : null}
+      </View>
+      {usuarios && usuarios.length === 100 ? <Text style={styles.nota}>Se muestran las 100 cuentas más recientes. Usa el buscador para encontrar otras.</Text> : null}
+    </>
   );
 }
 
 const styles = StyleSheet.create({
-  contenedor: {
-    gap: spacing.md,
-  },
-  chips: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: spacing.sm,
-  },
-  estado: {
-    gap: spacing.sm,
-  },
-  vacio: {
-    color: colors.textoSuave,
-  },
-  fila: {
-    padding: spacing.md,
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: spacing.md,
-  },
-  datos: {
-    flex: 1,
-    minWidth: 220,
-    gap: spacing.xs,
-  },
+  flex: { flex: 1, minWidth: 0 },
+  filaFiltros: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 16 },
+  segmento: { width: 620 },
+  colUsuario: { flex: 3, flexDirection: 'row', alignItems: 'center', gap: 12 },
+  avatar: { width: 42, height: 42, borderRadius: 21, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: '#FFFFFF', boxShadow: '0px 4px 10px rgba(0,0,0,0.12)' },
+  iniciales: { fontFamily: fonts.extrabold, fontSize: 14, color: '#FFFFFF' },
+  estado: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  punto: { width: 9, height: 9, borderRadius: 5 },
+  colAccion: { flex: 1.3, alignItems: 'flex-end' },
+  vacio: { padding: 20, textAlign: 'center' },
+  nota: { fontFamily: fonts.semibold, fontSize: 12, color: '#7A6874' },
 });

@@ -1,13 +1,12 @@
 import { useEffect } from 'react';
-import { Text } from 'react-native';
 import { useFonts } from 'expo-font';
 import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
-import { Alerta, Button, Cargando, Screen } from '@/components';
+import { Button, Cargando, EstadoVista, Screen } from '@/components';
 import { AuthProvider, useAuth } from '@/context/AuthContext';
 import { FavoritosProvider } from '@/context/FavoritosContext';
-import { colors, fonts, fuentesACargar, text } from '@/theme';
+import { colors, fonts, fuentesACargar } from '@/theme';
 
 SplashScreen.preventAutoHideAsync();
 
@@ -15,15 +14,24 @@ function Navegacion() {
   const { usuario, estado, reintentar } = useAuth();
 
   if (estado === 'cargando') {
-    return <Cargando mensaje="Revisando tu sesión..." />;
+    return (
+      <Screen tono="rosado" centrado scroll={false} estiloContenido={{ justifyContent: 'center', alignItems: 'center' }}>
+        <Cargando mensaje="Revisando tu sesión..." />
+      </Screen>
+    );
   }
 
   if (estado === 'error') {
     return (
-      <Screen centrado anchoMaximo={480}>
-        <Text style={text.tituloMd}>No pudimos abrir tu sesión</Text>
-        <Alerta mensaje="No pudimos conectar. Revisa tu internet e inténtalo de nuevo" />
-        <Button titulo="Reintentar" onPress={reintentar} />
+      <Screen tono="rosado" centrado anchoMaximo={480}>
+        <EstadoVista
+          icono="cloud"
+          texto="Algo salió"
+          acento="mal"
+          mensaje="No pudimos abrir tu sesión. Revisa tu conexión a internet e inténtalo otra vez."
+        >
+          <Button titulo="Reintentar" iconoIzquierda="retry" onPress={reintentar} />
+        </EstadoVista>
       </Screen>
     );
   }
@@ -36,7 +44,7 @@ function Navegacion() {
     <Stack
       screenOptions={{
         headerShown: false,
-        contentStyle: { backgroundColor: colors.fondo },
+        contentStyle: { backgroundColor: '#FFF8F4' },
         headerStyle: { backgroundColor: '#FFF7E5' },
         headerShadowVisible: false,
         headerTintColor: colors.texto,
@@ -61,17 +69,11 @@ function Navegacion() {
         <Stack.Screen name="panel" />
       </Stack.Protected>
       <Stack.Protected guard={esOrganizador}>
-        <Stack.Screen
-          name="organizador/nuevo"
-          options={{ headerShown: true, title: 'Nuevo evento' }}
-        />
-        <Stack.Screen
-          name="organizador/[id]"
-          options={{ headerShown: true, title: 'Editar evento' }}
-        />
+        <Stack.Screen name="organizador/nuevo" options={{ title: 'Nuevo evento' }} />
+        <Stack.Screen name="organizador/[id]" options={{ title: 'Editar evento' }} />
       </Stack.Protected>
       <Stack.Protected guard={(esExplorador && !necesitaIntereses) || esOrganizador}>
-        <Stack.Screen name="membresia" options={{ headerShown: true, title: 'Membresía' }} />
+        <Stack.Screen name="membresia" options={{ title: 'Membresía' }} />
       </Stack.Protected>
       {/* Sin guardia y al final: si fuera primera, el router la abriría después de cualquier login.
           La pantalla misma manda a cada quien a su lugar si ya tiene sesión */}

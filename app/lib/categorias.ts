@@ -1,25 +1,16 @@
-import { coloresCategoria } from '@/theme';
+import { estiloCategorias, type NombreIcono } from '@/theme';
 
-// Color pastel de cada categoría, como en las vistas. Si llega una nueva, queda en gris
-const colorPorCategoria: Record<string, keyof typeof coloresCategoria> = {
-  rock: 'rosa',
-  indie: 'lila',
-  jazz: 'azul',
-  electronica: 'azul',
-  'hip hop': 'amarillo',
-  'arte urbano': 'rosa',
-  gastronomia: 'durazno',
-  teatro: 'lila',
-  cine: 'lila',
-  ferias: 'amarillo',
-  'cultura andina': 'durazno',
-  deporte: 'verde',
-  bienestar: 'verde',
-  festivales: 'rosa',
-  'cultura general': 'azul',
-};
+type Estilo = { icono: NombreIcono; mosaico: readonly [string, string]; fondo: string; texto: string };
+
+// Si llega una categoría nueva, queda en gris con una etiqueta genérica
+const generico: Estilo = { icono: 'tag', mosaico: ['#EEF1F4', '#AAB8C6'], fondo: '#ECE7EA', texto: '#5A4A55' };
+
+export function estiloDeCategoria(nombre: string): Estilo {
+  const clave = nombre.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+  return (estiloCategorias as Record<string, Estilo>)[clave] ?? generico;
+}
 
 export function colorDeCategoria(nombre: string) {
-  const clave = nombre.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
-  return coloresCategoria[colorPorCategoria[clave] ?? 'gris'];
+  const { fondo, texto } = estiloDeCategoria(nombre);
+  return { fondo, texto };
 }

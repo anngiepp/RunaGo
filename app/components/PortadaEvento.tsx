@@ -1,45 +1,27 @@
-import { Image, Platform, StyleProp, StyleSheet, View, ViewStyle } from 'react-native';
-import Ionicons from '@expo/vector-icons/Ionicons';
-import { colorDeCategoria } from '@/lib/categorias';
-import { iconoDeInteres } from '@/lib/iconos';
+import { Image, StyleProp, StyleSheet, View, ViewStyle } from 'react-native';
+import { estiloDeCategoria } from '@/lib/categorias';
+import { vertical } from '@/theme';
+import { Icono } from './Icono';
 
 type Props = {
   imagenUrl: string | null;
   categoria: string;
   style?: StyleProp<ViewStyle>;
   tamanoIcono?: number;
+  gris?: boolean;
 };
 
-// Si el evento no tiene imagen, muestra un fondo pastel de su categoría con su ícono (no una foto inventada)
-export function PortadaEvento({ imagenUrl, categoria, style, tamanoIcono = 30 }: Props) {
-  const color = colorDeCategoria(categoria);
-  const degradado = `linear-gradient(140deg, ${color.fondo} 0%, #FFFFFF 140%)`;
+// Si el evento no tiene imagen, muestra el degradado de su categoría con su ícono (no una foto inventada)
+export function PortadaEvento({ imagenUrl, categoria, style, tamanoIcono = 30, gris = false }: Props) {
+  const cat = estiloDeCategoria(categoria);
   return (
-    <View
-      style={[
-        styles.portada,
-        { backgroundColor: color.fondo },
-        (Platform.OS === 'web'
-          ? { backgroundImage: degradado }
-          : { experimental_backgroundImage: degradado }) as ViewStyle,
-        style,
-      ]}
-    >
+    <View style={[styles.portada, vertical(cat.mosaico[0], cat.mosaico[1]), style]}>
       {imagenUrl ? (
-        <Image source={{ uri: imagenUrl }} style={StyleSheet.absoluteFill} resizeMode="cover" />
-      ) : (
-        <View
-          style={[
-            styles.icono,
-            {
-              width: tamanoIcono * 1.9,
-              height: tamanoIcono * 1.9,
-              borderRadius: tamanoIcono * 0.6,
-            },
-          ]}
-        >
-          <Ionicons name={iconoDeInteres(categoria)} size={tamanoIcono} color={color.texto} />
+        <View style={[StyleSheet.absoluteFill, gris && styles.gris]}>
+          <Image source={{ uri: imagenUrl }} style={StyleSheet.absoluteFill} resizeMode="cover" />
         </View>
+      ) : (
+        <Icono nombre={cat.icono} tamano={tamanoIcono} color="#2F2A3A" />
       )}
     </View>
   );
@@ -50,11 +32,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     overflow: 'hidden',
+    backgroundColor: '#EEE7EA',
   },
-  icono: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: 'rgba(255, 255, 255, 0.75)',
-    boxShadow: '0px 4px 12px rgba(58, 46, 57, 0.08)',
-  },
+  gris: { filter: 'grayscale(0.6)' },
 });

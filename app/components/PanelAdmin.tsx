@@ -1,28 +1,33 @@
-import { ComponentProps, useState } from 'react';
+import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import Ionicons from '@expo/vector-icons/Ionicons';
-import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
 import { useAuth } from '@/context/AuthContext';
 import { useEsMovil } from '@/hooks/useEsMovil';
-import { primerNombre } from '@/lib/formato';
-import { colors, degradados, fonts, radius, shadows, spacing, text } from '@/theme';
+import { fonts, vertical, vidrio, type NombreIcono } from '@/theme';
 import { AdminEventos } from './AdminEventos';
 import { AdminResumen } from './AdminResumen';
 import { AdminUsuarios } from './AdminUsuarios';
+import { AvatarManzana } from './AvatarManzana';
+import { Brillo } from './Brillo';
 import { Button } from './Button';
+import { Fondo } from './Fondo';
+import { Icono } from './Icono';
 import { Logo } from './Logo';
-import { Titulo } from './Titulo';
 import { SoloEscritorio } from './SoloEscritorio';
 
-type Seccion = 'resumen' | 'usuarios' | 'eventos';
-type NombreIcono = ComponentProps<typeof Ionicons>['name'];
+export type SeccionAdmin = 'resumen' | 'usuarios' | 'eventos';
 
-// Panel del administrador: resumen, usuarios y eventos
+const secciones: { valor: SeccionAdmin; etiqueta: string; icono: NombreIcono }[] = [
+  { valor: 'resumen', etiqueta: 'Resumen', icono: 'grid' },
+  { valor: 'usuarios', etiqueta: 'Usuarios', icono: 'users' },
+  { valor: 'eventos', etiqueta: 'Eventos', icono: 'cal' },
+];
+
+// Panel del administrador: barra lateral fija y el contenido a la derecha (solo web)
 export function PanelAdmin() {
   const { usuario, cerrarSesion } = useAuth();
   const esMovil = useEsMovil();
-  const [seccion, setSeccion] = useState<Seccion>('resumen');
+  const [seccion, setSeccion] = useState<SeccionAdmin>('resumen');
 
   // Al salir vuelve a su propio acceso, no al login normal
   async function salir() {
@@ -30,166 +35,84 @@ export function PanelAdmin() {
     router.replace('/admin');
   }
 
-  // Sin versión para celular
   if (esMovil) {
     return (
       <SoloEscritorio>
-        <Button titulo="Cerrar sesión" variante="contorno" onPress={salir} />
+        <Button titulo="Cerrar sesión" variante="secundario" iconoIzquierda="logout" onPress={salir} />
       </SoloEscritorio>
     );
   }
 
-  const secciones: { valor: Seccion; etiqueta: string; icono: NombreIcono; titulo: string }[] = [
-    { valor: 'resumen', etiqueta: 'Resumen', icono: 'grid-outline', titulo: 'Resumen de' },
-    { valor: 'usuarios', etiqueta: 'Usuarios', icono: 'people-outline', titulo: 'Usuarios de' },
-    { valor: 'eventos', etiqueta: 'Eventos', icono: 'calendar-outline', titulo: 'Eventos de' },
-  ];
-  const actual = secciones.find((item) => item.valor === seccion) ?? secciones[0];
-
-  // Como la vista web: barra lateral fija y el contenido a la derecha
   return (
-    <SafeAreaView style={[styles.pantalla, degradados.fondoAzul]} edges={['top', 'bottom']}>
-      <View style={[styles.lateral, shadows.dura]}>
+    <View style={styles.pantalla}>
+      <Fondo tono="plata" burbujas={[{ tamano: 80, x: '95%', y: '70%' }]} />
+      <View style={[styles.lateral, vidrio]}>
         <Logo />
-        <View style={styles.chipAdmin}>
-          <Ionicons name="shield-checkmark-outline" size={13} color="#3E5F86" />
+        <View style={[styles.chip, vertical('#DCE5F0', '#C3D2E4')]}>
+          <Icono nombre="shield" tamano={14} color="#2B4566" grosor={2.4} />
           <Text style={styles.textoChip}>Administración</Text>
         </View>
-        <View style={styles.menu} accessibilityRole="radiogroup">
+        <View style={styles.menu} accessibilityRole="tablist">
           {secciones.map((item) => {
             const activa = item.valor === seccion;
             return (
               <Pressable
                 key={item.valor}
                 onPress={() => setSeccion(item.valor)}
-                accessibilityRole="radio"
-                accessibilityState={{ checked: activa }}
-                accessibilityLabel={item.etiqueta}
-                style={[styles.item, activa && [degradados.verde, shadows.verde]]}
+                accessibilityRole="tab"
+                accessibilityState={{ selected: activa }}
+                style={[styles.item, activa && [vertical('#D6F2A6', '#8EC94F'), styles.itemActivo]]}
               >
-                <Ionicons
-                  name={item.icono}
-                  size={18}
-                  color={activa ? colors.sobreVerde : colors.texto}
-                />
-                <Text style={[styles.textoItem, activa && { color: colors.sobreVerde }]}>
-                  {item.etiqueta}
-                </Text>
+                {activa ? <Brillo /> : null}
+                <Icono nombre={item.icono} tamano={19} color={activa ? '#2E4A12' : '#3A2E39'} />
+                <Text style={[styles.textoItem, activa && styles.textoActivo]}>{item.etiqueta}</Text>
               </Pressable>
             );
           })}
         </View>
-        <View style={styles.pieLateral}>
-          <View style={[styles.cuenta, shadows.suave]}>
-            <Text style={text.subtitulo} numberOfLines={1}>
-              {usuario?.nombre}
-            </Text>
-            <Text style={text.cuerpoSm} numberOfLines={1}>
-              {usuario?.correo}
-            </Text>
+        <View style={styles.pie}>
+          <View style={styles.cuenta}>
+            <AvatarManzana tamano={46} />
+            <View style={styles.flex}>
+              <Text style={styles.nombre} numberOfLines={1}>
+                {usuario?.nombre}
+              </Text>
+              <Text style={styles.correo} numberOfLines={1}>
+                {usuario?.correo}
+              </Text>
+            </View>
           </View>
-          <Pressable
-            onPress={salir}
-            accessibilityRole="button"
-            accessibilityLabel="Cerrar sesión"
-            style={styles.salir}
-          >
-            <Ionicons name="log-out-outline" size={18} color={colors.error} />
+          <Pressable onPress={salir} accessibilityRole="button" style={styles.salir}>
+            <Icono nombre="logout" tamano={18} color="#C23A33" />
             <Text style={styles.textoSalir}>Cerrar sesión</Text>
           </Pressable>
         </View>
       </View>
       <ScrollView style={styles.flex} contentContainerStyle={styles.contenido}>
-        <View>
-          <Titulo texto={actual.titulo} acento="RunaGo" colorAcento={colors.azul} tamano="xl" />
-          <Text style={[text.cuerpo, styles.suave]}>
-            Hola, {primerNombre(usuario?.nombre ?? '')}. Así va la comunidad.
-          </Text>
-        </View>
-        {seccion === 'resumen' ? <AdminResumen /> : null}
+        {seccion === 'resumen' ? <AdminResumen onIr={setSeccion} /> : null}
         {seccion === 'usuarios' ? <AdminUsuarios /> : null}
         {seccion === 'eventos' ? <AdminEventos /> : null}
       </ScrollView>
-    </SafeAreaView>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  pantalla: {
-    flex: 1,
-    flexDirection: 'row',
-    gap: spacing.lg,
-    padding: spacing.lg,
-  },
-  lateral: {
-    width: 240,
-    padding: spacing.lg,
-    gap: spacing.md,
-    borderRadius: 28,
-    backgroundColor: 'rgba(255, 255, 255, 0.92)',
-  },
-  chipAdmin: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    alignSelf: 'flex-start',
-    gap: 5,
-    paddingVertical: 4,
-    paddingHorizontal: spacing.sm + 2,
-    borderRadius: 999,
-    backgroundColor: '#DCE6F2',
-  },
-  textoChip: {
-    fontFamily: fonts.extrabold,
-    fontSize: 12,
-    color: '#3E5F86',
-  },
-  menu: {
-    gap: spacing.xs,
-    marginTop: spacing.sm,
-  },
-  item: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.sm + 2,
-    paddingVertical: spacing.sm + 4,
-    paddingHorizontal: spacing.md,
-    borderRadius: radius.md,
-  },
-  textoItem: {
-    fontFamily: fonts.extrabold,
-    fontSize: 15,
-    color: colors.texto,
-  },
-  pieLateral: {
-    marginTop: 'auto',
-    gap: spacing.md,
-  },
-  cuenta: {
-    padding: spacing.md,
-    borderRadius: radius.md,
-    backgroundColor: colors.superficie,
-    gap: 2,
-  },
-  salir: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.sm,
-    paddingHorizontal: spacing.sm,
-  },
-  textoSalir: {
-    fontFamily: fonts.extrabold,
-    fontSize: 15,
-    color: colors.error,
-  },
-  flex: {
-    flex: 1,
-  },
-  contenido: {
-    gap: spacing.lg,
-    paddingBottom: spacing.lg,
-  },
-  suave: {
-    color: colors.textoMedio,
-    marginTop: 4,
-  },
+  flex: { flex: 1, minWidth: 0 },
+  pantalla: { flex: 1, flexDirection: 'row', gap: 24, padding: 24 },
+  lateral: { width: 240, borderRadius: 32, paddingVertical: 28, paddingHorizontal: 18, gap: 14 },
+  chip: { flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', gap: 6, paddingVertical: 6, paddingHorizontal: 12, borderRadius: 999, marginLeft: 6 },
+  textoChip: { fontFamily: fonts.extrabold, fontSize: 12, color: '#2B4566' },
+  menu: { gap: 6, marginTop: 10 },
+  item: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12, paddingHorizontal: 14, borderRadius: 18, overflow: 'hidden' },
+  itemActivo: { borderWidth: 2, borderColor: '#FFFFFF', boxShadow: '0px 8px 16px rgba(124,191,69,0.3)' },
+  textoItem: { fontFamily: fonts.extrabold, fontSize: 15, color: '#3A2E39' },
+  textoActivo: { color: '#2E4A12' },
+  pie: { marginTop: 'auto', gap: 16 },
+  cuenta: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 10, borderRadius: 20, backgroundColor: 'rgba(255,255,255,0.7)' },
+  nombre: { fontFamily: fonts.extrabold, fontSize: 13.5, color: '#3A2E39' },
+  correo: { fontFamily: fonts.semibold, fontSize: 11.5, color: '#7A6874' },
+  salir: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 10 },
+  textoSalir: { fontFamily: fonts.extrabold, fontSize: 14, color: '#C23A33' },
+  contenido: { gap: 20, paddingVertical: 10, paddingRight: 8 },
 });

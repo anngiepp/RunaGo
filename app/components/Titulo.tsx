@@ -1,38 +1,46 @@
+import { ReactNode } from 'react';
 import { StyleProp, StyleSheet, Text, TextStyle, View } from 'react-native';
-import { colors, fonts, text } from '@/theme';
+import { fondoCss, fonts, textoAcento, type NombreAcento } from '@/theme';
 
 type Props = {
   texto: string;
-  acento?: string; // palabra final en color, como "plan" en "Encuentra tu plan"
-  colorAcento?: string;
-  tamano?: 'xl' | 'lg' | 'md';
+  acento?: string; // palabra clave con degradado, como "plan" en "Encuentra tu plan"
+  color?: NombreAcento;
+  tamano?: number | 'xl' | 'lg' | 'md';
+  despues?: string; // texto que sigue a la palabra clave ("¡Ya eres Premium!")
+  saltoAntes?: boolean;
   style?: StyleProp<TextStyle>;
+  // Se mantienen por compatibilidad con pantallas viejas
+  colorAcento?: string;
 };
 
-// Título de pantalla de las vistas: grueso, con la última palabra en color y un destello ✦
-export function Titulo({
-  texto,
-  acento,
-  colorAcento = colors.naranja,
-  tamano = 'lg',
-  style,
-}: Props) {
-  const base = tamano === 'xl' ? text.tituloXl : tamano === 'md' ? text.tituloMd : text.tituloLg;
+// Título grueso de cada vista: la palabra clave lleva el degradado del color de la vista y un destello ✦
+export function Titulo({ texto, acento, color = 'rojo', tamano: t = 27, despues, saltoAntes = false, style }: Props) {
+  const tamano = t === 'xl' ? 30 : t === 'lg' ? 27 : t === 'md' ? 19 : t;
   return (
-    <Text style={[base, style]} accessibilityRole="header">
+    <Text
+      style={[styles.titulo, { fontSize: tamano, lineHeight: tamano * 1.12 }, style]}
+      accessibilityRole="header"
+    >
       {texto}
-      {acento ? <Text style={[styles.acento, { color: colorAcento }]}> {acento}</Text> : null}
-      <Text style={styles.destello}> ✦</Text>
+      {acento ? (
+        <>
+          {saltoAntes ? '\n' : ' '}
+          <Text style={textoAcento(color)}>{acento}</Text>
+          {despues ?? ''}
+          <Text style={[styles.destello, { fontSize: tamano * 0.42 }]}> ✦</Text>
+        </>
+      ) : null}
     </Text>
   );
 }
 
-// Encabezado de sección con la bolita verde de las vistas ("Recomendados para ti")
-export function TituloSeccion({ texto, derecha }: { texto: string; derecha?: React.ReactNode }) {
+// Encabezado de sección con la bolita verde brillante ("Recomendados para ti")
+export function TituloSeccion({ texto, derecha, tamano = 17 }: { texto: string; derecha?: ReactNode; tamano?: number }) {
   return (
     <View style={styles.seccion}>
-      <View style={styles.bolita} />
-      <Text style={[text.tituloMd, styles.flex]} accessibilityRole="header">
+      <Bolita />
+      <Text style={[styles.textoSeccion, { fontSize: tamano }]} accessibilityRole="header">
         {texto}
       </Text>
       {derecha}
@@ -40,28 +48,32 @@ export function TituloSeccion({ texto, derecha }: { texto: string; derecha?: Rea
   );
 }
 
+export function Bolita({ tamano = 16 }: { tamano?: number }) {
+  return (
+    <View
+      style={[
+        styles.bolita,
+        { width: tamano, height: tamano, borderRadius: tamano / 2 },
+        fondoCss('radial-gradient(circle at 35% 30%, #FFFFFF, #86D65A 40%, #3F9E1E)'),
+      ]}
+    />
+  );
+}
+
 const styles = StyleSheet.create({
-  acento: {
-    fontFamily: fonts.titulo,
+  titulo: {
+    fontFamily: fonts.extrabold,
+    letterSpacing: -0.6,
+    color: '#3A2E39',
   },
   destello: {
-    fontSize: 12,
-    color: '#F2B544',
+    color: '#F2C94C',
     textAlignVertical: 'top',
   },
-  seccion: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-  },
+  seccion: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  textoSeccion: { flex: 1, fontFamily: fonts.extrabold, color: '#3A2E39' },
   bolita: {
-    width: 14,
-    height: 14,
-    borderRadius: 7,
-    backgroundColor: colors.verde,
-    boxShadow: 'inset -2px -3px 3px rgba(60, 120, 20, 0.45), 0px 2px 4px rgba(110, 170, 50, 0.35)',
-  },
-  flex: {
-    flex: 1,
+    backgroundColor: '#5FBE2E',
+    boxShadow: '0px 0px 8px rgba(110, 200, 70, 0.6)',
   },
 });

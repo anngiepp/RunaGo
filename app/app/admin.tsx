@@ -1,11 +1,10 @@
 import { useState } from 'react';
-import { Platform, StyleSheet, Text, View } from 'react-native';
-import Ionicons from '@expo/vector-icons/Ionicons';
-import { Redirect } from 'expo-router';
-import { Alerta, Button, Card, Input, Logo, Screen, SoloEscritorio } from '@/components';
+import { Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Redirect, router } from 'expo-router';
+import { Alerta, Brillo, Button, Fondo, Icono, Input, Logo, SoloEscritorio, Titulo } from '@/components';
 import { useEsMovil } from '@/hooks/useEsMovil';
 import { useAuth } from '@/context/AuthContext';
-import { colors, degradados, fonts, radius, shadows, spacing, text } from '@/theme';
+import { fonts, vertical, vidrio } from '@/theme';
 
 // Acceso de administración. No tiene enlaces en la app: solo se llega escribiendo /admin
 export default function AdminLoginScreen() {
@@ -42,98 +41,88 @@ export default function AdminLoginScreen() {
   }
 
   return (
-    <Screen centrado anchoMaximo={460} bordes={['top', 'bottom']} degradado="azul">
-      <View style={styles.logo}>
-        <Logo />
-      </View>
-      <Card style={styles.tarjeta}>
-        <View style={[styles.escudo, degradados.azul, shadows.suave]}>
-          <Ionicons name="shield-checkmark-outline" size={28} color={colors.blanco} />
+    <View style={styles.flex}>
+      <Fondo
+        tono="plata"
+        burbujas={[
+          { tamano: 76, x: '94%', y: '66%' },
+          { tamano: 38, x: 40, y: '78%' },
+        ]}
+      />
+      <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
+        <View style={styles.cabecera}>
+          <Logo />
         </View>
-        <View style={styles.aviso}>
-          <Ionicons name="lock-closed" size={13} color={colors.azul} />
-          <Text style={styles.textoAviso}>Solo personal autorizado</Text>
+        <View style={styles.centro}>
+          <View style={[styles.tarjeta, vidrio]}>
+            <View style={[styles.escudo, vertical('#EEF2F7', '#9FB4CF')]}>
+              <Brillo />
+              <Icono nombre="shield" tamano={30} color="#2B4566" grosor={2.2} />
+            </View>
+            <View style={[styles.aviso, vertical('#DCE5F0', '#C3D2E4')]}>
+              <Icono nombre="lock" tamano={13} color="#2B4566" grosor={2.4} />
+              <Text style={styles.textoAviso}>Solo personal autorizado</Text>
+            </View>
+            <Titulo texto="Panel de" acento="administración" color="pizarra" tamano={36} saltoAntes style={styles.centrado} />
+            <Text style={styles.intro}>Ingresa con tu cuenta de administrador de RunaGo.</Text>
+            <View style={styles.campos}>
+              {error ? <Alerta mensaje={error} /> : null}
+              <Input
+                etiqueta="Correo de administrador"
+                etiquetaNormal
+                icono="mail"
+                colorIcono="#2B4566"
+                placeholder="admin@runago.pe"
+                value={correo}
+                onChangeText={setCorreo}
+                keyboardType="email-address"
+                autoCapitalize="none"
+                autoComplete="email"
+              />
+              <Input
+                etiqueta="Contraseña"
+                etiquetaNormal
+                icono="lock"
+                colorIcono="#2B4566"
+                placeholder="••••••••••"
+                contrasena
+                value={contrasena}
+                onChangeText={setContrasena}
+                autoComplete="current-password"
+                onSubmitEditing={entrar}
+                returnKeyType="go"
+              />
+              <Button titulo="Ingresar al panel →" tamano="lg" variante="azul" cargando={cargando} onPress={entrar} />
+              <View style={styles.nota}>
+                <Icono nombre="shield" tamano={16} color="#5A7AA0" />
+                <Text style={styles.textoNota}>
+                  Hay un límite de intentos de ingreso. Si no eres parte del equipo, vuelve a RunaGo.
+                </Text>
+              </View>
+            </View>
+            <Text style={styles.volver} onPress={() => router.replace('/')}>
+              ← Volver a RunaGo
+            </Text>
+          </View>
         </View>
-        <Text style={[text.tituloXl, styles.centro]} accessibilityRole="header">
-          Acceso de <Text style={styles.acento}>administración</Text>
-        </Text>
-        {error ? <Alerta mensaje={error} /> : null}
-        <View style={styles.campos}>
-          <Input
-            etiqueta="Correo electrónico"
-            icono="mail-outline"
-            value={correo}
-            onChangeText={setCorreo}
-            keyboardType="email-address"
-            autoCapitalize="none"
-            autoComplete="email"
-          />
-          <Input
-            etiqueta="Contraseña"
-            icono="lock-closed-outline"
-            contrasena
-            value={contrasena}
-            onChangeText={setContrasena}
-            autoComplete="current-password"
-            onSubmitEditing={entrar}
-            returnKeyType="go"
-          />
-        </View>
-        <Button
-          titulo="Entrar al panel"
-          iconoDerecha="arrow-forward"
-          cargando={cargando}
-          onPress={entrar}
-          variante="azul"
-          style={styles.boton}
-        />
-      </Card>
-    </Screen>
+      </ScrollView>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  logo: {
-    alignItems: 'center',
-  },
-  tarjeta: {
-    padding: spacing.xl - 8,
-    gap: spacing.md,
-    alignItems: 'center',
-    borderRadius: 30,
-  },
-  escudo: {
-    width: 60,
-    height: 60,
-    borderRadius: 20,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  aviso: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    paddingVertical: 4,
-    paddingHorizontal: spacing.sm + 4,
-    borderRadius: radius.pill,
-    backgroundColor: '#DCE6F2',
-  },
-  textoAviso: {
-    fontFamily: fonts.extrabold,
-    fontSize: 12,
-    color: '#3E5F86',
-  },
-  centro: {
-    textAlign: 'center',
-  },
-  acento: {
-    color: colors.azul,
-  },
-  campos: {
-    alignSelf: 'stretch',
-    gap: spacing.md,
-  },
-  boton: {
-    alignSelf: 'stretch',
-  },
+  flex: { flex: 1 },
+  scroll: { flexGrow: 1, paddingBottom: 40 },
+  cabecera: { paddingVertical: 24, paddingHorizontal: 56 },
+  centro: { flex: 1, alignItems: 'center', justifyContent: 'center' },
+  tarjeta: { width: 464, borderRadius: 34, paddingVertical: 38, paddingHorizontal: 40, alignItems: 'center' },
+  escudo: { width: 78, height: 78, borderRadius: 26, alignItems: 'center', justifyContent: 'center', overflow: 'hidden', borderWidth: 3, borderColor: '#FFFFFF', boxShadow: '0px 10px 22px rgba(60,90,130,0.25)' },
+  aviso: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingVertical: 6, paddingHorizontal: 12, borderRadius: 999, marginTop: 18, marginBottom: 10 },
+  textoAviso: { fontFamily: fonts.extrabold, fontSize: 12, color: '#2B4566' },
+  centrado: { textAlign: 'center' },
+  intro: { fontFamily: fonts.semibold, fontSize: 14, color: '#7A6874', marginTop: 8, marginBottom: 20, textAlign: 'center' },
+  campos: { alignSelf: 'stretch', gap: 14 },
+  nota: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 12, borderRadius: 16, backgroundColor: 'rgba(255,255,255,0.7)' },
+  textoNota: { flex: 1, fontFamily: fonts.semibold, fontSize: 11.5, lineHeight: 16, color: '#7A6874' },
+  volver: { fontFamily: fonts.extrabold, fontSize: 13, color: '#4E8A2A', marginTop: 18 },
 });
