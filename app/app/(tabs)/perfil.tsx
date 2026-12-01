@@ -37,7 +37,15 @@ function Contador({ valor, texto }: { valor: number; texto: string }) {
   );
 }
 
-function FilaMenu({ icono, texto, degradado, onPress, derecha, rojo = false, activa = false }: {
+function FilaMenu({
+  icono,
+  texto,
+  degradado,
+  onPress,
+  derecha,
+  rojo = false,
+  activa = false,
+}: {
   icono: NombreIcono;
   texto: string;
   degradado: [string, string];
@@ -47,7 +55,11 @@ function FilaMenu({ icono, texto, degradado, onPress, derecha, rojo = false, act
   activa?: boolean;
 }) {
   return (
-    <Pressable onPress={onPress} accessibilityRole="button" style={[styles.filaMenu, activa && [vertical('#E9FAF6', '#C9EFE8'), styles.filaActiva]]}>
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      style={[styles.filaMenu, activa && [vertical('#E9FAF6', '#C9EFE8'), styles.filaActiva]]}
+    >
       <View style={[styles.cuadroMenu, vertical(degradado[0], degradado[1])]}>
         <Brillo />
         <Icono nombre={icono} tamano={16} color="#3A2E39" />
@@ -73,13 +85,19 @@ export default function PerfilScreen() {
   const [error, setError] = useState('');
 
   useEffect(() => {
-    listarIntereses().then(setCategorias).catch(() => setCategorias([]));
+    listarIntereses()
+      .then(setCategorias)
+      .catch(() => setCategorias([]));
   }, []);
 
   useFocusEffect(
     useCallback(() => {
-      listarGuardadas().then((l) => setRutasGuardadas(l.length)).catch(() => undefined);
-      obtenerMembresia().then(setMembresia).catch(() => undefined);
+      listarGuardadas()
+        .then((l) => setRutasGuardadas(l.length))
+        .catch(() => undefined);
+      obtenerMembresia()
+        .then(setMembresia)
+        .catch(() => undefined);
     }, []),
   );
 
@@ -87,14 +105,17 @@ export default function PerfilScreen() {
 
   const idsActuales = usuario.intereses.map((i) => i.id);
   const cambioNombre = nombre.trim() !== usuario.nombre;
-  const cambioIntereses = elegidos.length !== idsActuales.length || elegidos.some((id) => !idsActuales.includes(id));
+  const cambioIntereses =
+    elegidos.length !== idsActuales.length || elegidos.some((id) => !idsActuales.includes(id));
   const faltan = MINIMO_INTERESES - elegidos.length;
   const nombrePlan = membresia?.plan.nombre ?? 'Gratuito';
   const esGratis = !membresia || membresia.plan.codigo === 'GRATUITO';
 
   function alternar(id: number) {
     setAviso('');
-    setElegidos((actuales) => (actuales.includes(id) ? actuales.filter((e) => e !== id) : [...actuales, id]));
+    setElegidos((actuales) =>
+      actuales.includes(id) ? actuales.filter((e) => e !== id) : [...actuales, id],
+    );
   }
 
   async function guardar() {
@@ -134,7 +155,9 @@ export default function PerfilScreen() {
       </View>
       <View style={esMovil ? styles.flex : styles.centrado}>
         <Text style={[styles.nombre, !esMovil && styles.textoCentro]}>{usuario.nombre}</Text>
-        <Text style={[styles.detalle, !esMovil && styles.textoCentro]}>{nombreRol(usuario.rol)} · {usuario.correo}</Text>
+        <Text style={[styles.detalle, !esMovil && styles.textoCentro]}>
+          {nombreRol(usuario.rol)} · {usuario.correo}
+        </Text>
         <View style={[styles.filaPlan, !esMovil && styles.filaCentro]}>
           <Insignia texto={`Plan ${nombrePlan}`} />
           {esGratis ? (
@@ -156,7 +179,15 @@ export default function PerfilScreen() {
 
   const menu = (
     <View style={[styles.menu, !esMovil && [vidrio, styles.menuWeb]]}>
-      {!esMovil ? <FilaMenu icono="user" texto="Mi perfil" degradado={['#E3F7F3', '#8FD9CC']} onPress={() => undefined} activa /> : null}
+      {!esMovil ? (
+        <FilaMenu
+          icono="user"
+          texto="Mi perfil"
+          degradado={['#E3F7F3', '#8FD9CC']}
+          onPress={() => undefined}
+          activa
+        />
+      ) : null}
       <FilaMenu
         icono="heart"
         texto="Favoritos"
@@ -185,17 +216,41 @@ export default function PerfilScreen() {
           </>
         }
       />
-      <FilaMenu icono="logout" texto="Cerrar sesión" degradado={['#FDE2DF', '#F5A39B']} onPress={cerrarSesion} rojo />
+      <FilaMenu
+        icono="logout"
+        texto="Cerrar sesión"
+        degradado={['#FDE2DF', '#F5A39B']}
+        onPress={cerrarSesion}
+        rojo
+      />
     </View>
   );
 
   const datos = (
     <View style={esMovil ? styles.gap : styles.gridDatos}>
       <View style={!esMovil && styles.mitad}>
-        <Input etiqueta="Nombre o apodo" icono="user" colorIcono="#2AA898" value={nombre} onChangeText={(t) => { setAviso(''); setNombre(t); }} maxLength={80} compacto={esMovil} />
+        <Input
+          etiqueta="Nombre o apodo"
+          icono="user"
+          colorIcono="#2AA898"
+          value={nombre}
+          onChangeText={(t) => {
+            setAviso('');
+            setNombre(t);
+          }}
+          maxLength={80}
+          compacto={esMovil}
+        />
       </View>
       <View style={!esMovil && styles.mitad}>
-        <Input etiqueta="Correo electrónico" icono="mail" colorIcono="#2AA898" value={usuario.correo} editable={false} compacto={esMovil} />
+        <Input
+          etiqueta="Correo electrónico"
+          icono="mail"
+          colorIcono="#2AA898"
+          value={usuario.correo}
+          editable={false}
+          compacto={esMovil}
+        />
       </View>
     </View>
   );
@@ -217,7 +272,12 @@ export default function PerfilScreen() {
     return (
       <Screen tono="menta" pestanas estiloContenido={styles.contenidoMovil}>
         <View style={styles.cabecera}>
-          <Titulo texto="Hola," acento={primerNombre(usuario.nombre)} color="turquesa" tamano={25} />
+          <Titulo
+            texto="Hola,"
+            acento={primerNombre(usuario.nombre)}
+            color="turquesa"
+            tamano={25}
+          />
           {hayCambios ? (
             <Pressable onPress={guardar} disabled={guardando} accessibilityRole="button">
               <Text style={styles.enlace}>{guardando ? 'Guardando…' : 'Guardar cambios'}</Text>
@@ -237,16 +297,27 @@ export default function PerfilScreen() {
           texto="Tus intereses"
           tamano={15}
           derecha={
-            <Pressable onPress={() => setEditandoIntereses(!editandoIntereses)} accessibilityRole="button">
+            <Pressable
+              onPress={() => setEditandoIntereses(!editandoIntereses)}
+              accessibilityRole="button"
+            >
               <Text style={styles.enlace}>{editandoIntereses ? 'Listo' : 'Editar'}</Text>
             </Pressable>
           }
         />
         {editandoIntereses ? textoElegidos : null}
         <View style={styles.chips}>
-          {(editandoIntereses ? categorias : categorias.filter((c) => elegidos.includes(c.id))).map((c) => (
-            <Chip key={c.id} etiqueta={c.nombre} icono="categoria" seleccionado={editandoIntereses && elegidos.includes(c.id)} onPress={editandoIntereses ? () => alternar(c.id) : undefined} />
-          ))}
+          {(editandoIntereses ? categorias : categorias.filter((c) => elegidos.includes(c.id))).map(
+            (c) => (
+              <Chip
+                key={c.id}
+                etiqueta={c.nombre}
+                icono="categoria"
+                seleccionado={editandoIntereses && elegidos.includes(c.id)}
+                onPress={editandoIntereses ? () => alternar(c.id) : undefined}
+              />
+            ),
+          )}
         </View>
         {menu}
       </Screen>
@@ -263,21 +334,44 @@ export default function PerfilScreen() {
         <View style={styles.flex}>
           <View style={styles.cabeceraWeb}>
             <View style={styles.flex}>
-              <Titulo texto="Hola," acento={primerNombre(usuario.nombre)} color="turquesa" tamano={44} />
-              <Text style={styles.subtituloWeb}>Edita tus datos y lo que te gusta para que tus recomendaciones sean más tuyas.</Text>
+              <Titulo
+                texto="Hola,"
+                acento={primerNombre(usuario.nombre)}
+                color="turquesa"
+                tamano={44}
+              />
+              <Text style={styles.subtituloWeb}>
+                Edita tus datos y lo que te gusta para que tus recomendaciones sean más tuyas.
+              </Text>
             </View>
-            <Button titulo="Guardar cambios" iconoIzquierda="check" cargando={guardando} deshabilitado={!hayCambios} onPress={guardar} />
+            <Button
+              titulo="Guardar cambios"
+              iconoIzquierda="check"
+              cargando={guardando}
+              deshabilitado={!hayCambios}
+              onPress={guardar}
+            />
           </View>
           {avisos}
           <View style={[styles.caja, vidrio]}>
             <TituloSeccion texto="Tus datos" />
             {datos}
           </View>
-          <View style={[styles.caja, vidrio]}>
+          <View style={[styles.caja, styles.ultimaCaja, vidrio]}>
             <TituloSeccion texto="Tus intereses" derecha={textoElegidos} />
             <View style={styles.gridIntereses}>
               {categorias.map((c) => (
-                <Pressable key={c.id} onPress={() => alternar(c.id)} accessibilityRole="checkbox" accessibilityState={{ checked: elegidos.includes(c.id) }} accessibilityLabel={c.nombre} style={[styles.celda, elegidos.includes(c.id) && [vertical('#F6FDEA', '#E1F4C6'), styles.celdaActiva]]}>
+                <Pressable
+                  key={c.id}
+                  onPress={() => alternar(c.id)}
+                  accessibilityRole="checkbox"
+                  accessibilityState={{ checked: elegidos.includes(c.id) }}
+                  accessibilityLabel={c.nombre}
+                  style={[
+                    styles.celda,
+                    elegidos.includes(c.id) && [vertical('#F6FDEA', '#E1F4C6'), styles.celdaActiva],
+                  ]}
+                >
                   {elegidos.includes(c.id) ? (
                     <View style={[styles.check, vertical('#A8DC6C', '#5EA832')]}>
                       <Icono nombre="check" tamano={10} color="#FFFFFF" grosor={3.2} />
@@ -304,7 +398,18 @@ const styles = StyleSheet.create({
   tarjetaWeb: { flexDirection: 'column', padding: 22, gap: 8 },
   avatarMovil: { width: 92, alignItems: 'center' },
   avatarWeb: { marginVertical: 8 },
-  lapiz: { position: 'absolute', right: -2, bottom: -2, width: 30, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: '#FFFFFF' },
+  lapiz: {
+    position: 'absolute',
+    right: -2,
+    bottom: -2,
+    width: 30,
+    height: 30,
+    borderRadius: 15,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 2,
+    borderColor: '#FFFFFF',
+  },
   centrado: { alignItems: 'center' },
   nombre: { fontFamily: fonts.extrabold, fontSize: 17, color: '#3A2E39' },
   detalle: { fontFamily: fonts.semibold, fontSize: 11.5, color: '#7A6874', marginTop: 2 },
@@ -312,31 +417,91 @@ const styles = StyleSheet.create({
   filaPlan: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 7 },
   filaCentro: { justifyContent: 'center' },
   contadores: { flexDirection: 'row', gap: 8, alignSelf: 'stretch', marginTop: 4 },
-  contador: { flex: 1, alignItems: 'center', paddingVertical: 10, paddingHorizontal: 4, borderRadius: 18, backgroundColor: 'rgba(255,255,255,0.8)', borderWidth: 1.5, borderColor: '#FFFFFF' },
+  contador: {
+    flex: 1,
+    alignItems: 'center',
+    paddingVertical: 10,
+    paddingHorizontal: 4,
+    borderRadius: 18,
+    backgroundColor: 'rgba(255,255,255,0.8)',
+    borderWidth: 1.5,
+    borderColor: '#FFFFFF',
+  },
   valorContador: { fontFamily: fonts.extrabold, fontSize: 19, lineHeight: 22, color: '#3A2E39' },
   textoContador: { fontFamily: fonts.bold, fontSize: 10.5, color: '#7A6874' },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   menu: { gap: 7 },
   menuWeb: { borderRadius: 24, padding: 12 },
-  filaMenu: { flexDirection: 'row', alignItems: 'center', gap: 11, paddingVertical: 11, paddingHorizontal: 12, borderRadius: 18, backgroundColor: 'rgba(255,255,255,0.8)', borderWidth: 1.5, borderColor: '#FFFFFF', overflow: 'hidden' },
+  filaMenu: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 11,
+    paddingVertical: 11,
+    paddingHorizontal: 12,
+    borderRadius: 18,
+    backgroundColor: 'rgba(255,255,255,0.8)',
+    borderWidth: 1.5,
+    borderColor: '#FFFFFF',
+    overflow: 'hidden',
+  },
   filaActiva: { boxShadow: '0px 0px 0px 2px #7FD3C6' },
-  cuadroMenu: { width: 34, height: 34, borderRadius: 11, alignItems: 'center', justifyContent: 'center', overflow: 'hidden', borderWidth: 1.5, borderColor: '#FFFFFF' },
+  cuadroMenu: {
+    width: 34,
+    height: 34,
+    borderRadius: 11,
+    alignItems: 'center',
+    justifyContent: 'center',
+    overflow: 'hidden',
+    borderWidth: 1.5,
+    borderColor: '#FFFFFF',
+  },
   textoMenu: { fontFamily: fonts.extrabold, fontSize: 13.5, color: '#3A2E39' },
   textoRojo: { color: '#C23A33' },
   derechaMenu: { marginLeft: 'auto', flexDirection: 'row', alignItems: 'center', gap: 6 },
-  burbujaRoja: { minWidth: 20, height: 20, paddingHorizontal: 5, borderRadius: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: '#D9483F', borderWidth: 1.5, borderColor: '#FFFFFF' },
+  burbujaRoja: {
+    minWidth: 20,
+    height: 20,
+    paddingHorizontal: 5,
+    borderRadius: 10,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: '#D9483F',
+    borderWidth: 1.5,
+    borderColor: '#FFFFFF',
+  },
   textoBurbuja: { fontFamily: fonts.extrabold, fontSize: 10, color: '#FFFFFF' },
   negrita: { fontFamily: fonts.extrabold, color: '#2E4A12' },
-  contenidoWeb: { paddingHorizontal: 56, paddingBottom: 40 },
+  contenidoWeb: { paddingHorizontal: 56, paddingBottom: 24 },
   columnas: { flexDirection: 'row', gap: 26, alignItems: 'flex-start' },
   lateral: { width: 340, gap: 14 },
   cabeceraWeb: { flexDirection: 'row', alignItems: 'flex-end', gap: 20, marginBottom: 18 },
   subtituloWeb: { fontFamily: fonts.semibold, fontSize: 15, color: '#7A6874', marginTop: 6 },
   caja: { borderRadius: 26, paddingVertical: 20, paddingHorizontal: 22, gap: 12, marginBottom: 18 },
+  ultimaCaja: { marginBottom: 0 },
   gridDatos: { flexDirection: 'row', flexWrap: 'wrap', gap: 16 },
   mitad: { width: '48.5%' },
   gridIntereses: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
-  celda: { width: '18.8%', alignItems: 'center', paddingVertical: 12, borderRadius: 18, backgroundColor: 'rgba(255,255,255,0.75)', borderWidth: 1.5, borderColor: '#FFFFFF' },
+  celda: {
+    width: '18.8%',
+    alignItems: 'center',
+    paddingVertical: 10,
+    borderRadius: 18,
+    backgroundColor: 'rgba(255,255,255,0.75)',
+    borderWidth: 1.5,
+    borderColor: '#FFFFFF',
+  },
   celdaActiva: { boxShadow: '0px 0px 0px 2.5px #8EC94F' },
-  check: { position: 'absolute', right: 6, top: 6, width: 18, height: 18, borderRadius: 9, alignItems: 'center', justifyContent: 'center', borderWidth: 1.5, borderColor: '#FFFFFF', zIndex: 2 },
+  check: {
+    position: 'absolute',
+    right: 6,
+    top: 6,
+    width: 18,
+    height: 18,
+    borderRadius: 9,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 1.5,
+    borderColor: '#FFFFFF',
+    zIndex: 2,
+  },
 });

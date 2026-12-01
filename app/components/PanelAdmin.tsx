@@ -114,5 +114,5 @@ const styles = StyleSheet.create({
   correo: { fontFamily: fonts.semibold, fontSize: 11.5, color: '#7A6874' },
   salir: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 10 },
   textoSalir: { fontFamily: fonts.extrabold, fontSize: 14, color: '#C23A33' },
-  contenido: { gap: 20, paddingVertical: 10, paddingRight: 8 },
+  contenido: { gap: 20, paddingTop: 10, paddingBottom: 4, paddingRight: 8 },
 });

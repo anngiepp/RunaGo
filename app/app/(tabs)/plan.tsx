@@ -26,7 +26,20 @@ type Parada = Plan['paradas'][number];
 
 const DIAS = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
 const DIAS_CORTOS = ['DOM', 'LUN', 'MAR', 'MIÉ', 'JUE', 'VIE', 'SÁB'];
-const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+const MESES = [
+  'enero',
+  'febrero',
+  'marzo',
+  'abril',
+  'mayo',
+  'junio',
+  'julio',
+  'agosto',
+  'septiembre',
+  'octubre',
+  'noviembre',
+  'diciembre',
+];
 
 function enLima(fecha: string) {
   return new Date(new Date(fecha).getTime() - 5 * 60 * 60 * 1000);
@@ -48,7 +61,9 @@ function agruparPorDia(paradas: Parada[]): Dia[] {
 
 function minutosDelDia(dia: Dia, tramos: Tramo[]) {
   const ids = dia.paradas.map((p) => p.id);
-  return tramos.filter((t) => ids.includes(t.desdeEventoId) && ids.includes(t.hastaEventoId)).reduce((suma, t) => suma + t.minutos, 0);
+  return tramos
+    .filter((t) => ids.includes(t.desdeEventoId) && ids.includes(t.hastaEventoId))
+    .reduce((suma, t) => suma + t.minutos, 0);
 }
 
 function nombreDia(dia: Dia) {
@@ -62,11 +77,22 @@ function PlanVacio() {
         <Brillo />
         <Icono nombre="plan" tamano={54} color="#3A2E39" grosor={1.8} />
       </View>
-      <Titulo texto="Tu plan está" acento="vacío" color="coral" tamano={24} style={styles.centrado} />
+      <Titulo
+        texto="Tu plan está"
+        acento="vacío"
+        color="coral"
+        tamano={24}
+        style={styles.centrado}
+      />
       <Text style={styles.textoVacio}>
-        Agrega eventos o una ruta completa y aquí verás tu día ordenado, con cómo llegar entre paradas.
+        Agrega eventos o una ruta completa y aquí verás tu día ordenado, con cómo llegar entre
+        paradas.
       </Text>
-      <Button titulo="Explorar eventos" iconoIzquierda="home" onPress={() => router.navigate('/')} />
+      <Button
+        titulo="Explorar eventos"
+        iconoIzquierda="home"
+        onPress={() => router.navigate('/')}
+      />
       <Text style={styles.enlace} onPress={() => router.navigate('/rutas')}>
         Ver rutas armadas
       </Text>
@@ -132,12 +158,21 @@ export default function PlanScreen() {
   const fechasTexto = dias.length
     ? dias.length === 1
       ? `${DIAS[dias[0].fecha.getUTCDay()]} ${dias[0].fecha.getUTCDate()} de ${MESES[dias[0].fecha.getUTCMonth()]}`
-      : `${dias.slice(0, -1).map((d) => `${DIAS[d.fecha.getUTCDay()].slice(0, 3)} ${d.fecha.getUTCDate()}`).join(', ')} y ${DIAS[dias[dias.length - 1].fecha.getUTCDay()].slice(0, 3)} ${dias[dias.length - 1].fecha.getUTCDate()} de ${MESES[dias[dias.length - 1].fecha.getUTCMonth()]}`
+      : `${dias
+          .slice(0, -1)
+          .map((d) => `${DIAS[d.fecha.getUTCDay()].slice(0, 3)} ${d.fecha.getUTCDate()}`)
+          .join(
+            ', ',
+          )} y ${DIAS[dias[dias.length - 1].fecha.getUTCDay()].slice(0, 3)} ${dias[dias.length - 1].fecha.getUTCDate()} de ${MESES[dias[dias.length - 1].fecha.getUTCMonth()]}`
     : '';
-  const subtitulo = vacio ? 'Aún no hay paradas' : `${paradas.length} ${paradas.length === 1 ? 'parada' : 'paradas'} · ${fechasTexto}`;
+  const subtitulo = vacio
+    ? 'Aún no hay paradas'
+    : `${paradas.length} ${paradas.length === 1 ? 'parada' : 'paradas'} · ${fechasTexto}`;
 
   function compartir() {
-    const texto = dias.map((d) => `${nombreDia(d)}: ${d.paradas.map((p) => p.titulo).join(' → ')}`).join('\n');
+    const texto = dias
+      .map((d) => `${nombreDia(d)}: ${d.paradas.map((p) => p.titulo).join(' → ')}`)
+      .join('\n');
     Share.share({ message: `Mi plan en RunaGo\n${texto}` }).catch(() => undefined);
   }
 
@@ -175,8 +210,19 @@ export default function PlanScreen() {
 
   const botonesDia = (dia: Dia) => (
     <View style={styles.botones}>
-      <Button titulo="Añadir parada" variante="secundario" iconoIzquierda="search" onPress={() => router.navigate('/buscar')} style={styles.flex} />
-      <Button titulo="Cómo llegar" iconoIzquierda="pin" onPress={() => comoLlegarPrimera(dia)} style={styles.flex} />
+      <Button
+        titulo="Añadir parada"
+        variante="secundario"
+        iconoIzquierda="search"
+        onPress={() => router.navigate('/buscar')}
+        style={styles.flex}
+      />
+      <Button
+        titulo="Cómo llegar"
+        iconoIzquierda="pin"
+        onPress={() => comoLlegarPrimera(dia)}
+        style={styles.flex}
+      />
     </View>
   );
 
@@ -189,7 +235,12 @@ export default function PlanScreen() {
             <Text style={styles.subtitulo}>{subtitulo}</Text>
           </View>
           {!vacio ? (
-            <Pressable onPress={compartir} accessibilityRole="button" accessibilityLabel="Compartir mi plan" style={[styles.redondo, vidrio]}>
+            <Pressable
+              onPress={compartir}
+              accessibilityRole="button"
+              accessibilityLabel="Compartir mi plan"
+              style={[styles.redondo, vidrio]}
+            >
               <Brillo redondo />
               <Icono nombre="share" tamano={19} color="#3A2E39" />
             </Pressable>
@@ -198,15 +249,39 @@ export default function PlanScreen() {
         {estado ?? (
           <>
             {dias.length > 1 ? (
-              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.filaDias} style={styles.sangria}>
+              <ScrollView
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                contentContainerStyle={styles.filaDias}
+                style={styles.sangria}
+              >
                 {dias.map((d) => {
                   const activo = d.clave === diaActual?.clave;
                   return (
-                    <Pressable key={d.clave} onPress={() => setDiaElegido(d.clave)} accessibilityRole="button" accessibilityState={{ selected: activo }} style={[styles.dia, activo && [vertical('#FFD9C8', '#F2A07F'), styles.diaActivo]]}>
+                    <Pressable
+                      key={d.clave}
+                      onPress={() => setDiaElegido(d.clave)}
+                      accessibilityRole="button"
+                      accessibilityState={{ selected: activo }}
+                      style={[
+                        styles.dia,
+                        activo && [vertical('#FFD9C8', '#F2A07F'), styles.diaActivo],
+                      ]}
+                    >
                       {activo ? <Brillo /> : null}
-                      <Text style={[styles.diaCorto, activo && styles.diaCortoActivo]}>{DIAS_CORTOS[d.fecha.getUTCDay()]}</Text>
-                      <Text style={[styles.diaNumero, activo && styles.diaNumeroActivo]}>{d.fecha.getUTCDate()}</Text>
-                      <Text style={[styles.diaCorto, activo && styles.diaCortoActivo, styles.diaParadas]}>
+                      <Text style={[styles.diaCorto, activo && styles.diaCortoActivo]}>
+                        {DIAS_CORTOS[d.fecha.getUTCDay()]}
+                      </Text>
+                      <Text style={[styles.diaNumero, activo && styles.diaNumeroActivo]}>
+                        {d.fecha.getUTCDate()}
+                      </Text>
+                      <Text
+                        style={[
+                          styles.diaCorto,
+                          activo && styles.diaCortoActivo,
+                          styles.diaParadas,
+                        ]}
+                      >
                         {d.paradas.length} {d.paradas.length === 1 ? 'parada' : 'paradas'}
                       </Text>
                     </Pressable>
@@ -225,7 +300,9 @@ export default function PlanScreen() {
                       {nombreDia(diaActual)} · {minutosDelDia(diaActual, tramos)} min en traslados
                     </Text>
                     <Text style={styles.detalleResumen}>
-                      {new Set(diaActual.paradas.map((p) => p.lugar.distrito)).size === 1 ? `Todo en ${diaActual.paradas[0].lugar.distrito}` : 'Varios distritos'}
+                      {new Set(diaActual.paradas.map((p) => p.lugar.distrito)).size === 1
+                        ? `Todo en ${diaActual.paradas[0].lugar.distrito}`
+                        : 'Varios distritos'}
                     </Text>
                   </View>
                   <Text style={styles.enlace} onPress={() => verMapaDelDia(diaActual)}>
@@ -233,7 +310,15 @@ export default function PlanScreen() {
                   </Text>
                 </View>
                 {errorAccion ? <Alerta mensaje={errorAccion} /> : null}
-                <ListaParadas paradas={diaActual.paradas} tramos={tramos} onQuitar={quitar} quitando={quitando} onError={setErrorAccion} estilo="plan" sinDias />
+                <ListaParadas
+                  paradas={diaActual.paradas}
+                  tramos={tramos}
+                  onQuitar={quitar}
+                  quitando={quitando}
+                  onError={setErrorAccion}
+                  estilo="plan"
+                  sinDias
+                />
                 {botonesDia(diaActual)}
               </>
             ) : null}
@@ -254,34 +339,63 @@ export default function PlanScreen() {
         </View>
         {!vacio && !cargando ? (
           <View style={styles.botonesCabecera}>
-            <Button titulo="Compartir" variante="secundario" iconoIzquierda="share" onPress={compartir} />
-            <Button titulo="Ver ruta completa" iconoIzquierda="route" onPress={() => verMapaDelDia({ clave: 'todo', fecha: new Date(), paradas })} />
+            <Button
+              titulo="Compartir"
+              variante="secundario"
+              iconoIzquierda="share"
+              onPress={compartir}
+            />
+            <Button
+              titulo="Ver ruta completa"
+              iconoIzquierda="route"
+              onPress={() => verMapaDelDia({ clave: 'todo', fecha: new Date(), paradas })}
+            />
           </View>
         ) : null}
       </View>
       {estado ?? (
         <View style={styles.columnas}>
-          {dias.map((d) => (
-            <View key={d.clave} style={[styles.columnaDia, vidrio]}>
-              <View style={styles.cabeceraDia}>
-                <View style={styles.flex}>
-                  <Text style={styles.tituloDia}>{nombreDia(d)}</Text>
-                  <Text style={styles.detalleDia}>
-                    {d.paradas.length} {d.paradas.length === 1 ? 'parada' : 'paradas'} · {Array.from(new Set(d.paradas.map((p) => p.lugar.distrito))).join(' y ')}
-                  </Text>
+          {/* Dos días por fila, como en la vista: con más días bajan a la fila siguiente */}
+          <View style={styles.grillaDias}>
+            {dias.map((d) => (
+              <View key={d.clave} style={[styles.columnaDia, vidrio]}>
+                <View style={styles.cabeceraDia}>
+                  <View style={styles.flex}>
+                    <Text style={styles.tituloDia}>{nombreDia(d)}</Text>
+                    <Text style={styles.detalleDia}>
+                      {d.paradas.length} {d.paradas.length === 1 ? 'parada' : 'paradas'} ·{' '}
+                      {Array.from(new Set(d.paradas.map((p) => p.lugar.distrito))).join(' y ')}
+                    </Text>
+                  </View>
+                  <View style={styles.chipMin}>
+                    <Icono nombre="clock" tamano={13} color="#7A6874" />
+                    <Text style={styles.textoChipMin}>{minutosDelDia(d, tramos)} min</Text>
+                  </View>
                 </View>
-                <View style={styles.chipMin}>
-                  <Icono nombre="clock" tamano={13} color="#7A6874" />
-                  <Text style={styles.textoChipMin}>{minutosDelDia(d, tramos)} min</Text>
-                </View>
+                <ListaParadas
+                  paradas={d.paradas}
+                  tramos={tramos}
+                  onQuitar={quitar}
+                  quitando={quitando}
+                  onError={setErrorAccion}
+                  estilo="plan"
+                  sinDias
+                  grande
+                />
+                {botonesDia(d)}
               </View>
-              <ListaParadas paradas={d.paradas} tramos={tramos} onQuitar={quitar} quitando={quitando} onError={setErrorAccion} estilo="plan" sinDias grande />
-              {botonesDia(d)}
-            </View>
-          ))}
+            ))}
+          </View>
           <View style={styles.lateral}>
             <View style={styles.mapa}>
-              <MapaRuta paradas={paradas} tramos={tramos} style={StyleSheet.absoluteFill} ancho={380} alto={410} color="coral" />
+              <MapaRuta
+                paradas={paradas}
+                tramos={tramos}
+                style={StyleSheet.absoluteFill}
+                ancho={380}
+                alto={410}
+                color="coral"
+              />
             </View>
             <View style={[styles.resumenWeb, vidrio]}>
               <Text style={styles.tituloResumen}>Resumen del plan</Text>
@@ -303,7 +417,10 @@ export default function PlanScreen() {
               </View>
             </View>
             {errorAccion ? <Alerta mensaje={errorAccion} /> : null}
-            <Text style={styles.nota}>Los tiempos son estimados, en línea recta. Toca un tramo para verlo en transporte público.</Text>
+            <Text style={styles.nota}>
+              Los tiempos son estimados, en línea recta. Toca un tramo para verlo en transporte
+              público.
+            </Text>
           </View>
         </View>
       )}
@@ -319,17 +436,48 @@ const styles = StyleSheet.create({
   sangria: { marginHorizontal: -18, flexGrow: 0 },
   cabecera: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   subtitulo: { fontFamily: fonts.semibold, fontSize: 12.5, color: '#7A6874', marginTop: 3 },
-  redondo: { width: 42, height: 42, borderRadius: 21, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
+  redondo: {
+    width: 42,
+    height: 42,
+    borderRadius: 21,
+    alignItems: 'center',
+    justifyContent: 'center',
+    overflow: 'hidden',
+  },
   filaDias: { gap: 8, paddingHorizontal: 18, paddingVertical: 4 },
-  dia: { alignItems: 'center', paddingVertical: 8, paddingHorizontal: 16, borderRadius: 18, backgroundColor: 'rgba(255,255,255,0.8)', borderWidth: 1.5, borderColor: '#FFFFFF', overflow: 'hidden' },
+  dia: {
+    alignItems: 'center',
+    paddingVertical: 8,
+    paddingHorizontal: 16,
+    borderRadius: 18,
+    backgroundColor: 'rgba(255,255,255,0.8)',
+    borderWidth: 1.5,
+    borderColor: '#FFFFFF',
+    overflow: 'hidden',
+  },
   diaActivo: { borderColor: '#FFFFFF', boxShadow: '0px 6px 14px rgba(217,96,78,0.25)' },
   diaCorto: { fontFamily: fonts.extrabold, fontSize: 10, letterSpacing: 0.5, color: '#A495A0' },
   diaCortoActivo: { color: '#7A2E1C' },
   diaParadas: { fontSize: 9.5, letterSpacing: 0, fontFamily: fonts.bold },
   diaNumero: { fontFamily: fonts.extrabold, fontSize: 17, lineHeight: 20, color: '#3A2E39' },
   diaNumeroActivo: { color: '#4A1A0E' },
-  resumen: { flexDirection: 'row', alignItems: 'center', gap: 10, borderRadius: 20, paddingVertical: 10, paddingHorizontal: 12 },
-  cuadro: { width: 34, height: 34, borderRadius: 11, alignItems: 'center', justifyContent: 'center', borderWidth: 1.5, borderColor: '#FFFFFF' },
+  resumen: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    borderRadius: 20,
+    paddingVertical: 10,
+    paddingHorizontal: 12,
+  },
+  cuadro: {
+    width: 34,
+    height: 34,
+    borderRadius: 11,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 1.5,
+    borderColor: '#FFFFFF',
+  },
   tituloResumen: { fontFamily: fonts.extrabold, fontSize: 12.5, color: '#3A2E39' },
   detalleResumen: { fontFamily: fonts.semibold, fontSize: 11, color: '#7A6874' },
   enlace: { fontFamily: fonts.extrabold, fontSize: 12, color: '#4E8A2A' },
@@ -348,20 +496,59 @@ const styles = StyleSheet.create({
     boxShadow: '0px 18px 30px rgba(80, 100, 130, 0.18), inset 0px -8px 14px rgba(0,0,0,0.06)',
     marginBottom: 8,
   },
-  textoVacio: { fontFamily: fonts.semibold, fontSize: 13, lineHeight: 20, color: '#7A6874', textAlign: 'center', maxWidth: 420 },
+  textoVacio: {
+    fontFamily: fonts.semibold,
+    fontSize: 13,
+    lineHeight: 20,
+    color: '#7A6874',
+    textAlign: 'center',
+    maxWidth: 420,
+  },
   contenidoWeb: { paddingHorizontal: 56, paddingBottom: 40, gap: 20 },
   cabeceraWeb: { flexDirection: 'row', alignItems: 'flex-end', gap: 20 },
   subtituloWeb: { fontFamily: fonts.semibold, fontSize: 15, color: '#7A6874', marginTop: 6 },
   botonesCabecera: { flexDirection: 'row', gap: 9 },
   columnas: { flexDirection: 'row', gap: 20, alignItems: 'flex-start' },
-  columnaDia: { flex: 1, borderRadius: 26, paddingVertical: 18, paddingHorizontal: 16, gap: 6 },
+  grillaDias: {
+    flex: 1,
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 20,
+    alignItems: 'flex-start',
+  },
+  columnaDia: {
+    flexGrow: 1,
+    flexBasis: '40%',
+    minWidth: 0,
+    borderRadius: 26,
+    paddingVertical: 18,
+    paddingHorizontal: 16,
+    gap: 6,
+  },
   cabeceraDia: { flexDirection: 'row', alignItems: 'center', marginBottom: 8 },
   tituloDia: { fontFamily: fonts.extrabold, fontSize: 18, color: '#3A2E39' },
   detalleDia: { fontFamily: fonts.semibold, fontSize: 12, color: '#7A6874' },
-  chipMin: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingVertical: 4, paddingHorizontal: 10, borderRadius: 999, backgroundColor: 'rgba(255,255,255,0.85)', borderWidth: 1.5, borderColor: '#FFFFFF' },
+  chipMin: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingVertical: 4,
+    paddingHorizontal: 10,
+    borderRadius: 999,
+    backgroundColor: 'rgba(255,255,255,0.85)',
+    borderWidth: 1.5,
+    borderColor: '#FFFFFF',
+  },
   textoChipMin: { fontFamily: fonts.extrabold, fontSize: 11, color: '#7A6874' },
   lateral: { width: 380, gap: 14 },
-  mapa: { height: 410, borderRadius: 26, overflow: 'hidden', borderWidth: 3, borderColor: '#FFFFFF', boxShadow: '0px 18px 40px rgba(200, 130, 100, 0.18)' },
+  mapa: {
+    height: 410,
+    borderRadius: 26,
+    overflow: 'hidden',
+    borderWidth: 3,
+    borderColor: '#FFFFFF',
+    boxShadow: '0px 18px 40px rgba(200, 130, 100, 0.18)',
+  },
   resumenWeb: { borderRadius: 22, paddingVertical: 14, paddingHorizontal: 16, gap: 8 },
   datos: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
   dato: { flexDirection: 'row', alignItems: 'center', gap: 5 },

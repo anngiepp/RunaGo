@@ -900,7 +900,7 @@ const styles = StyleSheet.create({
     color: '#33475B',
   },
   conPie: { paddingBottom: 150 },
-  arribaOrganizador: { paddingTop: 150 },
+  arribaOrganizador: { paddingTop: 124 },
   cabeceraOrganizador: {
     flexDirection: 'row',
     alignItems: 'center',
