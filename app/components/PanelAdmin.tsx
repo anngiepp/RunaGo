@@ -3,7 +3,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import { useAuth } from '@/context/AuthContext';
 import { useEsMovil } from '@/hooks/useEsMovil';
-import { fonts, layout, vertical, vidrio, type NombreIcono } from '@/theme';
+import { fonts, vertical, vidrio, type NombreIcono } from '@/theme';
 import { AdminEventos } from './AdminEventos';
 import { AdminResumen } from './AdminResumen';
 import { AdminUsuarios } from './AdminUsuarios';
@@ -106,11 +106,9 @@ export function PanelAdmin() {
 
 const styles = StyleSheet.create({
   flex: { flex: 1, minWidth: 0 },
+  // El panel ocupa toda la pantalla: barra lateral a la izquierda y el resumen al lado
   pantalla: {
     flex: 1,
-    width: '100%',
-    maxWidth: layout.anchoWeb,
-    alignSelf: 'center',
     flexDirection: 'row',
     gap: 24,
     padding: 24,
