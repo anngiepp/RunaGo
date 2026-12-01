@@ -17,6 +17,7 @@ import { Cargando } from './Cargando';
 import { Insignia } from './Insignia';
 import { Logo } from './Logo';
 import { Screen } from './Screen';
+import { Titulo } from './Titulo';
 
 const ANCHO_WEB = 880;
 
@@ -70,17 +71,27 @@ export function MisEventos() {
   return (
     <Screen anchoMaximo={esMovil ? undefined : ANCHO_WEB} bordes={['top', 'bottom']}>
       <View style={styles.cabecera}>
-        <Logo />
+        <View style={styles.marca}>
+          <Logo />
+          <View style={styles.chipRol}>
+            <Ionicons name="megaphone-outline" size={13} color="#3E5F86" />
+            <Text style={styles.textoRol}>Organizador</Text>
+          </View>
+        </View>
         <Button titulo="Cerrar sesión" variante="texto" onPress={cerrarSesion} />
       </View>
-      <Text style={text.tituloLg}>Hola, {primerNombre(usuario?.nombre ?? '')}</Text>
+      <View>
+        <Titulo texto="Tus" acento="eventos" colorAcento="#3D8BD1" tamano="xl" />
+        <Text style={[text.cuerpo, styles.suave]}>
+          Hola, {primerNombre(usuario?.nombre ?? '')}. Publica y edita tus eventos.
+        </Text>
+      </View>
 
       {membresia ? (
-        <Card fondo="crema" style={styles.plan}>
+        <Card style={styles.plan}>
           <View style={styles.filaPlan}>
             <View style={styles.textoPlan}>
-              <Text style={text.etiqueta}>Tu plan</Text>
-              <Text style={text.subtitulo}>Organizador {membresia.plan.nombre}</Text>
+              <Text style={text.subtitulo}>Plan {membresia.plan.nombre}</Text>
               <Text style={text.cuerpoSm}>
                 {membresia.uso.limite === null
                   ? `${membresia.uso.usados} eventos publicados este mes · sin límite`
@@ -89,10 +100,23 @@ export function MisEventos() {
             </View>
             <Button
               titulo="Membresía"
-              variante="contorno"
+              variante="primario"
+              iconoIzquierda="ribbon-outline"
               onPress={() => router.push('/membresia')}
             />
           </View>
+          {membresia.uso.limite !== null ? (
+            <View style={styles.barra}>
+              <View
+                style={[
+                  styles.relleno,
+                  {
+                    width: `${Math.min(100, (membresia.uso.usados / membresia.uso.limite) * 100)}%`,
+                  },
+                ]}
+              />
+            </View>
+          ) : null}
         </Card>
       ) : null}
 
@@ -159,6 +183,7 @@ export function MisEventos() {
                     />
                     <Button
                       titulo="Sí, eliminar"
+                      variante="peligro"
                       cargando={eliminando}
                       onPress={() => confirmarEliminar(evento)}
                     />
@@ -173,7 +198,7 @@ export function MisEventos() {
                   />
                   <Button
                     titulo="Eliminar"
-                    variante="texto"
+                    variante="peligro"
                     onPress={() => {
                       setExito('');
                       setPorEliminar(evento.id);
@@ -196,7 +221,42 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
   },
   plan: {
-    padding: spacing.md,
+    padding: spacing.md + 2,
+    gap: spacing.md,
+  },
+  marca: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+  },
+  chipRol: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    paddingVertical: 4,
+    paddingHorizontal: spacing.sm + 2,
+    borderRadius: 999,
+    backgroundColor: '#DCE6F2',
+  },
+  textoRol: {
+    fontFamily: 'Nunito_800ExtraBold',
+    fontSize: 12,
+    color: '#3E5F86',
+  },
+  suave: {
+    color: colors.textoMedio,
+    marginTop: 4,
+  },
+  barra: {
+    height: 8,
+    borderRadius: 4,
+    backgroundColor: '#E7EEF5',
+    overflow: 'hidden',
+  },
+  relleno: {
+    height: 8,
+    borderRadius: 4,
+    backgroundColor: '#5FA4DE',
   },
   filaPlan: {
     flexDirection: 'row',

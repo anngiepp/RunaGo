@@ -54,11 +54,12 @@ const styles = StyleSheet.create({
   normal: {
     backgroundColor: colors.blanco,
     borderColor: colors.borde,
-    boxShadow: `2px 2px 0px ${colors.borde}`,
+    boxShadow: '0px 4px 14px rgba(58, 46, 57, 0.07)',
   },
   seleccionada: {
-    backgroundColor: colors.menta,
-    borderColor: colors.texto,
+    backgroundColor: colors.mentaSuave,
+    borderColor: colors.verde,
+    borderWidth: 2,
   },
   texto: {
     flex: 1,

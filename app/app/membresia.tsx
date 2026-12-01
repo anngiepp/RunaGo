@@ -155,7 +155,7 @@ export default function MembresiaScreen() {
               ))}
               <Button
                 titulo={esActual ? 'Tu plan actual' : `Cambiar a ${plan.nombre}`}
-                variante={esActual ? 'contorno' : 'primario'}
+                variante={esActual ? 'contorno' : plan.precio > 0 ? 'premium' : 'primario'}
                 deshabilitado={esActual}
                 onPress={() => elegir(plan)}
               />
@@ -236,6 +236,7 @@ export default function MembresiaScreen() {
                   ? `Pagar ${precioPlan(elegido.precio)} (prueba)`
                   : 'Sí, cambiar a Gratuito'
               }
+              variante={elegido.precio > 0 ? 'premium' : 'primario'}
               cargando={pagando}
               onPress={confirmar}
             />

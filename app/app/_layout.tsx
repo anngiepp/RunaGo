@@ -37,9 +37,10 @@ function Navegacion() {
       screenOptions={{
         headerShown: false,
         contentStyle: { backgroundColor: colors.fondo },
-        headerStyle: { backgroundColor: colors.blanco },
-        headerTintColor: colors.primario,
-        headerTitleStyle: { fontFamily: fonts.bold, color: colors.texto },
+        headerStyle: { backgroundColor: '#FFF7E5' },
+        headerShadowVisible: false,
+        headerTintColor: colors.texto,
+        headerTitleStyle: { fontFamily: fonts.extrabold, color: colors.texto },
       }}
     >
       <Stack.Protected guard={!usuario || necesitaIntereses}>

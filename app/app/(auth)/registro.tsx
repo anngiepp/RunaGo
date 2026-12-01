@@ -476,13 +476,13 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.md,
     borderRadius: radius.pill,
     borderWidth: 1,
-    borderColor: colors.texto,
+    borderColor: colors.borde,
     backgroundColor: colors.blanco,
     marginBottom: -spacing.lg,
     zIndex: 2,
   },
   chipMenta: {
-    backgroundColor: colors.menta,
+    backgroundColor: colors.mentaSuave,
   },
   centro: {
     width: '100%',

@@ -201,6 +201,7 @@ function FilaFavorito({ evento }: { evento: EventoFavorito }) {
 }
 
 export default function PerfilScreen() {
+  const esMovilPantalla = useEsMovil();
   const { usuario, cerrarSesion } = useAuth();
   const { esFavorito, totalFavoritos } = useFavoritos();
   const [editando, setEditando] = useState<'nombre' | 'intereses'>();
@@ -229,7 +230,7 @@ export default function PerfilScreen() {
   const visibles = favoritos.filter((evento) => esFavorito(evento.id)).slice(0, 3);
 
   return (
-    <Screen>
+    <Screen anchoMaximo={esMovilPantalla ? undefined : 960}>
       <Text style={text.tituloXl}>
         Mi <Text style={text.acento}>perfil</Text>
       </Text>

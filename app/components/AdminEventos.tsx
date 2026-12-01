@@ -131,6 +131,7 @@ export function AdminEventos() {
                     />
                     <Button
                       titulo="Sí, eliminar"
+                      variante="peligro"
                       cargando={ocupado === evento.id}
                       onPress={() => eliminar(evento)}
                     />
@@ -146,7 +147,7 @@ export function AdminEventos() {
                   />
                   <Button
                     titulo="Eliminar"
-                    variante="texto"
+                    variante="peligro"
                     onPress={() => {
                       setExito('');
                       setPorEliminar(evento.id);

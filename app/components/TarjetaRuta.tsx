@@ -1,4 +1,4 @@
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleProp, StyleSheet, Text, View, ViewStyle } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { fechaCorta, horaCorta } from '@/lib/formato';
 import { colors, fonts, radius, shadows, spacing, text } from '@/theme';
@@ -18,6 +18,7 @@ type Props = {
   motivo?: string;
   minutosTotales?: number;
   onPress: () => void;
+  style?: StyleProp<ViewStyle>;
 };
 
 // Tarjeta de una ruta en las listas: nombre, una frase, sus paradas y datos rápidos
@@ -33,6 +34,7 @@ export function TarjetaRuta({
   motivo,
   minutosTotales,
   onPress,
+  style,
 }: Props) {
   const datos = [
     `${totalEventos} ${totalEventos === 1 ? 'evento' : 'eventos'}`,
@@ -47,7 +49,7 @@ export function TarjetaRuta({
       onPress={onPress}
       accessibilityRole="button"
       accessibilityLabel={`Ver ruta ${nombre}`}
-      style={({ pressed }) => [styles.tarjeta, pressed && styles.presionada]}
+      style={({ pressed }) => [styles.tarjeta, style, pressed && styles.presionada]}
     >
       <View style={styles.encabezado}>
         <Text style={styles.nombre}>{nombre}</Text>

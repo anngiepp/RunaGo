@@ -11,6 +11,7 @@ import {
   Segmentado,
   TarjetaRuta,
 } from '@/components';
+import { useEsMovil } from '@/hooks/useEsMovil';
 import { ApiError } from '@/lib/api';
 import { ErrorUbicacion, obtenerUbicacion } from '@/lib/ubicacion';
 import {
@@ -71,6 +72,9 @@ function ErrorConReintento({
 }
 
 function CercaDeTi({ onVerPopulares }: { onVerPopulares: () => void }) {
+  const esMovil = useEsMovil();
+  // En web las rutas van de dos en dos
+  const anchoTarjeta = esMovil ? undefined : styles.mitad;
   const [rutas, setRutas] = useState<RutaSugerida[]>([]);
   const [cargando, setCargando] = useState(true);
   const [sinPermiso, setSinPermiso] = useState('');
@@ -129,12 +133,13 @@ function CercaDeTi({ onVerPopulares }: { onVerPopulares: () => void }) {
   }
 
   return (
-    <View style={styles.lista}>
-      <Text style={text.cuerpoSm}>
+    <View style={[styles.lista, !esMovil && styles.listaWeb]}>
+      <Text style={[text.cuerpoSm, styles.anchoCompleto]}>
         Rutas armadas con eventos a 5 km o menos de ti, en los próximos 7 días.
       </Text>
       {rutas.map((ruta, i) => (
         <TarjetaRuta
+          style={anchoTarjeta}
           key={`${ruta.nombre}-${i}`}
           nombre={ruta.nombre}
           motivo={ruta.motivo}
@@ -161,6 +166,9 @@ function CercaDeTi({ onVerPopulares }: { onVerPopulares: () => void }) {
 }
 
 function Populares() {
+  const esMovil = useEsMovil();
+  // En web las rutas van de dos en dos
+  const anchoTarjeta = esMovil ? undefined : styles.mitad;
   const [datos, setDatos] = useState<PaginaRutas>();
   const [cargando, setCargando] = useState(true);
   const [cargandoMas, setCargandoMas] = useState(false);
@@ -214,10 +222,11 @@ function Populares() {
   }
 
   return (
-    <View style={styles.lista}>
+    <View style={[styles.lista, !esMovil && styles.listaWeb]}>
       {error ? <Alerta mensaje={error} /> : null}
       {datos.rutas.map((ruta) => (
         <TarjetaRuta
+          style={anchoTarjeta}
           key={ruta.id}
           nombre={ruta.nombre}
           subtitulo={ruta.descripcion}
@@ -243,6 +252,9 @@ function Populares() {
 }
 
 function Guardadas({ onVerPopulares }: { onVerPopulares: () => void }) {
+  const esMovil = useEsMovil();
+  // En web las rutas van de dos en dos
+  const anchoTarjeta = esMovil ? undefined : styles.mitad;
   const [rutas, setRutas] = useState<RutaResumen[]>([]);
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState('');
@@ -288,9 +300,10 @@ function Guardadas({ onVerPopulares }: { onVerPopulares: () => void }) {
   }
 
   return (
-    <View style={styles.lista}>
+    <View style={[styles.lista, !esMovil && styles.listaWeb]}>
       {rutas.map((ruta) => (
         <TarjetaRuta
+          style={anchoTarjeta}
           key={ruta.id}
           nombre={ruta.nombre}
           subtitulo={ruta.descripcion}
@@ -308,10 +321,11 @@ function Guardadas({ onVerPopulares }: { onVerPopulares: () => void }) {
 }
 
 export default function RutasScreen() {
+  const esMovil = useEsMovil();
   const [seccion, setSeccion] = useState<Seccion>('cerca');
 
   return (
-    <Screen>
+    <Screen anchoMaximo={esMovil ? undefined : 1120}>
       <Text style={text.tituloXl}>
         Rutas para <Text style={text.acento}>salir</Text>
       </Text>
@@ -344,6 +358,16 @@ const styles = StyleSheet.create({
   },
   lista: {
     gap: spacing.md,
+  },
+  listaWeb: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+  },
+  mitad: {
+    width: '48.9%',
+  },
+  anchoCompleto: {
+    width: '100%',
   },
   estado: {
     minHeight: 260,

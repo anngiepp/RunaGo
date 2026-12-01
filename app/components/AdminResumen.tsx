@@ -5,7 +5,7 @@ import { useFocusEffect } from 'expo-router';
 import { useEsMovil } from '@/hooks/useEsMovil';
 import { fechaCorta, soles } from '@/lib/formato';
 import { obtenerResumen } from '@/services/admin';
-import { colors, spacing, text } from '@/theme';
+import { colors, spacing, text, coloresCategoria } from '@/theme';
 import type { ResumenAdmin } from '@/types';
 import { Alerta } from './Alerta';
 import { Button } from './Button';
@@ -17,6 +17,7 @@ type Tarjeta = {
   valor: string;
   detalle: string;
   icono: keyof typeof Ionicons.glyphMap;
+  color: keyof typeof coloresCategoria;
 };
 
 export function AdminResumen() {
@@ -59,24 +60,28 @@ export function AdminResumen() {
       valor: String(usuarios.total),
       detalle: `${usuarios.EXPLORADOR} exploradores · ${usuarios.ORGANIZADOR} organizadores · ${usuarios.ADMIN} admin · ${usuarios.desactivados} desactivados`,
       icono: 'people-outline',
+      color: 'azul',
     },
     {
       titulo: 'Eventos publicados',
       valor: String(eventos.publicados),
       detalle: `Próximos y visibles · ${eventos.ocultos} ocultos por administración`,
       icono: 'calendar-outline',
+      color: 'rosa',
     },
     {
       titulo: 'Membresías activas',
       valor: String(membresias.total),
       detalle: `Premium ${membresias.EXPLORADOR_PREMIUM} · Básico ${membresias.ORGANIZADOR_BASICO} · Pro ${membresias.ORGANIZADOR_PRO}`,
       icono: 'ribbon-outline',
+      color: 'amarillo',
     },
     {
       titulo: 'Ingresos del mes',
       valor: soles(ingresosDelMes.total),
       detalle: `${ingresosDelMes.pagos} ${ingresosDelMes.pagos === 1 ? 'pago' : 'pagos'} desde el ${fechaCorta(ingresosDelMes.desde)}`,
       icono: 'cash-outline',
+      color: 'verde',
     },
   ];
 
@@ -90,15 +95,18 @@ export function AdminResumen() {
       </View>
       <View style={styles.grilla}>
         {tarjetas.map((tarjeta) => (
-          <Card
-            key={tarjeta.titulo}
-            style={[styles.tarjeta, { width: esMovil ? '100%' : '48.5%' }]}
-          >
-            <View style={styles.fila}>
-              <Ionicons name={tarjeta.icono} size={20} color={colors.primario} />
-              <Text style={text.etiqueta}>{tarjeta.titulo}</Text>
+          <Card key={tarjeta.titulo} style={[styles.tarjeta, esMovil && styles.anchoCompleto]}>
+            <View
+              style={[styles.icono, { backgroundColor: coloresCategoria[tarjeta.color].fondo }]}
+            >
+              <Ionicons
+                name={tarjeta.icono}
+                size={20}
+                color={coloresCategoria[tarjeta.color].texto}
+              />
             </View>
             <Text style={styles.valor}>{tarjeta.valor}</Text>
+            <Text style={text.subtitulo}>{tarjeta.titulo}</Text>
             <Text style={text.cuerpoSm}>{tarjeta.detalle}</Text>
           </Card>
         ))}
@@ -135,8 +143,21 @@ const styles = StyleSheet.create({
     gap: spacing.md,
   },
   tarjeta: {
-    padding: spacing.md,
+    flex: 1,
+    minWidth: 220,
+    padding: spacing.md + 4,
     gap: spacing.xs,
+  },
+  anchoCompleto: {
+    minWidth: '100%',
+  },
+  icono: {
+    width: 42,
+    height: 42,
+    borderRadius: 14,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: spacing.sm,
   },
   fila: {
     flexDirection: 'row',

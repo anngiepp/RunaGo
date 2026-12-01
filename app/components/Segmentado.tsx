@@ -36,7 +36,9 @@ export function Segmentado<T extends string>({ opciones, valor, onCambiar }: Pro
             ]}
           >
             {opcion.icono ? <Ionicons name={opcion.icono} size={16} color={color} /> : null}
-            <Text style={[text.boton, { color }]}>{opcion.etiqueta}</Text>
+            <Text style={[text.boton, styles.texto, { color }]} numberOfLines={1}>
+              {opcion.etiqueta}
+            </Text>
           </Pressable>
         );
       })}
@@ -64,5 +66,8 @@ const styles = StyleSheet.create({
   },
   activa: {
     backgroundColor: colors.verde,
+  },
+  texto: {
+    fontSize: 14,
   },
 });

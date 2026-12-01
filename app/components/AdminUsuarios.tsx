@@ -120,7 +120,7 @@ export function AdminUsuarios() {
               ) : (
                 <Button
                   titulo={usuario.activo ? 'Desactivar' : 'Activar'}
-                  variante={usuario.activo ? 'contorno' : 'primario'}
+                  variante={usuario.activo ? 'peligro' : 'primario'}
                   cargando={cambiando === usuario.id}
                   onPress={() => alternar(usuario)}
                 />

@@ -319,7 +319,7 @@ const styles = StyleSheet.create({
     height: 360,
     borderRadius: radius.lg * 1.5,
     borderWidth: 1,
-    borderColor: colors.texto,
+    borderColor: colors.borde,
     overflow: 'hidden',
   },
   pastilla: {
@@ -384,7 +384,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: 1,
-    borderColor: colors.texto,
+    borderColor: colors.borde,
   },
   textoNumero: {
     fontFamily: fonts.titulo,
