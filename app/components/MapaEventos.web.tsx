@@ -4,6 +4,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import maplibregl, { type StyleSpecification } from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import { useEsMovil } from '@/hooks/useEsMovil';
+import { colorDeCategoria } from '@/lib/categorias';
 import { fechaCorta } from '@/lib/formato';
 import { obtenerUbicacion } from '@/lib/ubicacion';
 import { colors, fonts, radius, shadows, spacing, text } from '@/theme';
@@ -61,7 +62,7 @@ function crearPunto(color: string, borde: string) {
   punto.style.borderRadius = '50%';
   punto.style.border = `3px solid ${borde}`;
   punto.style.background = color;
-  punto.style.boxShadow = `2px 2px 0 ${colors.texto}`;
+  punto.style.boxShadow = '0px 4px 10px rgba(58, 46, 57, 0.25)';
   punto.style.cursor = 'pointer';
   return punto;
 }
@@ -90,7 +91,7 @@ export function MapaEventos({ eventos, onVerDetalle }: Props) {
     // Si el usuario no da permiso, el mapa se queda en Lima
     obtenerUbicacion()
       .then(({ latitud, longitud }) => {
-        const tu = crearPunto(colors.turquesa, colors.blanco);
+        const tu = crearPunto(colors.rojo, colors.blanco);
         new maplibregl.Marker({ element: tu }).setLngLat([longitud, latitud]).addTo(nuevo);
         tu.setAttribute('aria-label', 'Tu ubicación');
         setUbicacion([longitud, latitud]);
@@ -112,8 +113,8 @@ export function MapaEventos({ eventos, onVerDetalle }: Props) {
     marcadores.current = eventos.map((evento, i) => {
       const esElegido = evento.id === elegido?.id;
       const punto = crearPunto(
-        esElegido ? colors.menta : colors.primario,
-        esElegido ? colors.texto : colors.blanco,
+        esElegido ? colors.naranja : colorDeCategoria(evento.categoria.nombre).texto,
+        colors.blanco,
       );
       punto.dataset.evento = String(evento.id);
       punto.addEventListener('click', (e) => {
@@ -213,7 +214,7 @@ const styles = StyleSheet.create({
     padding: spacing.md,
     borderRadius: radius.md,
     borderWidth: 1,
-    borderColor: colors.texto,
+    borderColor: 'rgba(255, 255, 255, 0.9)',
     backgroundColor: colors.blanco,
     ...shadows.duraSm,
   },

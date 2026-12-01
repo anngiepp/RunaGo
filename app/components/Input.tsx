@@ -22,6 +22,7 @@ type Props = TextInputProps & {
   extraEtiqueta?: ReactNode;
   etiquetaNormal?: boolean;
   relleno?: 'blanco' | 'suave';
+  sinEtiqueta?: boolean; // la etiqueta no se ve, pero sigue para lectores de pantalla
 };
 
 export function Input({
@@ -35,6 +36,7 @@ export function Input({
   // Ya no cambia nada: todas las etiquetas usan el estilo normal de las vistas
   etiquetaNormal: _etiquetaNormal,
   relleno = 'blanco',
+  sinEtiqueta = false,
   style,
   onFocus,
   onBlur,
@@ -47,10 +49,12 @@ export function Input({
 
   return (
     <View style={styles.contenedor}>
-      <View style={styles.filaEtiqueta}>
-        <Text style={styles.etiquetaNormal}>{etiqueta}</Text>
-        {extraEtiqueta}
-      </View>
+      {sinEtiqueta ? null : (
+        <View style={styles.filaEtiqueta}>
+          <Text style={styles.etiquetaNormal}>{etiqueta}</Text>
+          {extraEtiqueta}
+        </View>
+      )}
       <View
         style={[
           styles.campo,

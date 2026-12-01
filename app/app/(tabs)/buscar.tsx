@@ -4,6 +4,8 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
 import {
   Alerta,
+  Avatar,
+  Card,
   Button,
   Cargando,
   Chip,
@@ -12,6 +14,7 @@ import {
   Screen,
   Segmentado,
   TarjetaEvento,
+  Titulo,
 } from '@/components';
 import { useEsMovil } from '@/hooks/useEsMovil';
 import { useRetrasado } from '@/hooks/useRetrasado';
@@ -22,7 +25,8 @@ import { buscarEventos, listarCategorias, listarDistritos } from '@/services/eve
 import { colors, spacing, text } from '@/theme';
 import type { Categoria, Evento } from '@/types';
 
-const ANCHO_WEB = 1120;
+const ANCHO_WEB = 1320;
+const ANCHO_FILTROS = 300;
 const DIAS_PARA_ELEGIR = 14;
 
 const opcionesFecha: { valor: FiltroFecha; etiqueta: string }[] = [
@@ -126,26 +130,28 @@ export default function BuscarScreen() {
   }
 
   const columnas = esMovil ? 1 : width >= 1080 ? 3 : 2;
-  const anchoContenido = Math.min(width, ANCHO_WEB) - spacing.md * 2;
+  const anchoContenido =
+    Math.min(width, ANCHO_WEB) - spacing.md * 2 - (esMovil ? 0 : ANCHO_FILTROS + spacing.lg);
   const anchoTarjeta = (anchoContenido - spacing.md * (columnas - 1)) / columnas;
   const verDetalle = (id: number) => router.push(`/evento/${id}`);
   // En Android el mapa todavía no existe: debajo del aviso va la lista
   const mostrarLista = vista === 'lista' || Platform.OS !== 'web';
 
-  return (
-    <Screen anchoMaximo={esMovil ? undefined : ANCHO_WEB}>
-      <Text style={text.tituloLg}>Buscar</Text>
+  const buscador = (
+    <Input
+      etiqueta="¿Qué buscas?"
+      sinEtiqueta
+      icono="search-outline"
+      placeholder="Jazz, feria, taller..."
+      value={texto}
+      onChangeText={setTexto}
+      returnKeyType="search"
+      autoCorrect={false}
+    />
+  );
 
-      <Input
-        etiqueta="¿Qué buscas?"
-        icono="search-outline"
-        placeholder="Jazz, feria, taller..."
-        value={texto}
-        onChangeText={setTexto}
-        returnKeyType="search"
-        autoCorrect={false}
-      />
-
+  const filtros = (
+    <>
       {categorias.length > 0 ? (
         <View style={styles.grupo}>
           <Text style={text.etiqueta}>Categoría</Text>
@@ -215,28 +221,34 @@ export default function BuscarScreen() {
           </FilaChips>
         ) : null}
       </View>
+    </>
+  );
 
-      <View style={styles.resumen}>
-        <Text style={text.cuerpoSm}>
-          {cargando ? 'Buscando...' : `${total} ${total === 1 ? 'evento' : 'eventos'}`}
-          {!cargando && total > eventos.length
-            ? ` · se muestran los ${eventos.length} primeros`
-            : ''}
-        </Text>
-        {hayFiltros ? (
-          <Button titulo="Limpiar filtros" variante="texto" onPress={limpiarFiltros} />
-        ) : null}
-      </View>
+  const resumen = (
+    <View style={styles.resumen}>
+      <Text style={text.cuerpoSm}>
+        {cargando ? 'Buscando...' : `${total} ${total === 1 ? 'evento' : 'eventos'}`}
+        {!cargando && total > eventos.length ? ` · se muestran los ${eventos.length} primeros` : ''}
+      </Text>
+      {hayFiltros ? (
+        <Button titulo="Limpiar filtros" variante="texto" onPress={limpiarFiltros} />
+      ) : null}
+    </View>
+  );
 
-      <Segmentado
-        opciones={[
-          { valor: 'lista', etiqueta: 'Lista', icono: 'list-outline' },
-          { valor: 'mapa', etiqueta: 'Mapa', icono: 'map-outline' },
-        ]}
-        valor={vista}
-        onCambiar={setVista}
-      />
+  const segmentado = (
+    <Segmentado
+      opciones={[
+        { valor: 'lista', etiqueta: 'Lista', icono: 'list-outline' },
+        { valor: 'mapa', etiqueta: 'Mapa', icono: 'map-outline' },
+      ]}
+      valor={vista}
+      onCambiar={setVista}
+    />
+  );
 
+  const resultados = (
+    <>
       {errorFavorito ? <Alerta mensaje={errorFavorito} /> : null}
       {vista === 'mapa' && !error ? (
         <MapaEventos eventos={eventos} onVerDetalle={verDetalle} />
@@ -274,6 +286,7 @@ export default function BuscarScreen() {
             <TarjetaEvento
               key={evento.id}
               evento={evento}
+              compacta={esMovil}
               style={{ width: esMovil ? '100%' : anchoTarjeta }}
               onPress={() => verDetalle(evento.id)}
               onErrorFavorito={setErrorFavorito}
@@ -281,11 +294,75 @@ export default function BuscarScreen() {
           ))}
         </View>
       ) : null}
+    </>
+  );
+
+  return (
+    <Screen anchoMaximo={esMovil ? undefined : ANCHO_WEB}>
+      {esMovil ? (
+        <>
+          <View style={styles.cabecera}>
+            <Titulo texto="Encuentra tu" acento="plan" />
+            <Avatar onPress={() => router.push('/perfil')} />
+          </View>
+          {buscador}
+          {segmentado}
+          {filtros}
+          {resumen}
+          {resultados}
+        </>
+      ) : (
+        <View style={styles.dosColumnas}>
+          <Card style={styles.lateral}>
+            <View style={styles.cabeceraFiltros}>
+              <Text style={text.tituloMd}>Filtros</Text>
+            </View>
+            {filtros}
+          </Card>
+          <View style={styles.principal}>
+            <View style={styles.cabecera}>
+              <Titulo texto="Encuentra tu" acento="plan" tamano="xl" />
+              <View style={styles.segmentadoWeb}>{segmentado}</View>
+            </View>
+            {buscador}
+            {resumen}
+            {resultados}
+          </View>
+        </View>
+      )}
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
+  cabecera: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: spacing.md,
+  },
+  dosColumnas: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: spacing.lg,
+  },
+  lateral: {
+    width: ANCHO_FILTROS,
+    padding: spacing.lg - 4,
+    gap: spacing.md,
+  },
+  cabeceraFiltros: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  principal: {
+    flex: 1,
+    gap: spacing.md,
+  },
+  segmentadoWeb: {
+    width: 230,
+  },
   grupo: {
     gap: spacing.sm,
   },
