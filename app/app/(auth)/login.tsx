@@ -1,26 +1,27 @@
 import { useState } from 'react';
-import { Platform, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { router } from 'expo-router';
-import Ionicons from '@expo/vector-icons/Ionicons';
-import {
-  Alerta,
-  AuthLayout,
-  Button,
-  Checkbox,
-  Destello,
-  Input,
-  Insignia,
-  Polaroid,
-} from '@/components';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import Svg, { Path } from 'react-native-svg';
+import { Alerta, Brillo, Button, Checkbox, Fondo, Icono, Input, Logo, Titulo } from '@/components';
+import { BurbujaFoto, Nube, Rayo, fotos } from '@/components/EscenaBienvenida';
+import { EscenaEscalada } from '@/components/EscenaEscalada';
+import { BurbujaSuelta } from '@/components/Fondo';
+import { useEscalaEscena } from '@/hooks/useEscalaEscena';
 import { useAuth } from '@/context/AuthContext';
-import { useEsCompacto, useEsMovil } from '@/hooks/useEsMovil';
+import { useEsMovil } from '@/hooks/useEsMovil';
 import { ApiError } from '@/lib/api';
+import { estiloDeCategoria } from '@/lib/categorias';
 import { volver } from '@/lib/navegacion';
-import { colors, fonts, radius, shadows, spacing, text } from '@/theme';
+import { fondoCss, fonts, layout, type NombreIcono, vertical, vidrio } from '@/theme';
+
+const LILA = '#8F68D8';
 
 export default function LoginScreen() {
+  // Las burbujas de arriba se achican si la pantalla es baja, para que el login no tenga scroll
+  const escenaMovil = useEscalaEscena(250, { extra: 18 });
+  const escenaWeb = useEscalaEscena(640, { extra: 50 });
   const esMovil = useEsMovil();
-  const compacto = useEsCompacto();
   const { iniciarSesion } = useAuth();
   const [correo, setCorreo] = useState('');
   const [contrasena, setContrasena] = useState('');
@@ -61,9 +62,10 @@ export default function LoginScreen() {
       {error ? <Alerta mensaje={error} /> : null}
       <Input
         etiqueta="Correo electrónico"
-        etiquetaNormal={esMovil}
-        icono="at-outline"
-        placeholder="tu_nombre@correo.pe"
+        etiquetaNormal
+        icono="mail"
+        colorIcono={LILA}
+        placeholder="tu_nombre@circuito.pe"
         value={correo}
         onChangeText={(v) => cambiar('correo', v, setCorreo)}
         keyboardType="email-address"
@@ -75,9 +77,10 @@ export default function LoginScreen() {
       />
       <Input
         etiqueta="Contraseña"
-        etiquetaNormal={esMovil}
-        icono="lock-closed-outline"
-        placeholder="Tu contraseña"
+        etiquetaNormal
+        icono="lock"
+        colorIcono={LILA}
+        placeholder="••••••••"
         contrasena
         value={contrasena}
         onChangeText={(v) => cambiar('contrasena', v, setContrasena)}
@@ -86,384 +89,444 @@ export default function LoginScreen() {
         invalido={credencialesMalas}
         onSubmitEditing={entrar}
         returnKeyType="go"
-        extraEtiqueta={
-          <Text style={styles.olvido} onPress={() => router.push('/recuperar')}>
-            ¿Olvidaste tu contraseña?
-          </Text>
-        }
       />
-      <Checkbox
-        etiqueta={
-          Platform.OS === 'web'
-            ? 'Recordar mi sesión en este dispositivo'
-            : 'Recordarme en este celular'
-        }
-        marcado={recordar}
-        onCambiar={setRecordar}
-      />
-      <Button
-        titulo="Entrar a RunaGo"
-        iconoDerecha="arrow-forward"
-        cargando={cargando}
-        onPress={entrar}
-      />
-    </View>
-  );
-
-  const crearCuenta = (
-    <View style={styles.filaCentro}>
-      <Text style={styles.textoPie}>¿Aún no tienes cuenta?</Text>
-      <Text style={styles.enlace} onPress={() => router.replace('/registro')}>
-        {esMovil ? 'Crear cuenta →' : 'Crear cuenta gratis →'}
+      <View style={styles.filaRecordar}>
+        <Checkbox etiqueta="Recordarme" marcado={recordar} onCambiar={setRecordar} />
+        <Text style={styles.olvido} onPress={() => router.push('/recuperar')}>
+          ¿Olvidaste tu contraseña?
+        </Text>
+      </View>
+      <Button titulo="Entrar a RunaGo →" tamano="lg" cargando={cargando} onPress={entrar} />
+      <Text style={styles.textoPie}>
+        ¿Aún no tienes cuenta?{' '}
+        <Text style={styles.enlace} onPress={() => router.replace('/registro')}>
+          Crear cuenta →
+        </Text>
       </Text>
     </View>
   );
 
   if (esMovil) {
     return (
-      <AuthLayout onVolver={volver}>
-        <View style={[styles.movil, compacto && styles.movilCompacto]}>
-          <Destello style={styles.destelloIzq} tamano={14} />
-          <Destello style={styles.destelloDer} tamano={12} />
-          <View>
-            <Text style={styles.tituloMovil}>¡Hola de nuevo!</Text>
-            <Text style={[text.acento, styles.acentoMovil]}>entra al mapa</Text>
-          </View>
-          <Text style={styles.intro}>
-            Vuelve a tus planes, toques caletas, ferias y experiencias guardadas.
-          </Text>
-
-          {compacto ? null : (
-            <View style={styles.panelPlanes}>
-              <View style={styles.pila}>
-                <Polaroid
-                  icono="musical-notes-outline"
-                  texto=""
-                  ancho={44}
-                  giro={-10}
-                  style={styles.pilaAtras}
-                />
-                <Polaroid
-                  icono="storefront-outline"
-                  texto=""
-                  ancho={44}
-                  giro={4}
-                  fondo={colors.crema}
-                />
+      <View style={styles.raiz}>
+        <Fondo
+          tono="acceso"
+          burbujas={[
+            { tamano: 50, x: 330, y: 520 },
+            { tamano: 26, x: -8, y: 640 },
+            { tamano: 40, x: 350, y: 780 },
+          ]}
+        />
+        <Rayo x={10} y={-40} ancho={70} alto={500} giro={28} />
+        <Rayo x={90} y={-60} ancho={40} alto={500} giro={22} />
+        <Nube x={170} y={70} ancho={260} alto={90} />
+        <Nube x={-60} y={250} ancho={220} alto={80} />
+        <Nube x={200} y={300} ancho={240} alto={80} />
+        <SafeAreaView style={styles.flex} edges={['top', 'bottom']}>
+          <ScrollView
+            contentContainerStyle={styles.scrollMovil}
+            keyboardShouldPersistTaps="handled"
+          >
+            <View onLayout={escenaMovil.medirContenido}>
+              <View style={styles.cabeceraMovil}>
+                <Pressable
+                  onPress={volver}
+                  accessibilityRole="button"
+                  accessibilityLabel="Volver"
+                  style={[styles.redondo, vidrio]}
+                >
+                  <Brillo redondo />
+                  <Icono nombre="back" tamano={19} color="#3A2E39" />
+                </Pressable>
+                <Logo />
+                <View style={styles.redondoVacio} />
               </View>
-              <View style={styles.planesTexto}>
-                <Text style={styles.planesTitulo}>
-                  Tus planes te <Text style={text.acento}>esperan</Text>
+              <EscenaEscalada
+                escala={escenaMovil.escala}
+                ancho={390}
+                alto={250}
+                style={styles.centrada}
+              >
+                <View style={styles.escenaMovil}>
+                  <BurbujaFoto foto={fotos.mercado} tamano={96} style={{ left: 40, top: 30 }} />
+                  <BurbujaFoto foto={fotos.jazz} tamano={120} style={{ left: 220, top: 10 }} />
+                  <BurbujaFoto foto={fotos.caminata} tamano={78} style={{ left: 150, top: 140 }} />
+                  <BurbujaSuelta tamano={30} style={{ left: 20, top: 170, zIndex: 3 }} />
+                  <BurbujaSuelta tamano={18} style={{ left: 330, top: 170, zIndex: 3 }} />
+                  <BurbujaSuelta tamano={14} style={{ left: 150, top: 30, zIndex: 3 }} />
+                  <View style={[styles.chipPlanes, vidrio]}>
+                    <Text style={styles.textoChipPlanes}>♥ Tus planes te esperan</Text>
+                  </View>
+                </View>
+              </EscenaEscalada>
+              <View style={[styles.tarjetaMovil, vidrio]}>
+                <Titulo
+                  texto={'¡Hola de nuevo!\nentra al'}
+                  acento="mapa"
+                  color="lila"
+                  tamano={27}
+                />
+                <Text style={styles.introMovil}>
+                  Retoma tus planes guardados y tu ruta del finde.
                 </Text>
-                <Text style={styles.planesSub}>Entra y retoma donde lo dejaste.</Text>
+                {formulario}
               </View>
-              <Ionicons name="bookmark-outline" size={20} color={colors.primario} />
+              <Text style={styles.seguro}>Comunidad segura · Cero spam</Text>
             </View>
-          )}
-
-          {formulario}
-
-          <View style={styles.pieMovil}>
-            {crearCuenta}
-            <View style={styles.filaCentro}>
-              <Ionicons name="shield-checkmark-outline" size={14} color={colors.textoMedio} />
-              <Text style={styles.textoChico}>Comunidad segura · Cero spam</Text>
-            </View>
-          </View>
-        </View>
-      </AuthLayout>
+          </ScrollView>
+        </SafeAreaView>
+      </View>
     );
   }
 
+  const tiles: {
+    icono: NombreIcono;
+    degradado: [string, string];
+    x: number;
+    y: number;
+    giro: number;
+  }[] = [
+    { icono: 'jazz', degradado: ['#E6F3FC', '#8FC6EA'], x: 415, y: 40, giro: -8 },
+    { icono: 'ferias', degradado: ['#FFF4D6', '#F2CC6B'], x: 730, y: 300, giro: 10 },
+    { icono: 'arte', degradado: ['#FDE6EE', '#EE9FBD'], x: 20, y: 330, giro: -6 },
+  ];
+  const chips = [
+    { texto: 'Jazz', x: 80, y: 220 },
+    { texto: 'Arte urbano', x: 590, y: 210 },
+    { texto: 'Deporte', x: 110, y: 540 },
+    { texto: 'Gastronomía', x: 590, y: 575 },
+  ];
+  const destellos = [
+    { x: 760, y: 180, t: 16 },
+    { x: 1350, y: 520, t: 14 },
+    { x: 820, y: 560, t: 20 },
+    { x: 1180, y: 820, t: 14 },
+  ];
+
   return (
-    <AuthLayout onVolver={volver} fondo="#FDFBF9" centrar>
-      <View style={[styles.escritorio, compacto && styles.escritorioCompacto]}>
-        <View style={[styles.tarjeta, compacto && styles.tarjetaCompacta, shadows.duraSm]}>
-          {compacto ? null : <Insignia texto="Acceso indie · Perú" />}
-          <View>
-            <Text style={styles.tituloWeb}>¡Hola de nuevo!</Text>
-            <Text style={[text.acento, styles.acentoWeb]}>entra al mapa</Text>
+    <View style={styles.raiz}>
+      <Fondo
+        tono="acceso"
+        burbujas={[
+          { tamano: 90, x: 640, y: 820 },
+          { tamano: 40, x: 560, y: 40 },
+        ]}
+      />
+      {destellos.map((d, i) => (
+        <Text key={i} style={[styles.destello, { left: d.x, top: d.y, fontSize: d.t }]}>
+          ✦
+        </Text>
+      ))}
+      <ScrollView contentContainerStyle={styles.scrollWeb} keyboardShouldPersistTaps="handled">
+        <View style={styles.cabeceraWeb} onLayout={escenaWeb.medirResto}>
+          <Pressable onPress={volver} accessibilityRole="button" style={[styles.pastilla, vidrio]}>
+            <Brillo />
+            <Text style={styles.textoPastilla}>← Volver a explorar</Text>
+          </Pressable>
+          <View style={styles.logoCentro}>
+            <Logo />
           </View>
-          <Text style={[styles.intro, styles.introWeb]}>
-            Vuelve a tus planes, toques caletas, ferias autogestionadas y experiencias guardadas en
-            Lima y todo el Perú.
-          </Text>
-          {formulario}
-          {crearCuenta}
-          {compacto ? null : (
-            <>
-              <View style={styles.separador} />
-              <View style={styles.filaCentro}>
-                <Ionicons name="shield-checkmark-outline" size={14} color={colors.turquesa} />
-                <Text style={styles.textoChico}>
-                  Cero spam • Plataforma cultural independiente de libre acceso
-                </Text>
+        </View>
+        <View style={styles.principal}>
+          <View style={[styles.tarjetaWeb, vidrio]}>
+            <View
+              style={[
+                styles.velo,
+                fondoCss('linear-gradient(180deg, rgba(214,195,250,0.35), rgba(255,255,255,0))'),
+              ]}
+            />
+            <BurbujaSuelta tamano={70} style={{ right: -20, top: -20 }} />
+            <Titulo texto={'¡Hola de nuevo!\nentra al'} acento="mapa" color="lila" tamano={44} />
+            <Text style={styles.introWeb}>
+              Tus planes guardados y tu ruta del finde te esperan.
+            </Text>
+            {formulario}
+            <Text style={styles.seguroWeb}>Comunidad segura · Cero spam</Text>
+          </View>
+          <EscenaEscalada
+            escala={escenaWeb.escala}
+            ancho={820}
+            alto={640}
+            style={styles.escenaEscaladaWeb}
+          >
+            <View style={styles.escenaWeb}>
+              <View
+                style={[
+                  styles.sombraEscena,
+                  fondoCss(
+                    'radial-gradient(ellipse, rgba(255,255,255,0.75), rgba(255,255,255,0) 70%)',
+                  ),
+                ]}
+              />
+              <Svg width={820} height={640} viewBox="0 0 820 640" style={styles.lineasEscena}>
+                <Path
+                  d="M140 120 C 260 120, 300 220, 395 290 S 600 140, 640 130 M395 290 C 300 400, 200 420, 150 460 M395 290 C 520 420, 600 440, 640 475"
+                  stroke="#FFFFFF"
+                  strokeWidth={3}
+                  strokeDasharray="2 10"
+                  strokeLinecap="round"
+                  fill="none"
+                  opacity={0.95}
+                />
+              </Svg>
+              {tiles.map((t) => (
+                <View
+                  key={t.icono}
+                  style={[
+                    styles.tile,
+                    { left: t.x, top: t.y, transform: [{ rotate: `${t.giro}deg` }] },
+                    vertical(t.degradado[0], t.degradado[1]),
+                  ]}
+                >
+                  <Brillo />
+                  <Icono nombre={t.icono} tamano={26} color="#2F2A3A" />
+                </View>
+              ))}
+              <BurbujaFoto
+                foto={fotos.mercado}
+                tamano={280}
+                relleno={9}
+                tinte="lila"
+                style={{ left: 250, top: 150 }}
+              />
+              <BurbujaFoto
+                foto={fotos.jazz}
+                tamano={150}
+                relleno={9}
+                tinte="lila"
+                style={{ left: 60, top: 40 }}
+              />
+              <BurbujaFoto
+                foto={fotos.arte}
+                tamano={130}
+                relleno={9}
+                tinte="lila"
+                style={{ left: 570, top: 60 }}
+              />
+              <BurbujaFoto
+                foto={fotos.caminata}
+                tamano={120}
+                relleno={9}
+                tinte="lila"
+                style={{ left: 90, top: 400 }}
+              />
+              <BurbujaFoto
+                foto={fotos.cafe}
+                tamano={150}
+                relleno={9}
+                tinte="lila"
+                style={{ left: 560, top: 400 }}
+              />
+              {[
+                { t: 44, x: 470, y: 70 },
+                { t: 26, x: 230, y: 110 },
+                { t: 60, x: 260, y: 520 },
+                { t: 20, x: 700, y: 330 },
+                { t: 30, x: 30, y: 290 },
+              ].map((b, i) => (
+                <BurbujaSuelta key={i} tamano={b.t} style={{ left: b.x, top: b.y, zIndex: 3 }} />
+              ))}
+              <View style={[styles.cartel, vidrio]}>
+                <Text style={styles.tituloCartel}>♥ Tus planes te esperan</Text>
+                <Text style={styles.textoCartel}>Ferias, jazz, rutas y cafés de autor</Text>
               </View>
-            </>
-          )}
-        </View>
-
-        <View style={[styles.tarjeta, compacto && styles.tarjetaCompacta, styles.panelCrema]}>
-          <View>
-            <Text style={styles.tituloPanel}>
-              Tus planes te <Text style={text.acento}>esperan</Text>
-            </Text>
-            <Text style={styles.intro}>Entra y retoma donde lo dejaste.</Text>
-          </View>
-
-          <View style={[styles.ilustracion, compacto && styles.ilustracionCompacta]}>
-            <View style={styles.mancha} />
-            <Destello style={{ position: 'absolute', top: 10, left: 30 }} tamano={22} />
-            <Destello style={{ position: 'absolute', bottom: 40, left: 50 }} tamano={18} />
-            <Destello style={{ position: 'absolute', bottom: 70, right: 40 }} tamano={14} />
-            <Polaroid
-              icono="storefront-outline"
-              texto="Ferias"
-              fondo={colors.crema}
-              giro={-8}
-              ancho={112}
-              style={styles.polIzq}
-            />
-            <Polaroid
-              icono="color-palette-outline"
-              texto="Arte urbano"
-              giro={7}
-              ancho={106}
-              style={styles.polDer}
-            />
-            <Polaroid
-              icono="walk-outline"
-              texto="Deporte"
-              fondo="#E7F0E3"
-              giro={-2}
-              ancho={140}
-              style={styles.polCentro}
-            />
-          </View>
-
-          <View style={[styles.cita, shadows.duraSm]}>
-            <View style={styles.citaIcono}>
-              <Ionicons name="map-outline" size={20} color={colors.primario} />
+              {chips.map((c) => {
+                const cat = estiloDeCategoria(c.texto);
+                return (
+                  <Text
+                    key={c.texto}
+                    style={[
+                      styles.chip,
+                      { left: c.x, top: c.y, backgroundColor: cat.fondo, color: cat.texto },
+                    ]}
+                  >
+                    {c.texto}
+                  </Text>
+                );
+              })}
             </View>
-            <Text style={[styles.intro, styles.citaTexto]}>
-              <Text style={styles.citaFuerte}>«La movida indie no para.»</Text> Guarda planes, arma
-              tu ruta y compártela con tus amigos.
-            </Text>
-          </View>
+          </EscenaEscalada>
         </View>
-      </View>
-    </AuthLayout>
+      </ScrollView>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  formulario: {
-    gap: spacing.md,
-  },
-  movilCompacto: {
-    paddingTop: spacing.sm,
-    gap: spacing.sm + 2,
-  },
-  movil: {
-    padding: spacing.md,
-    paddingTop: spacing.md + 4,
-    gap: spacing.md - 2,
-  },
-  destelloIzq: {
-    position: 'absolute',
-    top: spacing.md,
-    left: 6,
-  },
-  destelloDer: {
-    position: 'absolute',
-    top: spacing.lg,
-    right: spacing.xl,
-  },
-  tituloMovil: {
-    ...text.tituloXl,
-  },
-  acentoMovil: {
-    fontSize: 24,
-    lineHeight: 30,
-  },
-  intro: {
-    fontFamily: fonts.semibold,
-    fontSize: 14,
-    lineHeight: 21,
-    color: colors.textoMedio,
-  },
-  panelPlanes: {
+  // Recorta los adornos que quedan fuera de la pantalla (si no, la página entera hace scroll)
+  raiz: { flex: 1, overflow: 'hidden' },
+  flex: { flex: 1 },
+  formulario: { gap: 14 },
+  formularioWeb: { gap: 18 },
+  filaRecordar: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing.md,
-    padding: spacing.md,
-    borderRadius: radius.lg,
-    borderWidth: 1,
-    borderColor: colors.bordeSuave,
-    backgroundColor: colors.crema,
+    justifyContent: 'space-between',
+    gap: 10,
+    marginBottom: 4,
   },
-  pila: {
-    width: 64,
-    height: 64,
+  olvido: { fontFamily: fonts.extrabold, fontSize: 12.5, color: LILA },
+  textoPie: {
+    fontFamily: fonts.semibold,
+    fontSize: 13,
+    color: '#7A6874',
+    textAlign: 'center',
+    marginTop: 2,
+  },
+  enlace: { fontFamily: fonts.extrabold, color: '#4E8A2A' },
+  scrollMovil: { paddingBottom: 18 },
+  cabeceraMovil: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 18,
+    paddingTop: 18,
+    zIndex: 5,
+  },
+  redondo: {
+    width: 42,
+    height: 42,
+    borderRadius: 21,
+    alignItems: 'center',
     justifyContent: 'center',
+    overflow: 'hidden',
   },
-  pilaAtras: {
+  redondoVacio: { width: 42 },
+  escenaMovil: { height: 250, width: 390 },
+  centrada: { alignSelf: 'center' },
+  escenaEscaladaWeb: { flexShrink: 1 },
+  chipPlanes: {
+    position: 'absolute',
+    left: 216,
+    top: 186,
+    zIndex: 4,
+    paddingVertical: 5,
+    paddingHorizontal: 11,
+    borderRadius: 999,
+  },
+  textoChipPlanes: { fontFamily: fonts.bold, fontSize: 11.5, color: '#3A2E39' },
+  tarjetaMovil: { marginHorizontal: 16, marginBottom: 14, borderRadius: 28, padding: 18 },
+  introMovil: {
+    fontFamily: fonts.semibold,
+    fontSize: 13.5,
+    color: '#7A6874',
+    marginTop: 8,
+    marginBottom: 16,
+  },
+  seguro: { fontFamily: fonts.semibold, fontSize: 11, color: '#7A6874', textAlign: 'center' },
+  destello: {
+    position: 'absolute',
+    color: '#FFFFFF',
+    textShadowColor: '#E6D4FF',
+    textShadowRadius: 10,
+  },
+  scrollWeb: { flexGrow: 1, paddingBottom: 40 },
+  cabeceraWeb: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingVertical: 24,
+    paddingHorizontal: 56,
+  },
+  logoCentro: {
     position: 'absolute',
     left: 0,
-  },
-  planesTexto: {
-    flex: 1,
-  },
-  planesTitulo: {
-    fontFamily: fonts.bold,
-    fontSize: 14,
-    color: colors.texto,
-  },
-  planesSub: {
-    ...text.cuerpoSm,
-    color: colors.textoMedio,
-  },
-  olvido: {
-    fontFamily: fonts.bold,
-    fontSize: 13,
-    color: colors.turquesa,
-  },
-  filaCentro: {
-    flexDirection: 'row',
-    justifyContent: 'center',
+    right: 0,
     alignItems: 'center',
-    flexWrap: 'wrap',
-    gap: spacing.xs,
+    pointerEvents: 'none',
   },
-  textoPie: {
-    ...text.cuerpo,
-    color: colors.textoMedio,
-  },
-  enlace: {
-    fontFamily: fonts.bold,
-    fontSize: 14,
-    color: colors.primario,
-  },
-  textoChico: {
-    ...text.cuerpoSm,
-    color: colors.textoMedio,
-  },
-  pieMovil: {
-    gap: spacing.sm,
-    marginTop: spacing.lg,
-  },
-  escritorio: {
+  pastilla: {
     flexDirection: 'row',
-    gap: spacing.lg,
-    paddingHorizontal: spacing.xl,
-    paddingVertical: spacing.xl,
+    alignItems: 'center',
+    gap: 6,
+    paddingVertical: 9,
+    paddingHorizontal: 16,
+    borderRadius: 999,
+    overflow: 'hidden',
+    zIndex: 2,
+  },
+  textoPastilla: { fontFamily: fonts.bold, fontSize: 13, color: '#3A2E39' },
+  principal: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 40,
+    paddingHorizontal: 56,
+    paddingTop: 10,
+    maxWidth: layout.anchoWeb,
     width: '100%',
-    maxWidth: 1040,
     alignSelf: 'center',
   },
-  escritorioCompacto: {
-    paddingVertical: spacing.sm,
+  tarjetaWeb: {
+    width: 520,
+    borderRadius: 34,
+    paddingVertical: 38,
+    paddingHorizontal: 36,
+    overflow: 'hidden',
   },
-  tarjetaCompacta: {
-    paddingVertical: spacing.md + 2,
-    gap: spacing.sm + 4,
-  },
-  ilustracionCompacta: {
-    height: 220,
-    transform: [{ scale: 0.85 }],
-  },
-  tarjeta: {
-    flex: 1,
-    padding: spacing.xl - 8,
-    gap: spacing.md + 4,
-    borderRadius: radius.lg + 4,
-    borderWidth: 1,
-    borderColor: colors.bordeInput,
-    backgroundColor: colors.blanco,
-  },
-  tituloWeb: {
-    ...text.tituloXl,
-    fontSize: 32,
-    lineHeight: 36,
-    letterSpacing: -0.9,
-    color: '#503431',
-  },
-  acentoWeb: {
-    fontSize: 30,
-    lineHeight: 36,
-  },
+  velo: { position: 'absolute', left: 0, right: 0, top: 0, height: 110 },
   introWeb: {
-    fontFamily: fonts.regular,
+    fontFamily: fonts.semibold,
     fontSize: 15,
-    lineHeight: 22,
+    color: '#7A6874',
+    marginTop: 10,
+    marginBottom: 24,
   },
-  separador: {
-    height: 1,
-    backgroundColor: colors.borde,
+  seguroWeb: {
+    fontFamily: fonts.semibold,
+    fontSize: 12,
+    color: '#7A6874',
+    textAlign: 'center',
+    marginTop: 10,
   },
-  panelCrema: {
-    backgroundColor: colors.crema,
-    justifyContent: 'space-between',
+  escenaWeb: { width: 820, height: 640 },
+  sombraEscena: {
+    position: 'absolute',
+    left: 180,
+    top: 520,
+    width: 480,
+    height: 90,
+    borderRadius: 999,
+    zIndex: 1,
   },
-  tituloPanel: {
-    ...text.tituloXl,
-    fontSize: 26,
-    lineHeight: 32,
-  },
-  ilustracion: {
-    height: 280,
+  lineasEscena: { position: 'absolute', left: 0, top: 0, zIndex: 2 },
+  tile: {
+    position: 'absolute',
+    zIndex: 4,
+    width: 62,
+    height: 62,
+    borderRadius: 20,
     alignItems: 'center',
     justifyContent: 'center',
+    overflow: 'hidden',
+    borderWidth: 2,
+    borderColor: '#FFFFFF',
+    boxShadow: '0px 6px 12px rgba(0,0,0,0.1), inset 0px -5px 10px rgba(0,0,0,0.06)',
   },
-  mancha: {
+  cartel: {
     position: 'absolute',
-    width: 340,
-    height: 220,
-    bottom: 0,
-    borderRadius: 170,
-    transform: [{ rotate: '-8deg' }],
-    backgroundColor: colors.mentaSuave,
-  },
-  polIzq: {
-    position: 'absolute',
-    left: '8%',
-    top: 50,
-  },
-  polDer: {
-    position: 'absolute',
-    right: '8%',
-    top: 50,
-  },
-  polCentro: {
-    position: 'absolute',
-    top: 40,
-  },
-  cita: {
-    flexDirection: 'row',
+    left: 275,
+    top: 500,
+    zIndex: 4,
+    borderRadius: 24,
+    paddingVertical: 16,
+    paddingHorizontal: 22,
+    width: 250,
     alignItems: 'center',
-    gap: spacing.md,
-    padding: spacing.md,
-    borderRadius: radius.lg,
-    borderWidth: 1,
-    borderColor: colors.bordeInput,
-    backgroundColor: colors.blanco,
   },
-  citaIcono: {
-    width: 36,
-    height: 36,
-    borderRadius: radius.md,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: colors.crema,
-  },
-  citaTexto: {
-    flex: 1,
-    fontFamily: fonts.regular,
-    fontSize: 14,
-    lineHeight: 20,
-  },
-  citaFuerte: {
+  tituloCartel: { fontFamily: fonts.extrabold, fontSize: 18, color: '#3A2E39' },
+  textoCartel: { fontFamily: fonts.semibold, fontSize: 12.5, color: '#7A6874', marginTop: 4 },
+  chip: {
+    position: 'absolute',
+    zIndex: 4,
     fontFamily: fonts.bold,
-    color: colors.texto,
+    fontSize: 12,
+    paddingVertical: 5,
+    paddingHorizontal: 11,
+    borderRadius: 999,
+    borderWidth: 1.5,
+    borderColor: '#FFFFFF',
+    overflow: 'hidden',
+    boxShadow: '0px 3px 6px rgba(0,0,0,0.08)',
   },
 });

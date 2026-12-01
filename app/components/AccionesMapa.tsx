@@ -1,20 +1,22 @@
 import { StyleSheet, Text, View } from 'react-native';
 import { abrirComoLlegar, abrirRutaPlan } from '@/lib/comoLlegar';
 import { fechaCorta } from '@/lib/formato';
-import { colors, spacing, text } from '@/theme';
+import { fonts } from '@/theme';
 import type { Evento } from '@/types';
 import { Button } from './Button';
 
 type Props = {
   paradas: Evento[];
   onError: (mensaje: string) => void;
+  colorPrincipal?: 'lila' | 'primario';
+  sinNota?: boolean;
 };
 
 // Botones de Google Maps del Plan y de las Rutas:
 // - el principal lleva a la primera parada en transporte público, desde donde estás
 // - el secundario abre todas las paradas de ese día juntas (Google las muestra en carro,
 //   porque no calcula transporte público con varias paradas)
-export function AccionesMapa({ paradas, onError }: Props) {
+export function AccionesMapa({ paradas, onError, colorPrincipal = 'lila', sinNota = false }: Props) {
   if (paradas.length === 0) return null;
 
   const primera = paradas[0];
@@ -35,8 +37,8 @@ export function AccionesMapa({ paradas, onError }: Props) {
     <View style={styles.acciones}>
       <Button
         titulo={paradas.length === 1 ? 'Cómo llegar' : 'Cómo llegar a la primera parada'}
-        variante="contorno"
-        iconoDerecha="bus-outline"
+        variante={colorPrincipal}
+        iconoIzquierda="pin"
         onPress={() => abrir(() => abrirComoLlegar(primera.lugar))}
       />
       {delPrimerDia.length > 1 ? (
@@ -47,17 +49,17 @@ export function AccionesMapa({ paradas, onError }: Props) {
                 ? `Ver la ruta del ${fechaCorta(primera.fechaInicio)} en Google Maps`
                 : 'Abrir ruta completa en Google Maps'
             }
-            variante="texto"
-            iconoDerecha="map-outline"
+            variante="secundario"
+            iconoIzquierda="map"
             onPress={() => abrir(() => abrirRutaPlan(delPrimerDia.map((parada) => parada.lugar)))}
           />
-          <Text style={[text.cuerpoSm, styles.nota]}>
+          {sinNota ? null : <Text style={styles.nota}>
             Con varias paradas, Google Maps muestra el recorrido en carro. Para ir en transporte
             público, toca cada tramo.
-          </Text>
+          </Text>}
         </>
       ) : (
-        <Text style={[text.cuerpoSm, styles.nota]}>
+        sinNota ? null : <Text style={styles.nota}>
           En transporte público desde tu ubicación
           {variosDias ? '. Para los otros días, toca cada parada.' : ''}
         </Text>
@@ -67,12 +69,6 @@ export function AccionesMapa({ paradas, onError }: Props) {
 }
 
 const styles = StyleSheet.create({
-  acciones: {
-    gap: spacing.xs,
-    marginTop: spacing.sm,
-  },
-  nota: {
-    textAlign: 'center',
-    color: colors.textoSuave,
-  },
+  acciones: { gap: 7 },
+  nota: { fontFamily: fonts.semibold, fontSize: 11, lineHeight: 15, textAlign: 'center', color: '#7A6874' },
 });

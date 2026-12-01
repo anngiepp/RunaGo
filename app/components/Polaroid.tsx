@@ -16,7 +16,7 @@ type Props = {
 export function Polaroid({
   icono,
   texto,
-  fondo = colors.menta,
+  fondo = colors.mentaSuave,
   giro = 0,
   ancho = 150,
   style,

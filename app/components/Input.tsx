@@ -9,19 +9,26 @@ import {
   View,
 } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
+import { Icono } from './Icono';
+import type { NombreIcono } from '@/theme';
 import { useEsMovil } from '@/hooks/useEsMovil';
-import { colors, fonts, radius, shadows, spacing, text } from '@/theme';
+import { colors, fonts, spacing, text, trazos } from '@/theme';
+
+const trazosIcono = trazos;
 
 type Props = TextInputProps & {
   etiqueta: string;
   error?: string;
   ayuda?: string;
   invalido?: boolean;
-  icono?: ComponentProps<typeof Ionicons>['name'];
+  icono?: ComponentProps<typeof Ionicons>['name'] | NombreIcono;
+  colorIcono?: string;
+  compacto?: boolean;
   contrasena?: boolean;
   extraEtiqueta?: ReactNode;
   etiquetaNormal?: boolean;
   relleno?: 'blanco' | 'suave';
+  sinEtiqueta?: boolean; // la etiqueta no se ve, pero sigue para lectores de pantalla
 };
 
 export function Input({
@@ -32,8 +39,12 @@ export function Input({
   icono,
   contrasena = false,
   extraEtiqueta,
-  etiquetaNormal = false,
+  // Ya no cambia nada: todas las etiquetas usan el estilo normal de las vistas
+  etiquetaNormal: _etiquetaNormal,
   relleno = 'blanco',
+  colorIcono = '#4E8A2A',
+  compacto = false,
+  sinEtiqueta = false,
   style,
   onFocus,
   onBlur,
@@ -46,21 +57,29 @@ export function Input({
 
   return (
     <View style={styles.contenedor}>
-      <View style={styles.filaEtiqueta}>
-        <Text style={etiquetaNormal ? styles.etiquetaNormal : text.etiqueta}>{etiqueta}</Text>
-        {extraEtiqueta}
-      </View>
+      {sinEtiqueta ? null : (
+        <View style={styles.filaEtiqueta}>
+          <Text style={styles.etiquetaNormal}>{etiqueta}</Text>
+          {extraEtiqueta}
+        </View>
+      )}
       <View
         style={[
           styles.campo,
           !esMovil && styles.campoWeb,
+          compacto && styles.compacto,
           relleno === 'suave' && styles.suave,
           enfocado && styles.enfocado,
-          enfocado && shadows.halo,
           conError && styles.conError,
         ]}
       >
-        {icono ? <Ionicons name={icono} size={18} color={colors.textoSuave} /> : null}
+        {icono ? (
+          icono in trazosIcono ? (
+            <Icono nombre={icono as NombreIcono} tamano={18} color={conError ? colors.error : colorIcono} />
+          ) : (
+            <Ionicons name={icono as ComponentProps<typeof Ionicons>['name']} size={18} color={conError ? colors.error : colorIcono} />
+          )
+        ) : null}
         <TextInput
           {...props}
           accessibilityLabel={etiqueta}
@@ -83,17 +102,13 @@ export function Input({
             accessibilityLabel={oculta ? 'Mostrar contraseña' : 'Ocultar contraseña'}
             hitSlop={8}
           >
-            <Ionicons
-              name={oculta ? 'eye-outline' : 'eye-off-outline'}
-              size={22}
-              color={colors.textoSuave}
-            />
+            <Icono nombre={oculta ? 'eye' : 'eyeoff'} tamano={20} color="#9A8893" />
           </Pressable>
         ) : null}
       </View>
       {error ? (
         <View style={styles.filaError}>
-          <Ionicons name="alert-circle-outline" size={16} color={colors.error} />
+          <Icono nombre="alert" tamano={14} color={colors.error} grosor={2.4} />
           <Text style={styles.error}>{error}</Text>
         </View>
       ) : null}
@@ -104,63 +119,71 @@ export function Input({
 
 const styles = StyleSheet.create({
   contenedor: {
-    gap: spacing.sm,
+    gap: 6,
   },
   filaEtiqueta: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
     gap: spacing.sm,
+    paddingHorizontal: 4,
   },
   etiquetaNormal: {
-    fontFamily: fonts.bold,
+    fontFamily: fonts.extrabold,
     fontSize: 13,
-    color: colors.texto,
+    color: '#3A2E39',
   },
   campo: {
-    minHeight: 46,
+    minHeight: 50,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing.sm,
-    paddingHorizontal: spacing.md,
-    borderWidth: 1,
-    borderColor: colors.bordeSuave,
-    borderRadius: radius.md,
-    backgroundColor: colors.blanco,
+    gap: 10,
+    paddingHorizontal: 16,
+    borderWidth: 2,
+    borderColor: '#FFFFFF',
+    borderRadius: 18,
+    backgroundColor: 'rgba(255,255,255,0.92)',
+    boxShadow: 'inset 0px 2px 4px rgba(90, 120, 150, 0.08), 0px 4px 10px rgba(90, 120, 150, 0.08)',
   },
   campoWeb: {
-    minHeight: 42,
+    minHeight: 52,
+    paddingHorizontal: 18,
+  },
+  compacto: {
+    minHeight: 44,
+    paddingHorizontal: 14,
   },
   inputWeb: {
-    minHeight: 40,
+    minHeight: 44,
   },
   suave: {
-    backgroundColor: colors.fondo,
-    borderColor: colors.bordeInput,
+    backgroundColor: 'rgba(255,255,255,0.8)',
   },
   input: {
     flex: 1,
-    minHeight: 44,
-    fontFamily: fonts.regular,
-    fontSize: 14,
-    color: colors.texto,
+    minHeight: 40,
+    fontFamily: fonts.semibold,
+    fontSize: 14.5,
+    color: '#3A2E39',
     ...(Platform.OS === 'web' ? { outlineWidth: 0, outlineStyle: 'solid' } : null),
   },
   enfocado: {
-    borderWidth: 2,
-    borderColor: colors.primario,
+    borderColor: '#BFE39A',
+    boxShadow: '0px 0px 0px 3px rgba(142, 201, 79, 0.25), 0px 4px 10px rgba(90, 120, 150, 0.08)',
   },
   conError: {
-    borderWidth: 2,
-    borderColor: colors.error,
+    borderColor: '#F0A59F',
+    boxShadow: '0px 0px 0px 2.5px rgba(217, 72, 63, 0.18)',
   },
   filaError: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing.xs,
+    gap: 5,
+    paddingHorizontal: 6,
   },
   error: {
-    ...text.cuerpoSm,
+    fontFamily: fonts.bold,
+    fontSize: 11.5,
     color: colors.error,
     flexShrink: 1,
   },

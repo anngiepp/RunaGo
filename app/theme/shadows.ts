@@ -1,10 +1,12 @@
 import type { ViewStyle } from 'react-native';
-import { colors } from './colors';
 
-// Sombras duras sin desenfoque. boxShadow funciona en web y en Android 9+ (New Architecture)
+// Sombras suaves y cálidas, como en las vistas nuevas. boxShadow funciona en web y en Android 9+
 export const shadows = {
-  dura: { boxShadow: `3px 3px 0px ${colors.texto}` },
-  duraSm: { boxShadow: `2px 2px 0px ${colors.texto}` },
-  suave: { boxShadow: '0px 4px 16px rgba(105, 74, 71, 0.18)' },
-  halo: { boxShadow: `0px 0px 0px 4px ${colors.mentaSuave}` },
+  dura: { boxShadow: '0px 10px 28px rgba(58, 46, 57, 0.10)' },
+  duraSm: { boxShadow: '0px 6px 18px rgba(58, 46, 57, 0.08)' },
+  suave: { boxShadow: '0px 4px 14px rgba(58, 46, 57, 0.07)' },
+  halo: { boxShadow: '0px 0px 0px 4px rgba(154, 208, 93, 0.35)' },
+  // Brillo del botón verde
+  verde: { boxShadow: '0px 6px 16px rgba(110, 170, 50, 0.35)' },
+  naranja: { boxShadow: '0px 6px 16px rgba(232, 145, 55, 0.35)' },
 } satisfies Record<string, ViewStyle>;

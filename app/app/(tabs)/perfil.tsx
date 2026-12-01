@@ -1,486 +1,507 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import Ionicons from '@expo/vector-icons/Ionicons';
 import { router, useFocusEffect } from 'expo-router';
 import {
   Alerta,
-  BotonFavorito,
+  AvatarManzana,
+  Brillo,
   Button,
-  Card,
   Chip,
+  Icono,
   Input,
   Insignia,
-  PortadaEvento,
+  MosaicoCategoria,
   Screen,
+  Titulo,
+  TituloSeccion,
 } from '@/components';
 import { useAuth } from '@/context/AuthContext';
 import { useFavoritos } from '@/context/FavoritosContext';
 import { useEsMovil } from '@/hooks/useEsMovil';
-import { fechaCorta, iniciales, nombreRol } from '@/lib/formato';
-import { iconoDeInteres } from '@/lib/iconos';
-import { listarFavoritos } from '@/services/favoritos';
+import { nombreRol, primerNombre } from '@/lib/formato';
 import { guardarIntereses, listarIntereses } from '@/services/intereses';
+import { obtenerMembresia } from '@/services/membresia';
 import { actualizarNombre } from '@/services/perfil';
-import { colors, fonts, radius, shadows, spacing, text } from '@/theme';
-import type { Categoria, EventoFavorito, Usuario } from '@/types';
+import { listarGuardadas } from '@/services/rutas';
+import { fonts, vertical, vidrio, type NombreIcono } from '@/theme';
+import type { Categoria, Membresia } from '@/types';
 
 const MINIMO_INTERESES = 3;
-const MESES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
 
-function desde(fechaIso: string) {
-  const fecha = new Date(fechaIso);
-  return `${MESES[fecha.getMonth()]} ${fecha.getFullYear()}`;
-}
-
-function Carnet({ usuario }: { usuario: Usuario }) {
-  const esMovil = useEsMovil();
+function Contador({ valor, texto }: { valor: number; texto: string }) {
   return (
-    <View style={[styles.carnet, esMovil ? shadows.suave : shadows.dura]}>
-      <Text style={styles.etiquetaCarnet}>Carnet RunaGo</Text>
-      <View style={styles.filaCarnet}>
-        <View style={styles.avatar}>
-          <Text style={styles.iniciales}>{iniciales(usuario.nombre)}</Text>
-        </View>
-        <View style={styles.datosCarnet}>
-          <Text style={styles.nombre}>{usuario.nombre}</Text>
-          <Insignia texto={nombreRol(usuario.rol)} />
-          <Text style={text.cuerpoSm}>{usuario.correo}</Text>
-        </View>
-      </View>
-      <View style={styles.separador} />
-      <Text style={styles.pieCarnet}>
-        N.º {String(usuario.id).padStart(4, '0')} · Desde {desde(usuario.creadoEn)}
-      </Text>
+    <View style={styles.contador}>
+      <Text style={styles.valorContador}>{valor}</Text>
+      <Text style={styles.textoContador}>{texto}</Text>
     </View>
   );
 }
 
-function EditarNombre({ usuario, onListo }: { usuario: Usuario; onListo: () => void }) {
-  const { actualizarUsuario } = useAuth();
-  const [nombre, setNombre] = useState(usuario.nombre);
-  const [guardando, setGuardando] = useState(false);
-  const [error, setError] = useState('');
-
-  async function guardar() {
-    const limpio = nombre.trim();
-    if (limpio.length < 2) {
-      setError('El nombre debe tener al menos 2 caracteres');
-      return;
-    }
-    setGuardando(true);
-    setError('');
-    try {
-      actualizarUsuario(await actualizarNombre(limpio));
-      onListo();
-    } catch (e) {
-      setError(e instanceof Error ? e.message : 'No pudimos guardar tu nombre');
-    } finally {
-      setGuardando(false);
-    }
-  }
-
+function FilaMenu({
+  icono,
+  texto,
+  degradado,
+  onPress,
+  derecha,
+  rojo = false,
+  activa = false,
+}: {
+  icono: NombreIcono;
+  texto: string;
+  degradado: [string, string];
+  onPress: () => void;
+  derecha?: React.ReactNode;
+  rojo?: boolean;
+  activa?: boolean;
+}) {
   return (
-    <Card>
-      <Input
-        etiqueta="Nombre"
-        value={nombre}
-        onChangeText={setNombre}
-        maxLength={80}
-        autoFocus
-        error={error}
-        onSubmitEditing={guardar}
-      />
-      <View style={styles.botones}>
-        <Button titulo="Cancelar" variante="contorno" onPress={onListo} style={styles.boton} />
-        <Button titulo="Guardar" onPress={guardar} cargando={guardando} style={styles.boton} />
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      style={[styles.filaMenu, activa && [vertical('#E9FAF6', '#C9EFE8'), styles.filaActiva]]}
+    >
+      <View style={[styles.cuadroMenu, vertical(degradado[0], degradado[1])]}>
+        <Brillo />
+        <Icono nombre={icono} tamano={16} color="#3A2E39" />
       </View>
-    </Card>
+      <Text style={[styles.textoMenu, rojo && styles.textoRojo]}>{texto}</Text>
+      <View style={styles.derechaMenu}>{derecha}</View>
+    </Pressable>
   );
 }
 
-function EditarIntereses({ usuario, onListo }: { usuario: Usuario; onListo: () => void }) {
-  const { actualizarUsuario } = useAuth();
+export default function PerfilScreen() {
+  const esMovil = useEsMovil();
+  const { usuario, cerrarSesion, actualizarUsuario } = useAuth();
+  const { totalFavoritos, totalEnPlan } = useFavoritos();
+  const [nombre, setNombre] = useState(usuario?.nombre ?? '');
   const [categorias, setCategorias] = useState<Categoria[]>([]);
-  const [elegidos, setElegidos] = useState(usuario.intereses.map((interes) => interes.id));
-  const [cargando, setCargando] = useState(true);
+  const [elegidos, setElegidos] = useState(usuario?.intereses.map((i) => i.id) ?? []);
+  const [editandoIntereses, setEditandoIntereses] = useState(false);
+  const [rutasGuardadas, setRutasGuardadas] = useState(0);
+  const [membresia, setMembresia] = useState<Membresia>();
   const [guardando, setGuardando] = useState(false);
+  const [aviso, setAviso] = useState('');
   const [error, setError] = useState('');
 
   useEffect(() => {
     listarIntereses()
       .then(setCategorias)
-      .catch((e: Error) => setError(e.message))
-      .finally(() => setCargando(false));
+      .catch(() => setCategorias([]));
   }, []);
-
-  function alternar(id: number) {
-    setElegidos((actuales) =>
-      actuales.includes(id) ? actuales.filter((elegido) => elegido !== id) : [...actuales, id],
-    );
-  }
-
-  async function guardar() {
-    setGuardando(true);
-    setError('');
-    try {
-      actualizarUsuario(await guardarIntereses(elegidos));
-      onListo();
-    } catch (e) {
-      setError(e instanceof Error ? e.message : 'No pudimos guardar tus intereses');
-    } finally {
-      setGuardando(false);
-    }
-  }
-
-  const faltan = MINIMO_INTERESES - elegidos.length;
-
-  return (
-    <Card>
-      <Text style={text.cuerpoSm}>
-        {faltan > 0
-          ? `Elige al menos ${MINIMO_INTERESES} · te ${faltan === 1 ? 'falta 1' : `faltan ${faltan}`}`
-          : `${elegidos.length} elegidos`}
-      </Text>
-      {cargando ? (
-        <Text style={text.cuerpoSm}>Cargando intereses...</Text>
-      ) : (
-        <View style={styles.chips}>
-          {categorias.map((categoria) => (
-            <Chip
-              key={categoria.id}
-              etiqueta={categoria.nombre}
-              icono={iconoDeInteres(categoria.nombre)}
-              seleccionado={elegidos.includes(categoria.id)}
-              onPress={() => alternar(categoria.id)}
-            />
-          ))}
-        </View>
-      )}
-      {error ? <Alerta mensaje={error} /> : null}
-      <View style={styles.botones}>
-        <Button titulo="Cancelar" variante="contorno" onPress={onListo} style={styles.boton} />
-        <Button
-          titulo="Guardar"
-          onPress={guardar}
-          cargando={guardando}
-          deshabilitado={faltan > 0 || cargando}
-          style={styles.boton}
-        />
-      </View>
-    </Card>
-  );
-}
-
-function FilaFavorito({ evento }: { evento: EventoFavorito }) {
-  return (
-    <View style={styles.favorito}>
-      <Pressable
-        onPress={() => router.push(`/evento/${evento.id}`)}
-        accessibilityRole="button"
-        accessibilityLabel={`Ver ${evento.titulo}`}
-        style={({ pressed }) => [styles.enlaceFavorito, pressed && styles.presionado]}
-      >
-        <PortadaEvento
-          imagenUrl={evento.imagenUrl}
-          categoria={evento.categoria.nombre}
-          style={styles.miniatura}
-        />
-        <View style={styles.textoFavorito}>
-          <Insignia texto={evento.categoria.nombre} />
-          <Text style={styles.tituloFavorito} numberOfLines={2}>
-            {evento.titulo}
-          </Text>
-          <Text style={text.cuerpoSm}>
-            {fechaCorta(evento.fechaInicio)} · {evento.lugar.distrito}
-          </Text>
-        </View>
-      </Pressable>
-      <BotonFavorito eventoId={evento.id} />
-    </View>
-  );
-}
-
-export default function PerfilScreen() {
-  const { usuario, cerrarSesion } = useAuth();
-  const { esFavorito, totalFavoritos } = useFavoritos();
-  const [editando, setEditando] = useState<'nombre' | 'intereses'>();
-  const [aviso, setAviso] = useState('');
-  const [favoritos, setFavoritos] = useState<EventoFavorito[]>([]);
-  const [errorFavoritos, setErrorFavoritos] = useState('');
 
   useFocusEffect(
     useCallback(() => {
-      listarFavoritos()
-        .then((lista) => {
-          setFavoritos(lista);
-          setErrorFavoritos('');
-        })
-        .catch((e: Error) => setErrorFavoritos(e.message));
+      listarGuardadas()
+        .then((l) => setRutasGuardadas(l.length))
+        .catch(() => undefined);
+      obtenerMembresia()
+        .then(setMembresia)
+        .catch(() => undefined);
     }, []),
   );
 
   if (!usuario) return null;
 
-  function terminar(mensaje: string) {
-    setEditando(undefined);
-    setAviso(mensaje);
+  const idsActuales = usuario.intereses.map((i) => i.id);
+  const cambioNombre = nombre.trim() !== usuario.nombre;
+  const cambioIntereses =
+    elegidos.length !== idsActuales.length || elegidos.some((id) => !idsActuales.includes(id));
+  const faltan = MINIMO_INTERESES - elegidos.length;
+  const nombrePlan = membresia?.plan.nombre ?? 'Gratuito';
+  const esGratis = !membresia || membresia.plan.codigo === 'GRATUITO';
+
+  function alternar(id: number) {
+    setAviso('');
+    setElegidos((actuales) =>
+      actuales.includes(id) ? actuales.filter((e) => e !== id) : [...actuales, id],
+    );
   }
 
-  const visibles = favoritos.filter((evento) => esFavorito(evento.id)).slice(0, 3);
+  async function guardar() {
+    setError('');
+    setAviso('');
+    const limpio = nombre.trim();
+    if (limpio.length < 2) {
+      setError('El nombre debe tener al menos 2 caracteres');
+      return;
+    }
+    if (faltan > 0) {
+      setError(`Elige al menos ${MINIMO_INTERESES} intereses`);
+      return;
+    }
+    setGuardando(true);
+    try {
+      if (cambioNombre) actualizarUsuario(await actualizarNombre(limpio));
+      if (cambioIntereses) actualizarUsuario(await guardarIntereses(elegidos));
+      setEditandoIntereses(false);
+      setAviso('Guardamos tus cambios');
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'No pudimos guardar tus cambios');
+    } finally {
+      setGuardando(false);
+    }
+  }
+
+  const hayCambios = cambioNombre || cambioIntereses;
+
+  const tarjeta = (
+    <View style={[styles.tarjeta, vidrio, !esMovil && styles.tarjetaWeb]}>
+      <View style={esMovil ? styles.avatarMovil : styles.avatarWeb}>
+        <AvatarManzana tamano={esMovil ? 88 : 110} />
+        <View style={[styles.lapiz, vertical('#D6F2A6', '#8EC94F')]}>
+          <Icono nombre="pen" tamano={14} color="#2E4A12" grosor={2.4} />
+        </View>
+      </View>
+      <View style={esMovil ? styles.flex : styles.centrado}>
+        <Text style={[styles.nombre, !esMovil && styles.textoCentro]}>{usuario.nombre}</Text>
+        <Text style={[styles.detalle, !esMovil && styles.textoCentro]}>
+          {nombreRol(usuario.rol)} · {usuario.correo}
+        </Text>
+        <View style={[styles.filaPlan, !esMovil && styles.filaCentro]}>
+          <Insignia texto={`Plan ${nombrePlan}`} />
+          {esGratis ? (
+            <Pressable onPress={() => router.push('/membresia')} accessibilityRole="link">
+              <Text style={styles.enlace}>{esMovil ? 'Mejorar' : 'Mejorar a Premium'}</Text>
+            </Pressable>
+          ) : null}
+        </View>
+      </View>
+      {!esMovil ? (
+        <View style={styles.contadores}>
+          <Contador valor={totalFavoritos} texto="favoritos" />
+          <Contador valor={totalEnPlan} texto="en mi plan" />
+          <Contador valor={rutasGuardadas} texto="rutas" />
+        </View>
+      ) : null}
+    </View>
+  );
+
+  const menu = (
+    <View style={[styles.menu, !esMovil && [vidrio, styles.menuWeb]]}>
+      {!esMovil ? (
+        <FilaMenu
+          icono="user"
+          texto="Mi perfil"
+          degradado={['#E3F7F3', '#8FD9CC']}
+          onPress={() => undefined}
+          activa
+        />
+      ) : null}
+      <FilaMenu
+        icono="heart"
+        texto="Favoritos"
+        degradado={['#FDE3EC', '#E8869F']}
+        onPress={() => router.push('/favoritos')}
+        derecha={
+          <>
+            {totalFavoritos > 0 ? (
+              <View style={styles.burbujaRoja}>
+                <Text style={styles.textoBurbuja}>{totalFavoritos}</Text>
+              </View>
+            ) : null}
+            {esMovil ? <Icono nombre="chev" tamano={16} color="#A495A0" grosor={2.4} /> : null}
+          </>
+        }
+      />
+      <FilaMenu
+        icono="crown"
+        texto="Membresía"
+        degradado={['#FFF1C4', '#F5C84A']}
+        onPress={() => router.push('/membresia')}
+        derecha={
+          <>
+            <Insignia texto={nombrePlan} chica />
+            {esMovil ? <Icono nombre="chev" tamano={16} color="#A495A0" grosor={2.4} /> : null}
+          </>
+        }
+      />
+      <FilaMenu
+        icono="logout"
+        texto="Cerrar sesión"
+        degradado={['#FDE2DF', '#F5A39B']}
+        onPress={cerrarSesion}
+        rojo
+      />
+    </View>
+  );
+
+  const datos = (
+    <View style={esMovil ? styles.gap : styles.gridDatos}>
+      <View style={!esMovil && styles.mitad}>
+        <Input
+          etiqueta="Nombre o apodo"
+          icono="user"
+          colorIcono="#2AA898"
+          value={nombre}
+          onChangeText={(t) => {
+            setAviso('');
+            setNombre(t);
+          }}
+          maxLength={80}
+          compacto={esMovil}
+        />
+      </View>
+      <View style={!esMovil && styles.mitad}>
+        <Input
+          etiqueta="Correo electrónico"
+          icono="mail"
+          colorIcono="#2AA898"
+          value={usuario.correo}
+          editable={false}
+          compacto={esMovil}
+        />
+      </View>
+    </View>
+  );
+
+  const avisos = (
+    <>
+      {aviso ? <Alerta mensaje={aviso} tipo="exito" /> : null}
+      {error ? <Alerta mensaje={error} /> : null}
+    </>
+  );
+
+  const textoElegidos = (
+    <Text style={styles.detalle}>
+      <Text style={styles.negrita}>{elegidos.length} elegidos</Text> · mínimo {MINIMO_INTERESES}
+    </Text>
+  );
+
+  if (esMovil) {
+    return (
+      <Screen tono="menta" pestanas estiloContenido={styles.contenidoMovil}>
+        <View style={styles.cabecera}>
+          <Titulo
+            texto="Hola,"
+            acento={primerNombre(usuario.nombre)}
+            color="turquesa"
+            tamano={25}
+          />
+          {hayCambios ? (
+            <Pressable onPress={guardar} disabled={guardando} accessibilityRole="button">
+              <Text style={styles.enlace}>{guardando ? 'Guardando…' : 'Guardar cambios'}</Text>
+            </Pressable>
+          ) : null}
+        </View>
+        {tarjeta}
+        <View style={styles.contadores}>
+          <Contador valor={totalFavoritos} texto="favoritos" />
+          <Contador valor={totalEnPlan} texto="en mi plan" />
+          <Contador valor={rutasGuardadas} texto="rutas guardadas" />
+        </View>
+        {avisos}
+        <TituloSeccion texto="Tus datos" tamano={15} />
+        {datos}
+        <TituloSeccion
+          texto="Tus intereses"
+          tamano={15}
+          derecha={
+            <Pressable
+              onPress={() => setEditandoIntereses(!editandoIntereses)}
+              accessibilityRole="button"
+            >
+              <Text style={styles.enlace}>{editandoIntereses ? 'Listo' : 'Editar'}</Text>
+            </Pressable>
+          }
+        />
+        {editandoIntereses ? textoElegidos : null}
+        <View style={styles.chips}>
+          {(editandoIntereses ? categorias : categorias.filter((c) => elegidos.includes(c.id))).map(
+            (c) => (
+              <Chip
+                key={c.id}
+                etiqueta={c.nombre}
+                icono="categoria"
+                seleccionado={editandoIntereses && elegidos.includes(c.id)}
+                onPress={editandoIntereses ? () => alternar(c.id) : undefined}
+              />
+            ),
+          )}
+        </View>
+        {menu}
+      </Screen>
+    );
+  }
 
   return (
-    <Screen>
-      <Text style={text.tituloXl}>
-        Mi <Text style={text.acento}>perfil</Text>
-      </Text>
-
-      <Carnet usuario={usuario} />
-      {aviso ? <Alerta mensaje={aviso} tipo="exito" /> : null}
-
-      {editando === 'nombre' ? (
-        <EditarNombre usuario={usuario} onListo={() => terminar('Guardamos tu nombre')} />
-      ) : (
-        <Button
-          titulo="Editar datos"
-          variante="contorno"
-          iconoDerecha="create-outline"
-          onPress={() => {
-            setAviso('');
-            setEditando('nombre');
-          }}
-        />
-      )}
-
-      <View style={styles.seccion}>
-        <View style={styles.encabezado}>
-          <Text style={text.tituloMd}>Mis intereses</Text>
-          {editando !== 'intereses' ? (
-            <Pressable
-              onPress={() => {
-                setAviso('');
-                setEditando('intereses');
-              }}
-              accessibilityRole="button"
-              style={styles.enlace}
-            >
-              <Text style={styles.textoEnlace}>Editar</Text>
-              <Ionicons name="chevron-forward" size={16} color={colors.primario} />
-            </Pressable>
-          ) : null}
+    <Screen tono="menta" pestanas anchoMaximo={1440} estiloContenido={styles.contenidoWeb}>
+      <View style={styles.columnas}>
+        <View style={styles.lateral}>
+          {tarjeta}
+          {menu}
         </View>
-        {editando === 'intereses' ? (
-          <EditarIntereses usuario={usuario} onListo={() => terminar('Guardamos tus intereses')} />
-        ) : (
-          <View style={styles.chips}>
-            {usuario.intereses.map((interes) => (
-              <Chip
-                key={interes.id}
-                etiqueta={interes.nombre}
-                icono={iconoDeInteres(interes.nombre)}
-                seleccionado
+        <View style={styles.flex}>
+          <View style={styles.cabeceraWeb}>
+            <View style={styles.flex}>
+              <Titulo
+                texto="Hola,"
+                acento={primerNombre(usuario.nombre)}
+                color="turquesa"
+                tamano={44}
               />
-            ))}
-          </View>
-        )}
-      </View>
-
-      <View style={styles.seccion}>
-        <View style={styles.encabezado}>
-          <Text style={text.tituloMd}>Mis favoritos</Text>
-          {totalFavoritos > 0 ? (
-            <Pressable
-              onPress={() => router.push('/favoritos')}
-              accessibilityRole="link"
-              style={styles.enlace}
-            >
-              <Text style={styles.textoEnlace}>Ver todos ({totalFavoritos})</Text>
-              <Ionicons name="arrow-forward" size={16} color={colors.primario} />
-            </Pressable>
-          ) : null}
-        </View>
-        {errorFavoritos ? <Alerta mensaje={errorFavoritos} /> : null}
-        {visibles.length > 0 ? (
-          visibles.map((evento) => <FilaFavorito key={evento.id} evento={evento} />)
-        ) : !errorFavoritos ? (
-          <View style={styles.sinFavoritos}>
-            <Text style={text.cuerpo}>Todavía no guardas eventos.</Text>
+              <Text style={styles.subtituloWeb}>
+                Edita tus datos y lo que te gusta para que tus recomendaciones sean más tuyas.
+              </Text>
+            </View>
             <Button
-              titulo="Explorar eventos"
-              variante="texto"
-              onPress={() => router.navigate('/')}
+              titulo="Guardar cambios"
+              iconoIzquierda="check"
+              cargando={guardando}
+              deshabilitado={!hayCambios}
+              onPress={guardar}
             />
           </View>
-        ) : null}
-      </View>
-
-      <Card fondo="crema" style={styles.membresia}>
-        <View style={styles.filaMembresia}>
-          <View style={styles.textoMembresia}>
-            <Text style={text.subtitulo}>Membresía</Text>
-            <Text style={text.cuerpoSm}>
-              Mira tu plan y pásate a Premium para tener eventos sin límite en Mi plan.
-            </Text>
+          {avisos}
+          <View style={[styles.caja, vidrio]}>
+            <TituloSeccion texto="Tus datos" />
+            {datos}
           </View>
-          <Button
-            titulo="Ver planes"
-            variante="contorno"
-            onPress={() => router.push('/membresia')}
-          />
+          <View style={[styles.caja, styles.ultimaCaja, vidrio]}>
+            <TituloSeccion texto="Tus intereses" derecha={textoElegidos} />
+            <View style={styles.gridIntereses}>
+              {categorias.map((c) => (
+                <Pressable
+                  key={c.id}
+                  onPress={() => alternar(c.id)}
+                  accessibilityRole="checkbox"
+                  accessibilityState={{ checked: elegidos.includes(c.id) }}
+                  accessibilityLabel={c.nombre}
+                  style={[
+                    styles.celda,
+                    elegidos.includes(c.id) && [vertical('#F6FDEA', '#E1F4C6'), styles.celdaActiva],
+                  ]}
+                >
+                  {elegidos.includes(c.id) ? (
+                    <View style={[styles.check, vertical('#A8DC6C', '#5EA832')]}>
+                      <Icono nombre="check" tamano={10} color="#FFFFFF" grosor={3.2} />
+                    </View>
+                  ) : null}
+                  <MosaicoCategoria etiqueta={c.nombre} tamano={44} ancho={120} />
+                </Pressable>
+              ))}
+            </View>
+          </View>
         </View>
-      </Card>
-
-      <Button
-        titulo="Cerrar sesión"
-        variante="contorno"
-        iconoDerecha="log-out-outline"
-        onPress={cerrarSesion}
-      />
-
-      {/* TEMPORAL: acceso a la vitrina de componentes. Quitar antes de producción */}
-      <Card fondo="crema">
-        <Text style={text.etiqueta}>Solo para desarrollo</Text>
-        <Text style={text.cuerpoSm}>Revisa cómo se ven los componentes y las tipografías.</Text>
-        <Button
-          titulo="Ver componentes (temporal)"
-          variante="texto"
-          onPress={() => router.push('/componentes')}
-        />
-      </Card>
+      </View>
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  membresia: {
-    padding: spacing.md,
-  },
-  filaMembresia: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: spacing.md,
-  },
-  textoMembresia: {
-    flex: 1,
-    minWidth: 200,
-    gap: spacing.xs,
-  },
-  carnet: {
-    padding: spacing.md,
-    gap: spacing.md,
-    borderRadius: radius.lg,
-    borderWidth: 1,
-    borderColor: colors.borde,
-    backgroundColor: colors.crema,
-  },
-  etiquetaCarnet: {
-    ...text.etiqueta,
-    fontSize: 11,
-    color: colors.textoMedio,
-  },
-  filaCarnet: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.md,
-  },
-  avatar: {
-    width: 64,
-    height: 64,
-    borderRadius: 32,
+  flex: { flex: 1, minWidth: 0 },
+  gap: { gap: 8 },
+  contenidoMovil: { paddingHorizontal: 18, paddingTop: 18, gap: 12 },
+  cabecera: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  enlace: { fontFamily: fonts.extrabold, fontSize: 12.5, color: '#4E8A2A' },
+  tarjeta: { borderRadius: 24, padding: 14, flexDirection: 'row', alignItems: 'center', gap: 10 },
+  tarjetaWeb: { flexDirection: 'column', padding: 22, gap: 8 },
+  avatarMovil: { width: 92, alignItems: 'center' },
+  avatarWeb: { marginVertical: 8 },
+  lapiz: {
+    position: 'absolute',
+    right: -2,
+    bottom: -2,
+    width: 30,
+    height: 30,
+    borderRadius: 15,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: colors.primario,
+    borderWidth: 2,
+    borderColor: '#FFFFFF',
   },
-  iniciales: {
-    fontFamily: fonts.bold,
-    fontSize: 22,
-    color: colors.sobrePrimario,
-  },
-  datosCarnet: {
+  centrado: { alignItems: 'center' },
+  nombre: { fontFamily: fonts.extrabold, fontSize: 17, color: '#3A2E39' },
+  detalle: { fontFamily: fonts.semibold, fontSize: 11.5, color: '#7A6874', marginTop: 2 },
+  textoCentro: { textAlign: 'center' },
+  filaPlan: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 7 },
+  filaCentro: { justifyContent: 'center' },
+  contadores: { flexDirection: 'row', gap: 8, alignSelf: 'stretch', marginTop: 4 },
+  contador: {
     flex: 1,
-    gap: spacing.xs,
+    alignItems: 'center',
+    paddingVertical: 10,
+    paddingHorizontal: 4,
+    borderRadius: 18,
+    backgroundColor: 'rgba(255,255,255,0.8)',
+    borderWidth: 1.5,
+    borderColor: '#FFFFFF',
   },
-  nombre: {
-    fontFamily: fonts.bold,
-    fontSize: 20,
-    lineHeight: 26,
-    color: colors.texto,
-  },
-  separador: {
-    height: 1,
-    backgroundColor: colors.borde,
-  },
-  pieCarnet: {
-    ...text.cuerpoSm,
-    color: colors.textoMedio,
-  },
-  seccion: {
-    gap: spacing.sm,
-    marginTop: spacing.sm,
-  },
-  encabezado: {
+  valorContador: { fontFamily: fonts.extrabold, fontSize: 19, lineHeight: 22, color: '#3A2E39' },
+  textoContador: { fontFamily: fonts.bold, fontSize: 10.5, color: '#7A6874' },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
+  menu: { gap: 7 },
+  menuWeb: { borderRadius: 24, padding: 12 },
+  filaMenu: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
+    gap: 11,
+    paddingVertical: 11,
+    paddingHorizontal: 12,
+    borderRadius: 18,
+    backgroundColor: 'rgba(255,255,255,0.8)',
+    borderWidth: 1.5,
+    borderColor: '#FFFFFF',
+    overflow: 'hidden',
   },
-  enlace: {
-    flexDirection: 'row',
+  filaActiva: { boxShadow: '0px 0px 0px 2px #7FD3C6' },
+  cuadroMenu: {
+    width: 34,
+    height: 34,
+    borderRadius: 11,
     alignItems: 'center',
-    gap: 2,
+    justifyContent: 'center',
+    overflow: 'hidden',
+    borderWidth: 1.5,
+    borderColor: '#FFFFFF',
   },
-  textoEnlace: {
-    fontFamily: fonts.semibold,
-    fontSize: 14,
-    color: colors.primario,
-  },
-  chips: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: spacing.sm,
-  },
-  botones: {
-    flexDirection: 'row',
-    gap: spacing.sm,
-  },
-  boton: {
-    flex: 1,
-  },
-  favorito: {
-    flexDirection: 'row',
+  textoMenu: { fontFamily: fonts.extrabold, fontSize: 13.5, color: '#3A2E39' },
+  textoRojo: { color: '#C23A33' },
+  derechaMenu: { marginLeft: 'auto', flexDirection: 'row', alignItems: 'center', gap: 6 },
+  burbujaRoja: {
+    minWidth: 20,
+    height: 20,
+    paddingHorizontal: 5,
+    borderRadius: 10,
     alignItems: 'center',
-    gap: spacing.md,
-    padding: spacing.sm,
-    borderRadius: radius.lg,
-    borderWidth: 1,
-    borderColor: colors.borde,
-    backgroundColor: colors.blanco,
+    justifyContent: 'center',
+    backgroundColor: '#D9483F',
+    borderWidth: 1.5,
+    borderColor: '#FFFFFF',
   },
-  enlaceFavorito: {
-    flex: 1,
-    flexDirection: 'row',
+  textoBurbuja: { fontFamily: fonts.extrabold, fontSize: 10, color: '#FFFFFF' },
+  negrita: { fontFamily: fonts.extrabold, color: '#2E4A12' },
+  contenidoWeb: { paddingHorizontal: 56, paddingBottom: 24 },
+  columnas: { flexDirection: 'row', gap: 26, alignItems: 'flex-start' },
+  lateral: { width: 340, gap: 14 },
+  cabeceraWeb: { flexDirection: 'row', alignItems: 'flex-end', gap: 20, marginBottom: 18 },
+  subtituloWeb: { fontFamily: fonts.semibold, fontSize: 15, color: '#7A6874', marginTop: 6 },
+  caja: { borderRadius: 26, paddingVertical: 20, paddingHorizontal: 22, gap: 12, marginBottom: 18 },
+  ultimaCaja: { marginBottom: 0 },
+  gridDatos: { flexDirection: 'row', flexWrap: 'wrap', gap: 16 },
+  mitad: { width: '48.5%' },
+  gridIntereses: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
+  celda: {
+    width: '18.8%',
     alignItems: 'center',
-    gap: spacing.md,
+    paddingVertical: 10,
+    borderRadius: 18,
+    backgroundColor: 'rgba(255,255,255,0.75)',
+    borderWidth: 1.5,
+    borderColor: '#FFFFFF',
   },
-  presionado: {
-    opacity: 0.85,
-  },
-  miniatura: {
-    width: 72,
-    height: 72,
-    borderRadius: radius.md,
-  },
-  textoFavorito: {
-    flex: 1,
-    gap: spacing.xs,
-  },
-  tituloFavorito: {
-    fontFamily: fonts.bold,
-    fontSize: 15,
-    lineHeight: 20,
-    color: colors.texto,
-  },
-  sinFavoritos: {
-    alignItems: 'flex-start',
+  celdaActiva: { boxShadow: '0px 0px 0px 2.5px #8EC94F' },
+  check: {
+    position: 'absolute',
+    right: 6,
+    top: 6,
+    width: 18,
+    height: 18,
+    borderRadius: 9,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 1.5,
+    borderColor: '#FFFFFF',
+    zIndex: 2,
   },
 });

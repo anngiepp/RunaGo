@@ -1,11 +1,9 @@
-import { StyleSheet, Text, View } from 'react-native';
-import Ionicons from '@expo/vector-icons/Ionicons';
+import { StyleSheet } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
-import { Button, DetalleRuta, Screen } from '@/components';
+import { Button, DetalleRuta, EstadoVista, Screen } from '@/components';
 import { useFavoritos } from '@/context/FavoritosContext';
 import { cambiarPlan } from '@/services/favoritos';
 import { obtenerSugerida } from '@/services/rutas';
-import { colors, spacing, text } from '@/theme';
 
 // Las rutas sugeridas no tienen id en la API: el detalle usa los datos que llegaron en la lista
 export default function DetalleRutaSugeridaScreen() {
@@ -15,15 +13,17 @@ export default function DetalleRutaSugeridaScreen() {
 
   if (!ruta) {
     return (
-      <Screen>
-        <View style={styles.estado}>
-          <Ionicons name="navigate-outline" size={40} color={colors.primario} />
-          <Text style={[text.tituloMd, styles.centro]}>Esta ruta ya no está disponible</Text>
-          <Text style={[text.cuerpo, styles.centro]}>
-            Las rutas cerca de ti se arman al momento. Vuelve a Rutas para verlas de nuevo.
-          </Text>
-          <Button titulo="Ir a Rutas" onPress={() => router.navigate('/rutas')} />
-        </View>
+      <Screen tono="lavanda" estiloContenido={styles.contenido}>
+        <EstadoVista
+          icono="route"
+          texto="Esta ruta ya no está"
+          acento="disponible"
+          color="lila"
+          degradado={['#F1E9FC', '#B9A0EA']}
+          mensaje="Las rutas cerca de ti se arman al momento. Vuelve a Rutas para verlas de nuevo."
+        >
+          <Button titulo="Ir a Rutas" iconoIzquierda="route" onPress={() => router.navigate('/rutas')} />
+        </EstadoVista>
       </Screen>
     );
   }
@@ -58,13 +58,5 @@ export default function DetalleRutaSugeridaScreen() {
 }
 
 const styles = StyleSheet.create({
-  estado: {
-    minHeight: 320,
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: spacing.md,
-  },
-  centro: {
-    textAlign: 'center',
-  },
+  contenido: { paddingTop: 40 },
 });

@@ -1,59 +1,101 @@
 import { useCallback, useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
-import Ionicons from '@expo/vector-icons/Ionicons';
+import { Pressable, ScrollView, Share, StyleSheet, Text, View } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
 import {
-  AccionesMapa,
   Alerta,
+  Brillo,
   Button,
   Cargando,
+  Icono,
   ListaParadas,
+  MapaRuta,
   PideSesion,
   Screen,
+  Titulo,
 } from '@/components';
+import { useEsMovil } from '@/hooks/useEsMovil';
+import { abrirComoLlegar, abrirRutaPlan } from '@/lib/comoLlegar';
 import { useFavoritos } from '@/context/FavoritosContext';
 import { ApiError } from '@/lib/api';
 import { fechaCorta } from '@/lib/formato';
 import { obtenerPlan } from '@/services/favoritos';
-import { colors, fonts, radius, spacing, text } from '@/theme';
-import type { Plan } from '@/types';
+import { fonts, vertical, vidrio } from '@/theme';
+import type { Plan, Tramo } from '@/types';
 
 type Parada = Plan['paradas'][number];
 
-function Resumen({ paradas, minutos }: { paradas: Parada[]; minutos: number }) {
-  const distritos = new Set(paradas.map((parada) => parada.lugar.distrito));
-  const primera = fechaCorta(paradas[0].fechaInicio);
-  const ultima = fechaCorta(paradas[paradas.length - 1].fechaInicio);
-  const partes = [
-    `${paradas.length} ${paradas.length === 1 ? 'parada' : 'paradas'}`,
-    primera === ultima ? primera : `${primera} – ${ultima}`,
-    distritos.size === 1 ? paradas[0].lugar.distrito : null,
-  ].filter(Boolean);
+const DIAS = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
+const DIAS_CORTOS = ['DOM', 'LUN', 'MAR', 'MIÉ', 'JUE', 'VIE', 'SÁB'];
+const MESES = [
+  'enero',
+  'febrero',
+  'marzo',
+  'abril',
+  'mayo',
+  'junio',
+  'julio',
+  'agosto',
+  'septiembre',
+  'octubre',
+  'noviembre',
+  'diciembre',
+];
 
-  return (
-    <View style={styles.resumen}>
-      <Ionicons name="calendar-outline" size={16} color={colors.textoSuave} />
-      <Text style={text.cuerpoSm}>{partes.join(' · ')}</Text>
-      {minutos > 0 ? <Text style={text.cuerpoSm}>· {minutos} min de traslados</Text> : null}
-    </View>
-  );
+function enLima(fecha: string) {
+  return new Date(new Date(fecha).getTime() - 5 * 60 * 60 * 1000);
+}
+
+type Dia = { clave: string; fecha: Date; paradas: Parada[] };
+
+// Agrupa las paradas por día (en hora de Lima)
+function agruparPorDia(paradas: Parada[]): Dia[] {
+  const dias: Dia[] = [];
+  for (const parada of paradas) {
+    const clave = fechaCorta(parada.fechaInicio);
+    const dia = dias.find((d) => d.clave === clave);
+    if (dia) dia.paradas.push(parada);
+    else dias.push({ clave, fecha: enLima(parada.fechaInicio), paradas: [parada] });
+  }
+  return dias;
+}
+
+function minutosDelDia(dia: Dia, tramos: Tramo[]) {
+  const ids = dia.paradas.map((p) => p.id);
+  return tramos
+    .filter((t) => ids.includes(t.desdeEventoId) && ids.includes(t.hastaEventoId))
+    .reduce((suma, t) => suma + t.minutos, 0);
+}
+
+function nombreDia(dia: Dia) {
+  return `${DIAS[dia.fecha.getUTCDay()]} ${dia.fecha.getUTCDate()}`;
 }
 
 function PlanVacio() {
   return (
     <View style={styles.vacio}>
-      <View style={styles.circuloVacio}>
-        <Ionicons name="map-outline" size={40} color={colors.primario} />
+      <View style={[styles.ilustracion, vertical('#FFE2D4', '#F2A07F')]}>
+        <Brillo />
+        <Icono nombre="plan" tamano={54} color="#3A2E39" grosor={1.8} />
       </View>
-      <Text style={[text.cuerpoLg, styles.centro]}>
-        Guarda eventos con el botón <Text style={styles.negrita}>Al plan</Text> y aquí armamos tu
-        ruta con los tiempos entre cada parada.
+      <Titulo
+        texto="Tu plan está"
+        acento="vacío"
+        color="coral"
+        tamano={24}
+        style={styles.centrado}
+      />
+      <Text style={styles.textoVacio}>
+        Agrega eventos o una ruta completa y aquí verás tu día ordenado, con cómo llegar entre
+        paradas.
       </Text>
       <Button
         titulo="Explorar eventos"
-        iconoDerecha="arrow-forward"
+        iconoIzquierda="home"
         onPress={() => router.navigate('/')}
       />
+      <Text style={styles.enlace} onPress={() => router.navigate('/rutas')}>
+        Ver rutas armadas
+      </Text>
     </View>
   );
 }
@@ -66,6 +108,8 @@ export default function PlanScreen() {
   const [sinSesion, setSinSesion] = useState(false);
   const [errorAccion, setErrorAccion] = useState('');
   const [quitando, setQuitando] = useState<number>();
+  const [diaElegido, setDiaElegido] = useState<string>();
+  const esMovil = useEsMovil();
 
   const cargar = useCallback(() => {
     return obtenerPlan()
@@ -106,99 +150,410 @@ export default function PlanScreen() {
   }
 
   const paradas = plan?.paradas ?? [];
+  const tramos = plan?.tramos ?? [];
   const vacio = paradas.length === 0;
+  const dias = agruparPorDia(paradas);
+  const diaActual = dias.find((d) => d.clave === diaElegido) ?? dias[0];
+
+  const fechasTexto = dias.length
+    ? dias.length === 1
+      ? `${DIAS[dias[0].fecha.getUTCDay()]} ${dias[0].fecha.getUTCDate()} de ${MESES[dias[0].fecha.getUTCMonth()]}`
+      : `${dias
+          .slice(0, -1)
+          .map((d) => `${DIAS[d.fecha.getUTCDay()].slice(0, 3)} ${d.fecha.getUTCDate()}`)
+          .join(
+            ', ',
+          )} y ${DIAS[dias[dias.length - 1].fecha.getUTCDay()].slice(0, 3)} ${dias[dias.length - 1].fecha.getUTCDate()} de ${MESES[dias[dias.length - 1].fecha.getUTCMonth()]}`
+    : '';
+  const subtitulo = vacio
+    ? 'Aún no hay paradas'
+    : `${paradas.length} ${paradas.length === 1 ? 'parada' : 'paradas'} · ${fechasTexto}`;
+
+  function compartir() {
+    const texto = dias
+      .map((d) => `${nombreDia(d)}: ${d.paradas.map((p) => p.titulo).join(' → ')}`)
+      .join('\n');
+    Share.share({ message: `Mi plan en RunaGo\n${texto}` }).catch(() => undefined);
+  }
+
+  async function verMapaDelDia(dia: Dia) {
+    try {
+      if (dia.paradas.length > 1) await abrirRutaPlan(dia.paradas.map((p) => p.lugar));
+      else await abrirComoLlegar(dia.paradas[0].lugar);
+    } catch (e) {
+      setErrorAccion(e instanceof Error ? e.message : 'No pudimos abrir Google Maps.');
+    }
+  }
+
+  async function comoLlegarPrimera(dia: Dia) {
+    try {
+      await abrirComoLlegar(dia.paradas[0].lugar);
+    } catch (e) {
+      setErrorAccion(e instanceof Error ? e.message : 'No pudimos abrir Google Maps.');
+    }
+  }
+
+  const estado = cargando ? (
+    <View style={styles.estado}>
+      <Cargando mensaje="Armando tu plan..." />
+    </View>
+  ) : sinSesion ? (
+    <PideSesion />
+  ) : error ? (
+    <View style={styles.estado}>
+      <Alerta mensaje={error} />
+      <Button titulo="Reintentar" variante="contorno" iconoIzquierda="retry" onPress={reintentar} />
+    </View>
+  ) : vacio ? (
+    <PlanVacio />
+  ) : null;
+
+  const botonesDia = (dia: Dia) => (
+    <View style={styles.botones}>
+      <Button
+        titulo="Añadir parada"
+        variante="secundario"
+        iconoIzquierda="search"
+        onPress={() => router.navigate('/buscar')}
+        style={[styles.flex, !esMovil && styles.botonWeb]}
+      />
+      <Button
+        titulo="Cómo llegar"
+        iconoIzquierda="pin"
+        onPress={() => comoLlegarPrimera(dia)}
+        style={[styles.flex, !esMovil && styles.botonWeb]}
+      />
+    </View>
+  );
+
+  if (esMovil) {
+    return (
+      <Screen tono="durazno" pestanas estiloContenido={styles.contenidoMovil}>
+        <View style={styles.cabecera}>
+          <View style={styles.flex}>
+            <Titulo texto="Mi" acento="plan" color="coral" tamano={27} />
+            <Text style={styles.subtitulo}>{subtitulo}</Text>
+          </View>
+          {!vacio ? (
+            <Pressable
+              onPress={compartir}
+              accessibilityRole="button"
+              accessibilityLabel="Compartir mi plan"
+              style={[styles.redondo, vidrio]}
+            >
+              <Brillo redondo />
+              <Icono nombre="share" tamano={19} color="#3A2E39" />
+            </Pressable>
+          ) : null}
+        </View>
+        {estado ?? (
+          <>
+            {dias.length > 1 ? (
+              <ScrollView
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                contentContainerStyle={styles.filaDias}
+                style={styles.sangria}
+              >
+                {dias.map((d) => {
+                  const activo = d.clave === diaActual?.clave;
+                  return (
+                    <Pressable
+                      key={d.clave}
+                      onPress={() => setDiaElegido(d.clave)}
+                      accessibilityRole="button"
+                      accessibilityState={{ selected: activo }}
+                      style={[
+                        styles.dia,
+                        activo && [vertical('#FFD9C8', '#F2A07F'), styles.diaActivo],
+                      ]}
+                    >
+                      {activo ? <Brillo /> : null}
+                      <Text style={[styles.diaCorto, activo && styles.diaCortoActivo]}>
+                        {DIAS_CORTOS[d.fecha.getUTCDay()]}
+                      </Text>
+                      <Text style={[styles.diaNumero, activo && styles.diaNumeroActivo]}>
+                        {d.fecha.getUTCDate()}
+                      </Text>
+                      <Text
+                        style={[
+                          styles.diaCorto,
+                          activo && styles.diaCortoActivo,
+                          styles.diaParadas,
+                        ]}
+                      >
+                        {d.paradas.length} {d.paradas.length === 1 ? 'parada' : 'paradas'}
+                      </Text>
+                    </Pressable>
+                  );
+                })}
+              </ScrollView>
+            ) : null}
+            {diaActual ? (
+              <>
+                <View style={[styles.resumen, vidrio]}>
+                  <View style={[styles.cuadro, vertical('#E3F1FB', '#8FC6EA')]}>
+                    <Icono nombre="route" tamano={17} color="#1F4F73" />
+                  </View>
+                  <View style={styles.flex}>
+                    <Text style={styles.tituloResumen}>
+                      {nombreDia(diaActual)} · {minutosDelDia(diaActual, tramos)} min en traslados
+                    </Text>
+                    <Text style={styles.detalleResumen}>
+                      {new Set(diaActual.paradas.map((p) => p.lugar.distrito)).size === 1
+                        ? `Todo en ${diaActual.paradas[0].lugar.distrito}`
+                        : 'Varios distritos'}
+                    </Text>
+                  </View>
+                  <Text style={styles.enlace} onPress={() => verMapaDelDia(diaActual)}>
+                    Ver mapa
+                  </Text>
+                </View>
+                {errorAccion ? <Alerta mensaje={errorAccion} /> : null}
+                <ListaParadas
+                  paradas={diaActual.paradas}
+                  tramos={tramos}
+                  onQuitar={quitar}
+                  quitando={quitando}
+                  onError={setErrorAccion}
+                  estilo="plan"
+                  sinDias
+                />
+                {botonesDia(diaActual)}
+              </>
+            ) : null}
+          </>
+        )}
+      </Screen>
+    );
+  }
+
+  const precioDesde = paradas.reduce((suma, p) => suma + (p.precioReferencia ?? 0), 0);
 
   return (
-    <Screen>
-      <Text style={text.tituloXl}>
-        {!cargando && !error && vacio ? 'Tu plan está ' : 'Tu plan de '}
-        <Text style={text.acento}>{!cargando && !error && vacio ? 'vacío' : 'salida'}</Text>
-      </Text>
-
-      {cargando ? (
-        <View style={styles.estado}>
-          <Cargando mensaje="Armando tu plan..." />
+    <Screen tono="durazno" pestanas anchoMaximo={1440} estiloContenido={styles.contenidoWeb}>
+      <View style={styles.cabeceraWeb}>
+        <View style={styles.flex}>
+          <Titulo texto="Mi" acento="plan" color="coral" tamano={44} />
+          <Text style={styles.subtituloWeb}>{subtitulo}</Text>
         </View>
-      ) : sinSesion ? (
-        <PideSesion />
-      ) : error ? (
-        <View style={styles.estado}>
-          <Alerta mensaje={error} />
-          <Button titulo="Reintentar" variante="contorno" onPress={reintentar} />
-        </View>
-      ) : vacio ? (
-        <PlanVacio />
-      ) : (
-        <>
-          <Resumen paradas={paradas} minutos={plan?.minutosTotales ?? 0} />
-          {errorAccion ? <Alerta mensaje={errorAccion} /> : null}
-
-          <ListaParadas
-            paradas={paradas}
-            tramos={plan?.tramos ?? []}
-            onQuitar={quitar}
-            quitando={quitando}
-            onError={setErrorAccion}
-          />
-
-          <View style={styles.nota}>
-            <Ionicons name="information-circle-outline" size={16} color={colors.textoSuave} />
-            <Text style={[text.cuerpoSm, styles.textoNota]}>
-              Los tiempos son estimados, en línea recta. Toca un tramo para ver la ruta en
-              transporte público.
+        {!vacio && !cargando ? (
+          <View style={styles.botonesCabecera}>
+            <Button
+              titulo="Compartir"
+              variante="secundario"
+              iconoIzquierda="share"
+              onPress={compartir}
+            />
+            <Button
+              titulo="Ver ruta completa"
+              iconoIzquierda="route"
+              onPress={() => verMapaDelDia({ clave: 'todo', fecha: new Date(), paradas })}
+            />
+          </View>
+        ) : null}
+      </View>
+      {estado ?? (
+        <View style={styles.columnas}>
+          {/* Dos días por fila, como en la vista: con más días bajan a la fila siguiente */}
+          <View style={styles.grillaDias}>
+            {dias.map((d) => (
+              <View key={d.clave} style={[styles.columnaDia, vidrio]}>
+                <View style={styles.cabeceraDia}>
+                  <View style={styles.flex}>
+                    <Text style={styles.tituloDia}>{nombreDia(d)}</Text>
+                    <Text style={styles.detalleDia}>
+                      {d.paradas.length} {d.paradas.length === 1 ? 'parada' : 'paradas'} ·{' '}
+                      {Array.from(new Set(d.paradas.map((p) => p.lugar.distrito))).join(' y ')}
+                    </Text>
+                  </View>
+                  <View style={styles.chipMin}>
+                    <Icono nombre="clock" tamano={13} color="#7A6874" />
+                    <Text style={styles.textoChipMin}>{minutosDelDia(d, tramos)} min</Text>
+                  </View>
+                </View>
+                <ListaParadas
+                  paradas={d.paradas}
+                  tramos={tramos}
+                  onQuitar={quitar}
+                  quitando={quitando}
+                  onError={setErrorAccion}
+                  estilo="plan"
+                  sinDias
+                  grande
+                />
+                {botonesDia(d)}
+              </View>
+            ))}
+          </View>
+          <View style={styles.lateral}>
+            <View style={styles.mapa}>
+              <MapaRuta
+                paradas={paradas}
+                tramos={tramos}
+                style={StyleSheet.absoluteFill}
+                ancho={340}
+                alto={410}
+                color="coral"
+              />
+            </View>
+            <View style={[styles.resumenWeb, vidrio]}>
+              <Text style={styles.tituloResumen}>Resumen del plan</Text>
+              <View style={styles.datos}>
+                <View style={styles.dato}>
+                  <Icono nombre="stop" tamano={13} color="#9A8893" />
+                  <Text style={styles.textoDato}>{paradas.length} paradas</Text>
+                </View>
+                <View style={styles.dato}>
+                  <Icono nombre="clock" tamano={13} color="#9A8893" />
+                  <Text style={styles.textoDato}>{plan?.minutosTotales ?? 0} min en traslados</Text>
+                </View>
+                {precioDesde > 0 ? (
+                  <View style={styles.dato}>
+                    <Icono nombre="tag" tamano={13} color="#9A8893" />
+                    <Text style={styles.textoDato}>Desde S/ {precioDesde} ref.</Text>
+                  </View>
+                ) : null}
+              </View>
+            </View>
+            {errorAccion ? <Alerta mensaje={errorAccion} /> : null}
+            <Text style={styles.nota}>
+              Los tiempos son estimados, en línea recta. Toca un tramo para verlo en transporte
+              público.
             </Text>
           </View>
-
-          <AccionesMapa paradas={paradas} onError={setErrorAccion} />
-        </>
+        </View>
       )}
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  estado: {
-    minHeight: 260,
+  flex: { flex: 1, minWidth: 0 },
+  flexMas: { flex: 1.2 },
+  centrado: { textAlign: 'center' },
+  contenidoMovil: { paddingHorizontal: 18, paddingTop: 18, gap: 12 },
+  sangria: { marginHorizontal: -18, flexGrow: 0 },
+  cabecera: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  subtitulo: { fontFamily: fonts.semibold, fontSize: 12.5, color: '#7A6874', marginTop: 3 },
+  redondo: {
+    width: 42,
+    height: 42,
+    borderRadius: 21,
+    alignItems: 'center',
     justifyContent: 'center',
-    gap: spacing.md,
+    overflow: 'hidden',
   },
+  filaDias: { gap: 8, paddingHorizontal: 18, paddingVertical: 4 },
+  dia: {
+    alignItems: 'center',
+    paddingVertical: 8,
+    paddingHorizontal: 16,
+    borderRadius: 18,
+    backgroundColor: 'rgba(255,255,255,0.8)',
+    borderWidth: 1.5,
+    borderColor: '#FFFFFF',
+    overflow: 'hidden',
+  },
+  diaActivo: { borderColor: '#FFFFFF', boxShadow: '0px 6px 14px rgba(217,96,78,0.25)' },
+  diaCorto: { fontFamily: fonts.extrabold, fontSize: 10, letterSpacing: 0.5, color: '#A495A0' },
+  diaCortoActivo: { color: '#7A2E1C' },
+  diaParadas: { fontSize: 9.5, letterSpacing: 0, fontFamily: fonts.bold },
+  diaNumero: { fontFamily: fonts.extrabold, fontSize: 17, lineHeight: 20, color: '#3A2E39' },
+  diaNumeroActivo: { color: '#4A1A0E' },
   resumen: {
     flexDirection: 'row',
     alignItems: 'center',
-    flexWrap: 'wrap',
-    gap: spacing.xs,
+    gap: 10,
+    borderRadius: 20,
+    paddingVertical: 10,
+    paddingHorizontal: 12,
   },
-  nota: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    gap: spacing.xs,
-  },
-  textoNota: {
-    flex: 1,
-  },
-  centro: {
-    textAlign: 'center',
-    color: colors.textoSuave,
-  },
-  vacio: {
-    alignItems: 'center',
-    gap: spacing.lg,
-    padding: spacing.lg,
-    borderRadius: radius.lg,
-    borderWidth: 1,
-    borderColor: colors.borde,
-    backgroundColor: colors.blanco,
-  },
-  circuloVacio: {
-    width: 120,
-    height: 120,
-    borderRadius: 60,
+  cuadro: {
+    width: 34,
+    height: 34,
+    borderRadius: 11,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: colors.crema,
+    borderWidth: 1.5,
+    borderColor: '#FFFFFF',
   },
-  negrita: {
-    fontFamily: fonts.bold,
-    color: colors.texto,
+  tituloResumen: { fontFamily: fonts.extrabold, fontSize: 12.5, color: '#3A2E39' },
+  detalleResumen: { fontFamily: fonts.semibold, fontSize: 11, color: '#7A6874' },
+  enlace: { fontFamily: fonts.extrabold, fontSize: 12, color: '#4E8A2A' },
+  botones: { flexDirection: 'row', gap: 8, marginTop: 4 },
+  estado: { minHeight: 260, justifyContent: 'center', gap: 14 },
+  vacio: { alignItems: 'center', gap: 12, paddingVertical: 40, paddingHorizontal: 18 },
+  ilustracion: {
+    width: 120,
+    height: 120,
+    borderRadius: 38,
+    alignItems: 'center',
+    justifyContent: 'center',
+    overflow: 'hidden',
+    borderWidth: 3,
+    borderColor: '#FFFFFF',
+    boxShadow: '0px 18px 30px rgba(80, 100, 130, 0.18), inset 0px -8px 14px rgba(0,0,0,0.06)',
+    marginBottom: 8,
   },
+  textoVacio: {
+    fontFamily: fonts.semibold,
+    fontSize: 13,
+    lineHeight: 20,
+    color: '#7A6874',
+    textAlign: 'center',
+    maxWidth: 420,
+  },
+  contenidoWeb: { paddingHorizontal: 56, paddingBottom: 40, gap: 20 },
+  cabeceraWeb: { flexDirection: 'row', alignItems: 'flex-end', gap: 20 },
+  subtituloWeb: { fontFamily: fonts.semibold, fontSize: 15, color: '#7A6874', marginTop: 6 },
+  botonesCabecera: { flexDirection: 'row', gap: 9 },
+  columnas: { flexDirection: 'row', gap: 20, alignItems: 'flex-start' },
+  grillaDias: {
+    flex: 1,
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 20,
+    alignItems: 'flex-start',
+  },
+  columnaDia: {
+    flexGrow: 1,
+    flexBasis: '40%',
+    minWidth: 0,
+    borderRadius: 26,
+    paddingVertical: 18,
+    paddingHorizontal: 16,
+    gap: 6,
+  },
+  cabeceraDia: { flexDirection: 'row', alignItems: 'center', marginBottom: 8 },
+  tituloDia: { fontFamily: fonts.extrabold, fontSize: 18, color: '#3A2E39' },
+  detalleDia: { fontFamily: fonts.semibold, fontSize: 12, color: '#7A6874' },
+  chipMin: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingVertical: 4,
+    paddingHorizontal: 10,
+    borderRadius: 999,
+    backgroundColor: 'rgba(255,255,255,0.85)',
+    borderWidth: 1.5,
+    borderColor: '#FFFFFF',
+  },
+  textoChipMin: { fontFamily: fonts.extrabold, fontSize: 11, color: '#7A6874' },
+  lateral: { width: 340, gap: 14 },
+  // En las tarjetas de cada día los dos botones entran en una sola línea
+  botonWeb: { paddingHorizontal: 12 },
+  mapa: {
+    height: 410,
+    borderRadius: 26,
+    overflow: 'hidden',
+    borderWidth: 3,
+    borderColor: '#FFFFFF',
+    boxShadow: '0px 18px 40px rgba(200, 130, 100, 0.18)',
+  },
+  resumenWeb: { borderRadius: 22, paddingVertical: 14, paddingHorizontal: 16, gap: 8 },
+  datos: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
+  dato: { flexDirection: 'row', alignItems: 'center', gap: 5 },
+  textoDato: { fontFamily: fonts.bold, fontSize: 12, color: '#7A6874' },
+  nota: { fontFamily: fonts.semibold, fontSize: 11.5, lineHeight: 16, color: '#9A8893' },
 });

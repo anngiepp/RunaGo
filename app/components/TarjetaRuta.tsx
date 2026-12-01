@@ -1,10 +1,19 @@
-import { Pressable, StyleSheet, Text, View } from 'react-native';
-import Ionicons from '@expo/vector-icons/Ionicons';
-import { fechaCorta, horaCorta } from '@/lib/formato';
-import { colors, fonts, radius, shadows, spacing, text } from '@/theme';
+import { Pressable, StyleProp, StyleSheet, Text, View, ViewStyle } from 'react-native';
+import { fechaCorta } from '@/lib/formato';
+import { fonts, vidrio } from '@/theme';
 import type { TipoRuta } from '@/types';
+import { Icono } from './Icono';
+import { Insignia } from './Insignia';
+import { PortadaEvento } from './PortadaEvento';
 
-type Parada = { id: number; titulo: string; fechaInicio: string; distrito: string };
+type Parada = {
+  id: number;
+  titulo: string;
+  fechaInicio: string;
+  distrito: string;
+  categoria?: { nombre: string };
+  imagenUrl?: string | null;
+};
 
 type Props = {
   nombre: string;
@@ -18,9 +27,28 @@ type Props = {
   motivo?: string;
   minutosTotales?: number;
   onPress: () => void;
+  style?: StyleProp<ViewStyle>;
+  compacta?: boolean; // fila con una foto (las rutas que siguen en el celular)
+  altoFotos?: number;
 };
 
-// Tarjeta de una ruta en las listas: nombre, una frase, sus paradas y datos rápidos
+// Etiqueta "Un día" (turquesa con sol) o "Semana" (lila con calendario)
+export function EtiquetaDuracion({ tipo }: { tipo: TipoRuta }) {
+  return <Insignia texto={tipo === 'UN_DIA' ? 'Un día' : 'Semana'} chica />;
+}
+
+function Marcador({ guardada }: { guardada: boolean }) {
+  return (
+    <View
+      style={[styles.marcador, guardada ? styles.marcadorActivo : vidrio]}
+      accessibilityLabel={guardada ? 'Ruta guardada' : 'Ruta sin guardar'}
+    >
+      <Icono nombre="plan" tamano={15} color={guardada ? '#FFFFFF' : '#D9483F'} relleno={guardada ? '#FFFFFF' : 'none'} />
+    </View>
+  );
+}
+
+// Tarjeta de ruta de las vistas: collage de fotos (o del color de cada categoría), duración y datos rápidos
 export function TarjetaRuta({
   nombre,
   subtitulo,
@@ -28,187 +56,105 @@ export function TarjetaRuta({
   totalEventos,
   tipo,
   dias,
-  guardadas,
   esGuardada,
   motivo,
   minutosTotales,
   onPress,
+  style,
+  compacta = false,
+  altoFotos = 150,
 }: Props) {
-  const datos = [
-    `${totalEventos} ${totalEventos === 1 ? 'evento' : 'eventos'}`,
-    guardadas !== undefined
-      ? `${guardadas} ${guardadas === 1 ? 'la guardó' : 'la guardaron'}`
-      : null,
-    minutosTotales ? `${minutosTotales} min de traslados` : null,
-  ].filter(Boolean);
-
-  return (
-    <Pressable
-      onPress={onPress}
-      accessibilityRole="button"
-      accessibilityLabel={`Ver ruta ${nombre}`}
-      style={({ pressed }) => [styles.tarjeta, pressed && styles.presionada]}
-    >
-      <View style={styles.encabezado}>
-        <Text style={styles.nombre}>{nombre}</Text>
-        {esGuardada !== undefined ? (
-          <Ionicons
-            name={esGuardada ? 'bookmark' : 'bookmark-outline'}
-            size={20}
-            color={esGuardada ? colors.primario : colors.textoSuave}
-            accessibilityLabel={esGuardada ? 'Ruta guardada' : 'Ruta sin guardar'}
-          />
-        ) : null}
+  const fotos = paradas.slice(0, 3);
+  const categorias = Array.from(new Set(paradas.map((p) => p.categoria?.nombre).filter(Boolean))).slice(0, 2) as string[];
+  const datos = (
+    <View style={styles.datos}>
+      <View style={styles.dato}>
+        <Icono nombre="stop" tamano={13} color="#9A8893" />
+        <Text style={styles.textoDato}>{totalEventos} {totalEventos === 1 ? 'parada' : 'paradas'}</Text>
       </View>
-
-      <View style={styles.etiquetas}>
-        <View style={[styles.tipo, tipo === 'SEMANA' && styles.tipoSemana]}>
-          <Ionicons
-            name={tipo === 'UN_DIA' ? 'sunny-outline' : 'calendar-outline'}
-            size={14}
-            color={colors.texto}
-          />
-          <Text style={styles.textoTipo}>
-            {tipo === 'UN_DIA'
-              ? `Un día${paradas[0] ? ` · ${fechaCorta(paradas[0].fechaInicio)}` : ''}`
-              : `Semana · ${dias} días`}
-          </Text>
-        </View>
+      <View style={styles.dato}>
+        <Icono nombre={tipo === 'UN_DIA' ? 'route' : 'cal'} tamano={13} color="#9A8893" />
+        <Text style={styles.textoDato}>
+          {tipo === 'UN_DIA' ? (paradas[0] ? fechaCorta(paradas[0].fechaInicio) : 'Un día') : `${dias} días`}
+        </Text>
       </View>
-
-      {motivo ? (
-        <View style={styles.motivo}>
-          <Ionicons
-            name={motivo.startsWith('Coincide') ? 'sparkles-outline' : 'navigate-outline'}
-            size={14}
-            color={colors.texto}
-          />
-          <Text style={styles.textoMotivo}>{motivo}</Text>
+      {minutosTotales ? (
+        <View style={styles.dato}>
+          <Icono nombre="bus" tamano={13} color="#9A8893" />
+          <Text style={styles.textoDato}>{minutosTotales} min de traslados</Text>
         </View>
       ) : null}
-      <Text style={text.cuerpo}>{subtitulo}</Text>
+    </View>
+  );
 
-      <View style={styles.paradas}>
-        {paradas.map((parada, i) => (
-          <View key={parada.id} style={styles.parada}>
-            <View style={styles.numero}>
-              <Text style={styles.textoNumero}>{i + 1}</Text>
-            </View>
-            <View style={styles.datosParada}>
-              <Text style={styles.textoParada} numberOfLines={1}>
-                {parada.titulo}
-              </Text>
-              <Text style={text.cuerpoSm}>
-                {tipo === 'UN_DIA' ? horaCorta(parada.fechaInicio) : fechaCorta(parada.fechaInicio)}{' '}
-                · {parada.distrito}
-              </Text>
-            </View>
+  if (compacta) {
+    return (
+      <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={`Ver ruta ${nombre}`} style={[styles.fila, vidrio, style]}>
+        <PortadaEvento imagenUrl={fotos[0]?.imagenUrl ?? null} categoria={fotos[0]?.categoria?.nombre ?? ''} style={styles.fotoFila} tamanoIcono={28} />
+        <View style={styles.flex}>
+          <EtiquetaDuracion tipo={tipo} />
+          <Text style={styles.nombreFila} numberOfLines={2}>{nombre}</Text>
+          {datos}
+        </View>
+        {esGuardada !== undefined ? <Marcador guardada={esGuardada} /> : null}
+      </Pressable>
+    );
+  }
+
+  return (
+    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={`Ver ruta ${nombre}`} style={({ pressed }) => [styles.tarjeta, vidrio, style, pressed && styles.presionada]}>
+      <View style={[styles.collage, { height: altoFotos }]}>
+        <PortadaEvento imagenUrl={fotos[0]?.imagenUrl ?? null} categoria={fotos[0]?.categoria?.nombre ?? ''} style={styles.fotoGrande} tamanoIcono={36} />
+        {fotos.length > 1 ? (
+          <View style={styles.columnaFotos}>
+            {fotos.slice(1, 3).map((f) => (
+              <PortadaEvento key={f.id} imagenUrl={f.imagenUrl ?? null} categoria={f.categoria?.nombre ?? ''} style={styles.fotoChica} tamanoIcono={22} />
+            ))}
           </View>
-        ))}
+        ) : null}
       </View>
-
-      <Text style={styles.datos}>{datos.join(' · ')}</Text>
+      <View style={styles.cuerpo}>
+        <View style={styles.filaEtiquetas}>
+          <EtiquetaDuracion tipo={tipo} />
+          {categorias.map((c) => (
+            <Insignia key={c} texto={c} chica />
+          ))}
+          <View style={styles.flex} />
+          {esGuardada !== undefined ? <Marcador guardada={esGuardada} /> : null}
+        </View>
+        <Text style={styles.nombre}>{nombre}</Text>
+        {motivo ? (
+          <View style={styles.dato}>
+            <Icono nombre="spark" tamano={13} color="#7350B8" />
+            <Text style={styles.motivo}>{motivo}</Text>
+          </View>
+        ) : null}
+        {subtitulo ? <Text style={styles.subtitulo} numberOfLines={2}>{subtitulo}</Text> : null}
+        {datos}
+      </View>
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
-  tarjeta: {
-    gap: spacing.sm,
-    padding: spacing.md,
-    borderRadius: radius.lg,
-    borderWidth: 1,
-    borderColor: colors.borde,
-    backgroundColor: colors.blanco,
-    ...shadows.suave,
-  },
-  presionada: {
-    opacity: 0.85,
-  },
-  encabezado: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    gap: spacing.sm,
-  },
-  nombre: {
-    flex: 1,
-    fontFamily: fonts.bold,
-    fontSize: 18,
-    lineHeight: 24,
-    color: colors.texto,
-  },
-  etiquetas: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: spacing.xs,
-  },
-  tipo: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.xs,
-    paddingVertical: 2,
-    paddingHorizontal: spacing.sm,
-    borderRadius: radius.pill,
-    backgroundColor: colors.crema,
-  },
-  tipoSemana: {
-    backgroundColor: colors.bordeSuave,
-  },
-  textoTipo: {
-    fontFamily: fonts.semibold,
-    fontSize: 12,
-    color: colors.texto,
-  },
-  motivo: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    alignSelf: 'flex-start',
-    gap: spacing.xs,
-    paddingVertical: 2,
-    paddingHorizontal: spacing.sm,
-    borderRadius: radius.pill,
-    backgroundColor: colors.mentaSuave,
-  },
-  textoMotivo: {
-    fontFamily: fonts.semibold,
-    fontSize: 12,
-    color: colors.texto,
-  },
-  paradas: {
-    gap: spacing.sm,
-    paddingVertical: spacing.xs,
-  },
-  parada: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    gap: spacing.sm,
-  },
-  numero: {
-    marginTop: 1,
-    width: 22,
-    height: 22,
-    borderRadius: 11,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: colors.crema,
-    borderWidth: 1,
-    borderColor: colors.primario,
-  },
-  textoNumero: {
-    fontFamily: fonts.bold,
-    fontSize: 11,
-    color: colors.primario,
-  },
-  datosParada: {
-    flex: 1,
-  },
-  textoParada: {
-    fontFamily: fonts.semibold,
-    fontSize: 14,
-    color: colors.texto,
-  },
-  datos: {
-    ...text.cuerpoSm,
-    color: colors.textoMedio,
-  },
+  flex: { flex: 1, minWidth: 0 },
+  tarjeta: { borderRadius: 24, overflow: 'hidden' },
+  presionada: { opacity: 0.9 },
+  collage: { flexDirection: 'row', gap: 3 },
+  fotoGrande: { flex: 2 },
+  columnaFotos: { flex: 1, gap: 3 },
+  fotoChica: { flex: 1 },
+  cuerpo: { paddingHorizontal: 14, paddingTop: 12, paddingBottom: 14, gap: 6 },
+  filaEtiquetas: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  nombre: { fontFamily: fonts.extrabold, fontSize: 16, color: '#3A2E39', marginTop: 2 },
+  subtitulo: { fontFamily: fonts.semibold, fontSize: 12, lineHeight: 17, color: '#7A6874' },
+  motivo: { fontFamily: fonts.bold, fontSize: 11.5, color: '#7350B8' },
+  datos: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
+  dato: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  textoDato: { fontFamily: fonts.bold, fontSize: 11, color: '#7A6874' },
+  marcador: { width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center', alignSelf: 'flex-start' },
+  marcadorActivo: { backgroundColor: '#E8869F', borderWidth: 1.5, borderColor: '#FFFFFF', boxShadow: '0px 4px 10px rgba(232,134,159,0.35)' },
+  fila: { borderRadius: 22, padding: 9, flexDirection: 'row', alignItems: 'center', gap: 11 },
+  fotoFila: { width: 80, height: 80, borderRadius: 16, borderWidth: 2, borderColor: '#FFFFFF' },
+  nombreFila: { fontFamily: fonts.extrabold, fontSize: 13.5, lineHeight: 17, color: '#3A2E39', marginTop: 6, marginBottom: 5 },
 });
