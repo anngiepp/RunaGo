@@ -215,13 +215,13 @@ export default function PlanScreen() {
         variante="secundario"
         iconoIzquierda="search"
         onPress={() => router.navigate('/buscar')}
-        style={styles.flex}
+        style={[styles.flex, !esMovil && styles.botonWeb]}
       />
       <Button
         titulo="Cómo llegar"
         iconoIzquierda="pin"
         onPress={() => comoLlegarPrimera(dia)}
-        style={styles.flex}
+        style={[styles.flex, !esMovil && styles.botonWeb]}
       />
     </View>
   );
@@ -392,7 +392,7 @@ export default function PlanScreen() {
                 paradas={paradas}
                 tramos={tramos}
                 style={StyleSheet.absoluteFill}
-                ancho={380}
+                ancho={340}
                 alto={410}
                 color="coral"
               />
@@ -540,7 +540,9 @@ const styles = StyleSheet.create({
     borderColor: '#FFFFFF',
   },
   textoChipMin: { fontFamily: fonts.extrabold, fontSize: 11, color: '#7A6874' },
-  lateral: { width: 380, gap: 14 },
+  lateral: { width: 340, gap: 14 },
+  // En las tarjetas de cada día los dos botones entran en una sola línea
+  botonWeb: { paddingHorizontal: 12 },
   mapa: {
     height: 410,
     borderRadius: 26,

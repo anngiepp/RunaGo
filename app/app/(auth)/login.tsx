@@ -13,7 +13,7 @@ import { useEsMovil } from '@/hooks/useEsMovil';
 import { ApiError } from '@/lib/api';
 import { estiloDeCategoria } from '@/lib/categorias';
 import { volver } from '@/lib/navegacion';
-import { fondoCss, fonts, vertical, vidrio, type NombreIcono } from '@/theme';
+import { fondoCss, fonts, layout, type NombreIcono, vertical, vidrio } from '@/theme';
 
 const LILA = '#8F68D8';
 
@@ -453,7 +453,7 @@ const styles = StyleSheet.create({
     gap: 40,
     paddingHorizontal: 56,
     paddingTop: 10,
-    maxWidth: 1440,
+    maxWidth: layout.anchoWeb,
     width: '100%',
     alignSelf: 'center',
   },

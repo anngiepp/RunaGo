@@ -29,7 +29,7 @@ import { listarEventos, obtenerEvento } from '@/services/eventos';
 import { fondoCss, fonts, layout, type NombreIcono, vertical, vidrio } from '@/theme';
 import type { Evento, EventoDetalle } from '@/types';
 
-const ANCHO_WEB = layout.anchoWeb;
+const ANCHO_WEB = layout.anchoWeb - 112; // mismo ancho útil que las demás pantallas
 const DIA_MS = 24 * 60 * 60 * 1000;
 
 // Caja de dato con su cuadrito de color (Cuándo, Dónde, Precio referencial)
