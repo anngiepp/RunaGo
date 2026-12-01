@@ -2,15 +2,22 @@ import { ImageBackground, StyleSheet, Text, View, type ImageSourcePropType } fro
 import { estiloDeCategoria } from '@/lib/categorias';
 import { fondoCss, fonts, vertical, vidrio } from '@/theme';
 import { BurbujaSuelta } from './Fondo';
+import fotoCafe from '@/assets/fotos/cafe.jpg';
+import fotoFeria from '@/assets/fotos/feria.jpg';
+import fotoArte from '@/assets/fotos/arte.jpg';
+import fotoJazz from '@/assets/fotos/jazz.jpg';
+import fotoCaminata from '@/assets/fotos/caminata.jpg';
+import fotoMercado from '@/assets/fotos/mercado.jpg';
+import fotoPostal from '@/assets/fotos/postal.jpg';
 
 export const fotos = {
-  cafe: require('@/assets/fotos/cafe.jpg') as ImageSourcePropType,
-  feria: require('@/assets/fotos/feria.jpg') as ImageSourcePropType,
-  arte: require('@/assets/fotos/arte.jpg') as ImageSourcePropType,
-  jazz: require('@/assets/fotos/jazz.jpg') as ImageSourcePropType,
-  caminata: require('@/assets/fotos/caminata.jpg') as ImageSourcePropType,
-  mercado: require('@/assets/fotos/mercado.jpg') as ImageSourcePropType,
-  postal: require('@/assets/fotos/postal.jpg') as ImageSourcePropType,
+  cafe: fotoCafe,
+  feria: fotoFeria,
+  arte: fotoArte,
+  jazz: fotoJazz,
+  caminata: fotoCaminata,
+  mercado: fotoMercado,
+  postal: fotoPostal,
 };
 
 type Foto = {
