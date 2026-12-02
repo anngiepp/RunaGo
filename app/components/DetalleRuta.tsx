@@ -75,7 +75,8 @@ export function DetalleRuta({
 }: Props) {
   const { cerrarSesion } = useAuth();
   const esMovil = useEsMovil();
-  const { recargar } = useFavoritos();
+  const { recargar, estaEnPlan } = useFavoritos();
+  const [agregada, setAgregada] = useState(false);
   const [guardada, setGuardada] = useState(esGuardada);
   const [totalGuardadas, setTotalGuardadas] = useState(guardadas);
   const [guardando, setGuardando] = useState(false);
@@ -106,6 +107,7 @@ export function DetalleRuta({
     try {
       const resultado = await onAgregarPlan();
       recargar();
+      setAgregada(true);
       setExito(mensajeAgregados(resultado));
     } catch (e) {
       mostrarError(e, 'No pudimos agregar la ruta a tu plan');
@@ -221,7 +223,13 @@ export function DetalleRuta({
     />
   ) : null;
 
-  const botonAgregar = <Button titulo="Agregar a mi plan" iconoIzquierda="plus" cargando={agregando} onPress={agregar} />;
+  // Cuando todos sus eventos ya están en el plan, el botón cambia y lleva a Mi plan
+  const enPlan = agregada || (eventos.length > 0 && eventos.every((e) => estaEnPlan(e.id)));
+  const botonAgregar = enPlan ? (
+    <Button titulo="En tu plan" variante="secundario" iconoIzquierda="check" onPress={() => router.navigate('/plan')} />
+  ) : (
+    <Button titulo="Agregar a mi plan" iconoIzquierda="plus" cargando={agregando} onPress={agregar} />
+  );
 
   const paradas =
     eventos.length === 0 ? (
@@ -316,7 +324,7 @@ export function DetalleRuta({
 
 const styles = StyleSheet.create({
   flex: { flex: 1, minWidth: 0 },
-  fila: { flexDirection: 'row', gap: 8 },
+  fila: { flexDirection: 'row', gap: 12 },
   scroll: { paddingBottom: 100 },
   zonaMapa: { height: 250 },
   barraMapa: { flexDirection: 'row', paddingHorizontal: 16, paddingTop: 18 },
@@ -335,12 +343,12 @@ const styles = StyleSheet.create({
     boxShadow: '0px -10px 30px rgba(100, 70, 150, 0.12)',
   },
   filaHoja: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  filaEtiquetas: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 6 },
+  filaEtiquetas: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8 },
   motivo: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingVertical: 3, paddingHorizontal: 9, borderRadius: 999, backgroundColor: '#F3ECFF', borderWidth: 1.5, borderColor: '#FFFFFF' },
   textoMotivo: { fontFamily: fonts.bold, fontSize: 10.5, color: '#4B2F86' },
   descripcion: { fontFamily: fonts.semibold, fontSize: 12, lineHeight: 17, color: '#7A6874' },
-  descripcionWeb: { fontFamily: fonts.semibold, fontSize: 13.5, lineHeight: 20, color: '#7A6874' },
-  datos: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
+  descripcionWeb: { fontFamily: fonts.semibold, fontSize: 14, lineHeight: 22, color: '#7A6874' },
+  datos: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 16, rowGap: 8 },
   dato: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   textoDato: { fontFamily: fonts.bold, fontSize: 11.5, color: '#7A6874' },
   nota: { fontFamily: fonts.semibold, fontSize: 11, lineHeight: 15, color: '#9A8893', textAlign: 'center' },
@@ -359,6 +367,6 @@ const styles = StyleSheet.create({
   chipBus: { backgroundColor: '#E3F1FB' },
   textoLeyenda: { fontFamily: fonts.extrabold, fontSize: 11, color: '#7A6874' },
   textoBus: { color: '#1F4F73' },
-  lateral: { width: 470, borderRadius: 28, padding: 22, gap: 12 },
-  botonesWeb: { gap: 8, marginTop: 2 },
+  lateral: { width: 470, borderRadius: 28, padding: 26, gap: 18 },
+  botonesWeb: { gap: 12, marginTop: 4 },
 });
