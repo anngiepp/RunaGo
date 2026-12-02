@@ -59,6 +59,8 @@ export default function DetalleRutaPopularScreen() {
     <DetalleRuta
       nombre={ruta.nombre}
       descripcion={ruta.descripcion}
+      creadaPor={ruta.organizador?.nombre ?? 'RunaGo'}
+      deOrganizador={Boolean(ruta.organizador)}
       eventos={ruta.eventos}
       tramos={ruta.tramos}
       minutosTotales={ruta.minutosTotales}

@@ -8,7 +8,7 @@ import type {
 } from '@/types';
 
 export async function listarPopulares(pagina = 1) {
-  return api<PaginaRutas>(`/routes/popular?page=${pagina}&limit=10`);
+  return api<PaginaRutas>(`/routes/popular?page=${pagina}&limit=50`);
 }
 
 export async function listarSugeridas(latitud: number, longitud: number) {

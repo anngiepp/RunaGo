@@ -93,6 +93,7 @@ export type EventoResumido = {
   categoria: Categoria;
   fechaInicio: string;
   distrito: string;
+  imagenUrl?: string | null;
 };
 
 export type TipoRuta = 'UN_DIA' | 'SEMANA';
@@ -106,8 +107,21 @@ export type RutaResumen = {
   totalEventos: number;
   guardadas: number;
   esGuardada?: boolean;
+  organizador: { id: number; nombre: string } | null; // null: la armó RunaGo
   eventos: EventoResumido[];
 };
+
+// Ruta de un organizador en su panel
+export type MiRuta = RutaResumen & { vecesAgregada: number; visible: boolean };
+
+export type MiRutaEditable = {
+  id: number;
+  nombre: string;
+  descripcion: string;
+  eventos: { id: number; titulo: string; fechaInicio: string }[];
+};
+
+export type DatosRuta = { nombre: string; descripcion: string; eventoIds: number[] };
 
 export type PaginaRutas = {
   rutas: (RutaResumen & { popularidad: number })[];

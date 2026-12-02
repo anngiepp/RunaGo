@@ -21,7 +21,7 @@ import { Fondo } from './Fondo';
 import { Icono } from './Icono';
 import { Insignia } from './Insignia';
 import { MapaRuta } from './MapaRuta';
-import { EtiquetaDuracion } from './TarjetaRuta';
+import { Autor, EtiquetaDuracion } from './TarjetaRuta';
 import { Titulo } from './Titulo';
 
 export type ResultadoAgregar = { agregados: number; yaEstaban: number };
@@ -30,6 +30,8 @@ type Props = {
   nombre: string;
   descripcion: string;
   motivo?: string;
+  creadaPor: string;
+  deOrganizador?: boolean;
   eventos: Evento[];
   tramos: Tramo[];
   minutosTotales: number;
@@ -59,6 +61,8 @@ export function DetalleRuta({
   nombre,
   descripcion,
   motivo,
+  creadaPor,
+  deOrganizador,
   eventos,
   tramos,
   minutosTotales,
@@ -160,6 +164,7 @@ export function DetalleRuta({
 
   const etiquetas = (
     <View style={styles.filaEtiquetas}>
+      <Autor creadaPor={creadaPor} deOrganizador={deOrganizador} />
       <EtiquetaDuracion tipo={tipo} />
       {categorias.map((c) => (
         <Insignia key={c} texto={c} chica />

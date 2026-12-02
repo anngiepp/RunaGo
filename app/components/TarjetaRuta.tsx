@@ -26,6 +26,8 @@ type Props = {
   guardadas?: number;
   esGuardada?: boolean;
   motivo?: string;
+  creadaPor?: string; // "RunaGo" o el nombre del organizador
+  deOrganizador?: boolean;
   minutosTotales?: number;
   onPress: () => void;
   style?: StyleProp<ViewStyle>;
@@ -50,6 +52,18 @@ function Marcador({ guardada }: { guardada: boolean }) {
   );
 }
 
+// Quién armó la ruta: el algoritmo de RunaGo (lila) o un organizador (azul)
+export function Autor({ creadaPor, deOrganizador, sobreFoto }: { creadaPor: string; deOrganizador?: boolean; sobreFoto?: boolean }) {
+  return (
+    <View style={[styles.autor, deOrganizador ? styles.autorOrganizador : styles.autorRunaGo, sobreFoto && styles.sombraAutor]}>
+      <Icono nombre={deOrganizador ? 'mega' : 'spark'} tamano={12} color={deOrganizador ? '#1F4F73' : '#4B2F86'} grosor={2.3} />
+      <Text style={[styles.textoAutor, { color: deOrganizador ? '#1F4F73' : '#4B2F86' }]} numberOfLines={1}>
+        {deOrganizador ? `Por ${creadaPor}` : creadaPor}
+      </Text>
+    </View>
+  );
+}
+
 // Tarjeta de ruta de las vistas: collage de fotos (o del color de cada categoría), duración y datos rápidos
 export function TarjetaRuta({
   nombre,
@@ -60,6 +74,8 @@ export function TarjetaRuta({
   dias,
   esGuardada,
   motivo,
+  creadaPor,
+  deOrganizador,
   minutosTotales,
   onPress,
   style,
@@ -98,6 +114,7 @@ export function TarjetaRuta({
         <View style={styles.flex}>
           <EtiquetaDuracion tipo={tipo} />
           <Text style={styles.nombreFila} numberOfLines={2}>{nombre}</Text>
+          {creadaPor ? <View style={styles.autorFila}><Autor creadaPor={creadaPor} deOrganizador={deOrganizador} /></View> : null}
           {datos}
         </View>
         {esGuardada !== undefined ? <Marcador guardada={esGuardada} /> : null}
@@ -118,6 +135,7 @@ export function TarjetaRuta({
             ))}
           </View>
         ) : null}
+        {creadaPor ? <View style={styles.autorFoto}><Autor creadaPor={creadaPor} deOrganizador={deOrganizador} sobreFoto /></View> : null}
       </View>
       <View style={styles.cuerpo}>
         <View style={styles.filaEtiquetas}>
@@ -164,5 +182,12 @@ const styles = StyleSheet.create({
   marcadorActivo: { backgroundColor: '#E8869F', borderWidth: 1.5, borderColor: '#FFFFFF', boxShadow: '0px 4px 10px rgba(232,134,159,0.35)' },
   fila: { borderRadius: 22, padding: 9, flexDirection: 'row', alignItems: 'center', gap: 11 },
   fotoFila: { width: 80, height: 80, borderRadius: 16, borderWidth: 2, borderColor: '#FFFFFF' },
+  autor: { flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', maxWidth: '100%', gap: 5, paddingVertical: 4, paddingHorizontal: 10, borderRadius: 999, borderWidth: 1.5, borderColor: '#FFFFFF' },
+  autorRunaGo: { backgroundColor: '#F3ECFF' },
+  autorOrganizador: { backgroundColor: '#E3F1FB' },
+  textoAutor: { flexShrink: 1, fontFamily: fonts.extrabold, fontSize: 11 },
+  autorFoto: { position: 'absolute', left: 10, top: 10, maxWidth: '75%' },
+  sombraAutor: { boxShadow: '0px 4px 10px rgba(60,40,90,0.18)' },
+  autorFila: { marginBottom: 5 },
   nombreFila: { fontFamily: fonts.extrabold, fontSize: 13.5, lineHeight: 17, color: '#3A2E39', marginTop: 6, marginBottom: 5 },
 });
