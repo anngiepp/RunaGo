@@ -2,6 +2,7 @@ import { Request, Response } from 'express';
 import * as fotoService from '../services/foto.service';
 import * as organizadorService from '../services/organizador.service';
 import * as rutaService from '../services/ruta.service';
+import * as sugerenciaService from '../services/sugerencia-ruta.service';
 import { rutaIdSchema } from '../validators/rutas.validator';
 import { eventoIdSchema } from '../validators/eventos.validator';
 
@@ -68,4 +69,9 @@ export async function deleteRuta(req: Request, res: Response) {
   const { id } = rutaIdSchema.parse(req.params);
   await rutaService.eliminarMiRuta(req.usuario!.id, id);
   res.json({ ok: true });
+}
+
+export async function getSugerenciasRuta(req: Request, res: Response) {
+  const sugerencias = await sugerenciaService.sugerirRutasOrganizador(req.usuario!.id);
+  res.json({ ok: true, sugerencias });
 }

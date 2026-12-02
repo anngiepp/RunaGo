@@ -6,6 +6,7 @@ import {
   getMiRuta,
   getMisEventos,
   getMisRutas,
+  getSugerenciasRuta,
   postEvento,
   postFoto,
   postRuta,
@@ -29,6 +30,8 @@ router.post('/events', validate(eventoOrganizadorSchema), postEvento);
 router.put('/events/:id', validate(eventoOrganizadorSchema), putEvento);
 router.delete('/events/:id', deleteEvento);
 router.get('/routes', getMisRutas);
+// Antes de /routes/:id para que "suggestions" no se tome como un id
+router.get('/routes/suggestions', getSugerenciasRuta);
 router.get('/routes/:id', getMiRuta);
 router.post('/routes', validate(rutaOrganizadorSchema), postRuta);
 router.put('/routes/:id', validate(rutaOrganizadorSchema), putRuta);
