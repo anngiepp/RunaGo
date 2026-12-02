@@ -15,15 +15,17 @@ import { estiloDeCategoria } from '@/lib/categorias';
 import { volver } from '@/lib/navegacion';
 import { fondoCss, fonts, layout, type NombreIcono, vertical, vidrio } from '@/theme';
 import { Aparecer } from '@/components/Animaciones';
+import { BotonGoogle, SeparadorO, googleDisponible } from '@/components/BotonGoogle';
 
 const LILA = '#8F68D8';
 
 export default function LoginScreen() {
   // Las burbujas de arriba se achican si la pantalla es baja, para que el login no tenga scroll
-  const escenaMovil = useEscalaEscena(250, { extra: 18 });
+  const escenaMovil = useEscalaEscena(250, { extra: 18, minimo: 0.3 });
   const escenaWeb = useEscalaEscena(640, { extra: 50 });
   const esMovil = useEsMovil();
-  const { iniciarSesion } = useAuth();
+  const { iniciarSesion, iniciarSesionGoogle } = useAuth();
+  const [conGoogle, setConGoogle] = useState(false);
   const [correo, setCorreo] = useState('');
   const [contrasena, setContrasena] = useState('');
   const [recordar, setRecordar] = useState(true);
@@ -40,7 +42,7 @@ export default function LoginScreen() {
 
   async function entrar() {
     const vacios = {
-      correo: correo.trim() ? '' : 'Ingresa tu correo',
+      correo: correo.trim() ? '' : 'Ingresa tu usuario o correo',
       contrasena: contrasena ? '' : 'Ingresa tu contraseña',
     };
     setFaltantes(vacios);
@@ -58,20 +60,31 @@ export default function LoginScreen() {
     }
   }
 
+  async function entrarConGoogle(idToken: string) {
+    setConGoogle(true);
+    setError('');
+    try {
+      await iniciarSesionGoogle(idToken);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'No pudimos entrar con Google');
+      setConGoogle(false);
+    }
+  }
+
   const formulario = (
     <View style={styles.formulario}>
       {error ? <Alerta mensaje={error} /> : null}
       <Input
-        etiqueta="Correo electrónico"
+        etiqueta="Usuario o correo"
         etiquetaNormal
-        icono="mail"
+        icono="user"
         colorIcono={LILA}
-        placeholder="tu_nombre@circuito.pe"
+        placeholder="mica_enruta o tu_nombre@circuito.pe"
         value={correo}
         onChangeText={(v) => cambiar('correo', v, setCorreo)}
         keyboardType="email-address"
         autoCapitalize="none"
-        autoComplete="email"
+        autoComplete="username"
         error={faltantes.correo}
         invalido={credencialesMalas}
         returnKeyType="next"
@@ -98,6 +111,12 @@ export default function LoginScreen() {
         </Text>
       </View>
       <Button titulo="Entrar a RunaGo →" tamano="lg" cargando={cargando} onPress={entrar} />
+      {googleDisponible ? (
+        <>
+          <SeparadorO />
+          <BotonGoogle onToken={entrarConGoogle} cargando={conGoogle} />
+        </>
+      ) : null}
       <Text style={styles.textoPie}>
         ¿Aún no tienes cuenta?{' '}
         <Text style={styles.enlace} onPress={() => router.replace('/registro')}>
@@ -230,21 +249,21 @@ export default function LoginScreen() {
         </View>
         <View style={styles.principal}>
           <Aparecer visible>
-          <View style={[styles.tarjetaWeb, vidrio]}>
-            <View
-              style={[
-                styles.velo,
-                fondoCss('linear-gradient(180deg, rgba(214,195,250,0.35), rgba(255,255,255,0))'),
-              ]}
-            />
-            <BurbujaSuelta tamano={70} style={{ right: -20, top: -20 }} />
-            <Titulo texto={'¡Hola de nuevo!\nentra al'} acento="mapa" color="lila" tamano={44} />
-            <Text style={styles.introWeb}>
-              Tus planes guardados y tu ruta del finde te esperan.
-            </Text>
-            {formulario}
-            <Text style={styles.seguroWeb}>Comunidad segura · Cero spam</Text>
-          </View>
+            <View style={[styles.tarjetaWeb, vidrio]}>
+              <View
+                style={[
+                  styles.velo,
+                  fondoCss('linear-gradient(180deg, rgba(214,195,250,0.35), rgba(255,255,255,0))'),
+                ]}
+              />
+              <BurbujaSuelta tamano={70} style={{ right: -20, top: -20 }} />
+              <Titulo texto={'¡Hola de nuevo!\nentra al'} acento="mapa" color="lila" tamano={44} />
+              <Text style={styles.introWeb}>
+                Tus planes guardados y tu ruta del finde te esperan.
+              </Text>
+              {formulario}
+              <Text style={styles.seguroWeb}>Comunidad segura · Cero spam</Text>
+            </View>
           </Aparecer>
           <EscenaEscalada
             escala={escenaWeb.escala}
@@ -463,7 +482,7 @@ const styles = StyleSheet.create({
   tarjetaWeb: {
     width: 520,
     borderRadius: 34,
-    paddingVertical: 38,
+    paddingVertical: 22,
     paddingHorizontal: 36,
     overflow: 'hidden',
   },

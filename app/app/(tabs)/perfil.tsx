@@ -157,7 +157,7 @@ export default function PerfilScreen() {
       <View style={esMovil ? styles.flex : styles.centrado}>
         <Text style={[styles.nombre, !esMovil && styles.textoCentro]}>{usuario.nombre}</Text>
         <Text style={[styles.detalle, !esMovil && styles.textoCentro]}>
-          {nombreRol(usuario.rol)} · {usuario.correo}
+          {nombreRol(usuario.rol)} · @{usuario.usuario}
         </Text>
         <View style={[styles.filaPlan, !esMovil && styles.filaCentro]}>
           <Insignia texto={`Plan ${nombrePlan}`} />
@@ -245,10 +245,10 @@ export default function PerfilScreen() {
       </View>
       <View style={!esMovil && styles.mitad}>
         <Input
-          etiqueta="Correo electrónico"
-          icono="mail"
+          etiqueta={usuario.correo ? 'Correo electrónico' : 'Celular'}
+          icono={usuario.correo ? 'mail' : 'smartphone'}
           colorIcono="#2AA898"
-          value={usuario.correo}
+          value={usuario.correo ?? usuario.telefono ?? ''}
           editable={false}
           compacto={esMovil}
         />
@@ -355,37 +355,40 @@ export default function PerfilScreen() {
           </View>
           {avisos}
           <Aparecer visible retraso={120}>
-          <View style={[styles.caja, vidrio]}>
-            <TituloSeccion texto="Tus datos" />
-            {datos}
-          </View>
+            <View style={[styles.caja, vidrio]}>
+              <TituloSeccion texto="Tus datos" />
+              {datos}
+            </View>
           </Aparecer>
           <Aparecer visible retraso={240}>
-          <View style={[styles.caja, styles.ultimaCaja, vidrio]}>
-            <TituloSeccion texto="Tus intereses" derecha={textoElegidos} />
-            <View style={styles.gridIntereses}>
-              {categorias.map((c) => (
-                <Pressable
-                  key={c.id}
-                  onPress={() => alternar(c.id)}
-                  accessibilityRole="checkbox"
-                  accessibilityState={{ checked: elegidos.includes(c.id) }}
-                  accessibilityLabel={c.nombre}
-                  style={[
-                    styles.celda,
-                    elegidos.includes(c.id) && [vertical('#F6FDEA', '#E1F4C6'), styles.celdaActiva],
-                  ]}
-                >
-                  {elegidos.includes(c.id) ? (
-                    <View style={[styles.check, vertical('#A8DC6C', '#5EA832')]}>
-                      <Icono nombre="check" tamano={10} color="#FFFFFF" grosor={3.2} />
-                    </View>
-                  ) : null}
-                  <MosaicoCategoria etiqueta={c.nombre} tamano={44} ancho={120} />
-                </Pressable>
-              ))}
+            <View style={[styles.caja, styles.ultimaCaja, vidrio]}>
+              <TituloSeccion texto="Tus intereses" derecha={textoElegidos} />
+              <View style={styles.gridIntereses}>
+                {categorias.map((c) => (
+                  <Pressable
+                    key={c.id}
+                    onPress={() => alternar(c.id)}
+                    accessibilityRole="checkbox"
+                    accessibilityState={{ checked: elegidos.includes(c.id) }}
+                    accessibilityLabel={c.nombre}
+                    style={[
+                      styles.celda,
+                      elegidos.includes(c.id) && [
+                        vertical('#F6FDEA', '#E1F4C6'),
+                        styles.celdaActiva,
+                      ],
+                    ]}
+                  >
+                    {elegidos.includes(c.id) ? (
+                      <View style={[styles.check, vertical('#A8DC6C', '#5EA832')]}>
+                        <Icono nombre="check" tamano={10} color="#FFFFFF" grosor={3.2} />
+                      </View>
+                    ) : null}
+                    <MosaicoCategoria etiqueta={c.nombre} tamano={44} ancho={120} />
+                  </Pressable>
+                ))}
+              </View>
             </View>
-          </View>
           </Aparecer>
         </View>
       </View>

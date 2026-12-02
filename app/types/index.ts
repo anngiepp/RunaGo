@@ -8,7 +8,9 @@ export type Categoria = {
 export type Usuario = {
   id: number;
   nombre: string;
-  correo: string;
+  usuario: string;
+  correo: string | null;
+  telefono: string | null;
   rol: Rol;
   creadoEn: string;
   intereses: Categoria[];

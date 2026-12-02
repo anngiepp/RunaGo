@@ -11,7 +11,8 @@ type AuthContextValue = {
   usuario: Usuario | null;
   token: string | null;
   estado: EstadoSesion;
-  iniciarSesion: (correo: string, contrasena: string, recordar: boolean) => Promise<void>;
+  iniciarSesion: (identificador: string, contrasena: string, recordar: boolean) => Promise<void>;
+  iniciarSesionGoogle: (idToken: string, rol?: 'EXPLORADOR' | 'ORGANIZADOR') => Promise<void>;
   iniciarSesionAdmin: (correo: string, contrasena: string) => Promise<void>;
   registrar: (datos: DatosRegistro) => Promise<void>;
   cerrarSesion: () => Promise<void>;
@@ -82,8 +83,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const iniciarSesion = useCallback(
-    async (correo: string, contrasena: string, recordar: boolean) => {
-      await abrirSesion(await authService.login(correo, contrasena), recordar);
+    async (identificador: string, contrasena: string, recordar: boolean) => {
+      await abrirSesion(await authService.login(identificador, contrasena), recordar);
+    },
+    [abrirSesion],
+  );
+
+  const iniciarSesionGoogle = useCallback(
+    async (idToken: string, rol?: 'EXPLORADOR' | 'ORGANIZADOR') => {
+      await abrirSesion(await authService.loginGoogle(idToken, rol), true);
     },
     [abrirSesion],
   );
@@ -98,7 +106,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const registrar = useCallback(
     async (datos: DatosRegistro) => {
       await authService.registrar(datos);
-      await iniciarSesion(datos.correo, datos.contrasena, true);
+      await iniciarSesion(datos.usuario, datos.contrasena, true);
     },
     [iniciarSesion],
   );
@@ -123,6 +131,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         estado,
         iniciarSesion,
         iniciarSesionAdmin,
+        iniciarSesionGoogle,
         registrar,
         cerrarSesion,
         actualizarUsuario: setUsuario,

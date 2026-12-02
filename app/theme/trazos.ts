@@ -75,6 +75,9 @@ export const trazos = {
   menu: '<path d="M5 8h14M5 12h14M5 16h14"/>',
   zoomin: '<path d="M12 5v14M5 12h14"/>',
   zoomout: '<path d="M5 12h14"/>',
+  at: '<circle cx="12" cy="12" r="3.5"/><path d="M15.5 12v1.5a2.5 2.5 0 0 0 5 0V12a8.5 8.5 0 1 0-3.3 6.7"/>',
+  // "G" de Google, en línea como el resto de íconos
+  google: '<path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3"/><path d="M19.5 12H12.5"/>',
 } as const;
 
 export type NombreIcono = keyof typeof trazos;

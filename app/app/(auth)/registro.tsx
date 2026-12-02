@@ -15,6 +15,7 @@ import {
   Segmentado,
   Titulo,
 } from '@/components';
+import { BotonGoogle, SeparadorO, googleDisponible } from '@/components/BotonGoogle';
 import { BurbujaFoto, fotos } from '@/components/EscenaBienvenida';
 import { BloqueEscalado, EscenaEscalada } from '@/components/EscenaEscalada';
 import { useEscalaEscena } from '@/hooks/useEscalaEscena';
@@ -23,7 +24,7 @@ import { useAuth } from '@/context/AuthContext';
 import { useEsMovil } from '@/hooks/useEsMovil';
 import { ApiError } from '@/lib/api';
 import { volver } from '@/lib/navegacion';
-import type { DatosRegistro } from '@/services/auth';
+import { enviarCodigo, type DatosRegistro } from '@/services/auth';
 import { fondoCss, fonts, vertical, vidrio, type NombreIcono } from '@/theme';
 import { useVentana } from '@/hooks/useVentana';
 
@@ -31,13 +32,38 @@ const CORAL = '#EC7560';
 const MINIMO = 8;
 const CORREO_VALIDO = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-type Rol = DatosRegistro['rol'];
-type Errores = { nombre?: string; correo?: string; contrasena?: string };
+const USUARIO_VALIDO = /^@?[a-zA-Z0-9._]{3,20}$/;
+const CELULAR_VALIDO = /^(\+?51)?9\d{8}$/;
 
-function validar(nombre: string, correo: string, contrasena: string): Errores {
+type Rol = DatosRegistro['rol'];
+type Medio = 'correo' | 'celular';
+type Campo = 'nombre' | 'usuario' | 'correo' | 'telefono' | 'codigo' | 'contrasena';
+type Errores = Partial<Record<Campo, string>>;
+
+const soloDigitos = (texto: string) => texto.replace(/[\s-]/g, '');
+
+function validar(
+  datos: { nombre: string; usuario: string; correo: string; telefono: string; codigo: string },
+  medio: Medio,
+  contrasena: string,
+): Errores {
   return {
-    nombre: nombre.trim().length < 2 ? 'Escribe tu nombre (mínimo 2 letras)' : undefined,
-    correo: CORREO_VALIDO.test(correo.trim()) ? undefined : 'Escribe un correo válido',
+    nombre: datos.nombre.trim().length < 2 ? 'Escribe tu nombre (mínimo 2 letras)' : undefined,
+    usuario: USUARIO_VALIDO.test(datos.usuario.trim())
+      ? undefined
+      : 'De 3 a 20 letras, números, punto o guion bajo',
+    correo:
+      medio === 'correo' && !CORREO_VALIDO.test(datos.correo.trim())
+        ? 'Escribe un correo válido'
+        : undefined,
+    telefono:
+      medio === 'celular' && !CELULAR_VALIDO.test(soloDigitos(datos.telefono))
+        ? 'Celular de 9 dígitos que empiece con 9'
+        : undefined,
+    codigo:
+      medio === 'celular' && !/^\d{6}$/.test(datos.codigo.trim())
+        ? 'Escribe el código de 6 números'
+        : undefined,
     contrasena: contrasena.length < MINIMO ? 'falta' : undefined,
   };
 }
@@ -49,16 +75,31 @@ export default function RegistroScreen() {
   // Si la pantalla es baja, se achica el carnet (celular) o el lienzo con burbujas y formulario (web)
   const { width } = useVentana();
   const [altoCarnet, setAltoCarnet] = useState(190);
-  const carnet = useEscalaEscena(altoCarnet, { extra: 24, minimo: 0.5 });
+  const carnet = useEscalaEscena(altoCarnet, { extra: 24, minimo: 0.35 });
   // En web el título y el lienzo se escalan juntos: crecen en pantallas grandes y se achican en las bajas
-  const lienzo = useEscalaEscena(ALTO_TITULO + 700, { extra: 44, minimo: 0.6, maximo: 1.25 });
+  // El lienzo mide al menos 700; si el formulario crece (con celular y código), crece con él
+  const [altoTarjeta, setAltoTarjeta] = useState(600);
+  const altoLienzo = Math.max(700, altoTarjeta + 20);
+  const lienzo = useEscalaEscena(ALTO_TITULO + altoLienzo, {
+    extra: 44,
+    minimo: 0.6,
+    maximo: 1.25,
+  });
   const escalaLienzo = Math.min(lienzo.escala, (width - 24) / 1440);
   const esMovil = useEsMovil();
   const params = useLocalSearchParams<{ rol?: string }>();
-  const { registrar } = useAuth();
+  const { registrar, iniciarSesionGoogle } = useAuth();
   const [rol, setRol] = useState<Rol>(params.rol === 'ORGANIZADOR' ? 'ORGANIZADOR' : 'EXPLORADOR');
+  const [medio, setMedio] = useState<Medio>('correo');
   const [nombre, setNombre] = useState('');
+  const [usuario, setUsuario] = useState('');
   const [correo, setCorreo] = useState('');
+  const [telefono, setTelefono] = useState('');
+  const [codigo, setCodigo] = useState('');
+  // Código que devuelve la API mientras el SMS sea simulado
+  const [codigoPrueba, setCodigoPrueba] = useState('');
+  const [enviando, setEnviando] = useState(false);
+  const [conGoogle, setConGoogle] = useState(false);
   const [contrasena, setContrasena] = useState('');
   const [errores, setErrores] = useState<Errores>({});
   const [error, setError] = useState('');
@@ -67,36 +108,76 @@ export default function RegistroScreen() {
   const [acepta, setAcepta] = useState(false);
   const [faltaAceptar, setFaltaAceptar] = useState(false);
 
-  function cambiar(campo: keyof Errores, valor: string, setter: (v: string) => void) {
+  function cambiar(campo: Campo, valor: string, setter: (v: string) => void) {
     setter(valor);
     setErrores((actuales) => ({ ...actuales, [campo]: undefined }));
     if (campo === 'correo') setCorreoRepetido(false);
   }
 
+  async function pedirCodigo() {
+    if (!CELULAR_VALIDO.test(soloDigitos(telefono))) {
+      setErrores((e) => ({ ...e, telefono: 'Celular de 9 dígitos que empiece con 9' }));
+      return;
+    }
+    setEnviando(true);
+    setError('');
+    try {
+      const respuesta = await enviarCodigo(soloDigitos(telefono));
+      setCodigoPrueba(respuesta.codigoDePrueba);
+    } catch (e) {
+      setErrores((actuales) => ({
+        ...actuales,
+        telefono: e instanceof Error ? e.message : 'No pudimos enviar el código',
+      }));
+    }
+    setEnviando(false);
+  }
+
+  async function entrarConGoogle(idToken: string) {
+    setConGoogle(true);
+    setError('');
+    try {
+      await iniciarSesionGoogle(idToken, rol);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'No pudimos entrar con Google');
+      setConGoogle(false);
+    }
+  }
+
   async function crearCuenta() {
-    const nuevos = validar(nombre, correo, contrasena);
+    const nuevos = validar({ nombre, usuario, correo, telefono, codigo }, medio, contrasena);
     setErrores(nuevos);
     setError('');
     setFaltaAceptar(!acepta);
-    if (nuevos.nombre || nuevos.correo || nuevos.contrasena || !acepta) return;
+    if (Object.values(nuevos).some(Boolean) || !acepta) return;
 
     setCargando(true);
     try {
-      await registrar({ nombre: nombre.trim(), correo: correo.trim(), contrasena, rol });
+      await registrar({
+        nombre: nombre.trim(),
+        usuario: usuario.trim(),
+        ...(medio === 'correo'
+          ? { correo: correo.trim() }
+          : { telefono: soloDigitos(telefono), codigo: codigo.trim() }),
+        contrasena,
+        rol,
+      });
     } catch (e) {
       if (e instanceof ApiError && e.status === 409) {
-        setErrores({ correo: e.message });
-        setCorreoRepetido(true);
+        // El mensaje de la API dice qué se repite: usuario, correo o celular
+        const campo: Campo = e.message.includes('usuario')
+          ? 'usuario'
+          : e.message.includes('celular')
+            ? 'telefono'
+            : 'correo';
+        setErrores({ [campo]: e.message });
+        setCorreoRepetido(campo === 'correo');
+      } else if (e instanceof ApiError && e.status === 400 && e.message.includes('código')) {
+        setErrores({ codigo: e.message });
       } else if (e instanceof ApiError && e.detalles.length > 0) {
         const porCampo: Errores = {};
         for (const detalle of e.detalles) {
-          if (
-            detalle.campo === 'nombre' ||
-            detalle.campo === 'correo' ||
-            detalle.campo === 'contrasena'
-          ) {
-            porCampo[detalle.campo] = detalle.mensaje;
-          }
+          porCampo[detalle.campo as Campo] = detalle.mensaje;
         }
         setErrores(porCampo);
         if (porCampo.contrasena) setError(porCampo.contrasena);
@@ -128,40 +209,125 @@ export default function RegistroScreen() {
         />
         <Text style={styles.nota}>Podrás publicar eventos con la membresía de organizador.</Text>
       </View>
-      <Input
-        etiqueta="Nombre o apodo"
-        etiquetaNormal
-        icono="user"
-        colorIcono={CORAL}
-        placeholder="Ej: Mica en ruta"
-        value={nombre}
-        onChangeText={(v) => cambiar('nombre', v, setNombre)}
-        autoComplete="name"
-        error={errores.nombre}
-      />
-      <View>
-        <Input
-          etiqueta="Correo electrónico"
-          etiquetaNormal
-          icono="mail"
-          colorIcono={CORAL}
-          placeholder="tu_nombre@circuito.pe"
-          value={correo}
-          onChangeText={(v) => cambiar('correo', v, setCorreo)}
-          keyboardType="email-address"
-          autoCapitalize="none"
-          autoComplete="email"
-          error={errores.correo}
-        />
-        {correoRepetido ? (
-          <Text
-            style={[styles.enlace, styles.enlaceCorreo]}
-            onPress={() => router.replace('/login')}
-          >
-            Iniciar sesión con este correo →
-          </Text>
-        ) : null}
+      <View style={styles.filaCampos}>
+        <View style={styles.flex}>
+          <Input
+            etiqueta="Nombre o apodo"
+            etiquetaNormal
+            icono="user"
+            colorIcono={CORAL}
+            placeholder="Ej: Mica Rojas"
+            value={nombre}
+            onChangeText={(v) => cambiar('nombre', v, setNombre)}
+            autoComplete="name"
+            error={errores.nombre}
+          />
+        </View>
+        <View style={styles.flex}>
+          <Input
+            etiqueta="Usuario"
+            etiquetaNormal
+            icono="at"
+            colorIcono={CORAL}
+            placeholder="mica_enruta"
+            value={usuario}
+            onChangeText={(v) => cambiar('usuario', v, setUsuario)}
+            autoCapitalize="none"
+            autoComplete="username"
+            error={errores.usuario}
+          />
+        </View>
       </View>
+      <View style={styles.medios}>
+        {(['correo', 'celular'] as const).map((m) => (
+          <Pressable
+            key={m}
+            onPress={() => {
+              setMedio(m);
+              setErrores({});
+            }}
+            accessibilityRole="tab"
+            accessibilityState={{ selected: medio === m }}
+            style={[styles.medio, medio === m && styles.medioActivo]}
+          >
+            <Icono nombre={m === 'correo' ? 'mail' : 'smartphone'} tamano={14} color={CORAL} />
+            <Text style={[styles.textoMedio, medio === m && styles.textoMedioActivo]}>
+              {m === 'correo' ? 'Con correo' : 'Con celular'}
+            </Text>
+          </Pressable>
+        ))}
+      </View>
+      {medio === 'correo' ? (
+        <View>
+          <Input
+            etiqueta="Correo electrónico"
+            etiquetaNormal
+            icono="mail"
+            colorIcono={CORAL}
+            placeholder="tu_nombre@circuito.pe"
+            value={correo}
+            onChangeText={(v) => cambiar('correo', v, setCorreo)}
+            keyboardType="email-address"
+            autoCapitalize="none"
+            autoComplete="email"
+            error={errores.correo}
+          />
+          {correoRepetido ? (
+            <Text
+              style={[styles.enlace, styles.enlaceCorreo]}
+              onPress={() => router.replace('/login')}
+            >
+              Iniciar sesión con este correo →
+            </Text>
+          ) : null}
+        </View>
+      ) : (
+        <View style={styles.formulario}>
+          <View style={styles.filaCampos}>
+            <View style={styles.flex}>
+              <Input
+                etiqueta="Celular"
+                etiquetaNormal
+                icono="smartphone"
+                colorIcono={CORAL}
+                placeholder="987 654 321"
+                value={telefono}
+                onChangeText={(v) => cambiar('telefono', v, setTelefono)}
+                keyboardType="phone-pad"
+                autoComplete="tel"
+                error={errores.telefono}
+              />
+            </View>
+            <View style={styles.botonCodigo}>
+              <Button
+                titulo={codigoPrueba ? 'Reenviar' : 'Enviar código'}
+                variante="secundario"
+                cargando={enviando}
+                onPress={pedirCodigo}
+              />
+            </View>
+          </View>
+          {codigoPrueba ? (
+            <>
+              <Input
+                etiqueta="Código de 6 números"
+                etiquetaNormal
+                icono="lock"
+                colorIcono={CORAL}
+                placeholder="000000"
+                value={codigo}
+                onChangeText={(v) => cambiar('codigo', v, setCodigo)}
+                keyboardType="number-pad"
+                maxLength={6}
+                error={errores.codigo}
+              />
+              <Text style={styles.nota}>
+                Modo prueba (no se envía un SMS real): tu código es {codigoPrueba}
+              </Text>
+            </>
+          ) : null}
+        </View>
+      )}
       <View>
         <Input
           etiqueta="Contraseña"
@@ -203,6 +369,12 @@ export default function RegistroScreen() {
       </View>
       {error ? <Alerta mensaje={error} /> : null}
       <Button titulo="Crear cuenta →" tamano="lg" cargando={cargando} onPress={crearCuenta} />
+      {googleDisponible ? (
+        <>
+          <SeparadorO />
+          <BotonGoogle onToken={entrarConGoogle} cargando={conGoogle} />
+        </>
+      ) : null}
       <Text style={styles.textoPie}>
         ¿Ya tienes cuenta?{' '}
         <Text style={styles.enlace} onPress={() => router.replace('/login')}>
@@ -383,7 +555,7 @@ export default function RegistroScreen() {
         <EscenaEscalada
           escala={escalaLienzo}
           ancho={1440}
-          alto={ALTO_TITULO + 700}
+          alto={ALTO_TITULO + altoLienzo}
           style={styles.lienzoEscalado}
         >
           <View style={styles.centro}>
@@ -398,7 +570,7 @@ export default function RegistroScreen() {
               Guarda planes, arma tu ruta y descubre la movida de todo el Perú.
             </Text>
           </View>
-          <View style={styles.lienzo}>
+          <View style={[styles.lienzo, { height: altoLienzo }]}>
             <BurbujaFoto
               foto={fotos.mercado}
               tamano={180}
@@ -462,7 +634,10 @@ export default function RegistroScreen() {
             ].map((b, i) => (
               <BurbujaSuelta key={i} tamano={b.t} style={{ left: b.x, top: b.y, zIndex: 3 }} />
             ))}
-            <View style={[styles.tarjetaWeb, vidrio]}>
+            <View
+              style={[styles.tarjetaWeb, vidrio]}
+              onLayout={(e) => setAltoTarjeta(e.nativeEvent.layout.height)}
+            >
               <Text style={styles.tusDatos}>Tus datos</Text>
               {formulario}
             </View>
@@ -478,6 +653,22 @@ const styles = StyleSheet.create({
   raiz: { flex: 1, overflow: 'hidden' },
   flex: { flex: 1, minWidth: 0 },
   formulario: { gap: 12 },
+  filaCampos: { flexDirection: 'row', alignItems: 'flex-end', gap: 10 },
+  botonCodigo: { paddingBottom: 1 },
+  medios: { flexDirection: 'row', gap: 8 },
+  medio: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingVertical: 7,
+    paddingHorizontal: 12,
+    borderRadius: 999,
+    borderWidth: 1.5,
+    borderColor: 'rgba(236,117,96,0.25)',
+  },
+  medioActivo: { backgroundColor: 'rgba(236,117,96,0.12)', borderColor: CORAL },
+  textoMedio: { fontFamily: fonts.bold, fontSize: 12.5, color: '#7A6874' },
+  textoMedioActivo: { color: '#C2523E' },
   nota: {
     fontFamily: fonts.semibold,
     fontSize: 11.5,

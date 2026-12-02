@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { Platform } from 'react-native';
 import { useFonts } from 'expo-font';
+import * as WebBrowser from 'expo-web-browser';
 import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
@@ -11,6 +12,8 @@ import { useVentana } from '@/hooks/useVentana';
 import { colors, fonts, fuentesACargar } from '@/theme';
 
 SplashScreen.preventAutoHideAsync();
+// Cierra la ventanita de Google cuando vuelve con la respuesta (web)
+WebBrowser.maybeCompleteAuthSession();
 
 function Navegacion() {
   const { usuario, estado, reintentar } = useAuth();
