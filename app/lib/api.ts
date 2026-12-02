@@ -37,10 +37,14 @@ export function usarToken(token: string | null) {
 type Opciones = {
   method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
   body?: unknown;
+  archivo?: { contenido: Blob; tipo: string }; // se manda tal cual, por ejemplo una foto
   mensajes?: Record<number, string>;
 };
 
-export async function api<T>(ruta: string, { method = 'GET', body, mensajes }: Opciones = {}) {
+export async function api<T>(
+  ruta: string,
+  { method = 'GET', body, archivo, mensajes }: Opciones = {},
+) {
   const controlador = new AbortController();
   const temporizador = setTimeout(() => controlador.abort(), TIEMPO_LIMITE);
 
@@ -49,10 +53,10 @@ export async function api<T>(ruta: string, { method = 'GET', body, mensajes }: O
     respuesta = await fetch(`${API_URL}${ruta}`, {
       method,
       headers: {
-        'Content-Type': 'application/json',
+        'Content-Type': archivo?.tipo ?? 'application/json',
         ...(tokenActual ? { Authorization: `Bearer ${tokenActual}` } : {}),
       },
-      body: body ? JSON.stringify(body) : undefined,
+      body: archivo ? archivo.contenido : body ? JSON.stringify(body) : undefined,
       signal: controlador.signal,
     });
   } catch {

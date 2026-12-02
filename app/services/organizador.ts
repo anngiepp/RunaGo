@@ -35,3 +35,13 @@ export async function actualizarEvento(id: number, evento: DatosEvento) {
 export async function eliminarEvento(id: number) {
   await api(`/organizer/events/${id}`, { method: 'DELETE', mensajes: noEncontrado });
 }
+
+// Sube una foto elegida del dispositivo y devuelve su URL pública
+export async function subirFoto(uri: string, tipo: string) {
+  const contenido = await (await fetch(uri)).blob();
+  const datos = await api<{ url: string }>('/organizer/photos', {
+    method: 'POST',
+    archivo: { contenido, tipo },
+  });
+  return datos.url;
+}

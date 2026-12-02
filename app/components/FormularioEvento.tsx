@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
-import { Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useEsMovil } from '@/hooks/useEsMovil';
+import { useSubirFoto } from '@/hooks/useSubirFoto';
 import { esLimitePlan } from '@/lib/api';
 import { distritosLima } from '@/lib/distritos';
 import { fechaCorta, horaCorta } from '@/lib/formato';
@@ -86,6 +87,8 @@ export function FormularioEvento({ inicial, tituloBoton, nuevo = false, onGuarda
     setErrores((actuales) => ({ ...actuales, [campo]: undefined }));
   }
 
+  const subida = useSubirFoto((url) => cambiar('imagenUrl', url));
+
   // Al elegir el distrito se llena su ubicación aproximada (se puede ajustar)
   function elegirDistrito(nombre: string) {
     const distrito = distritosLima.find((opcion) => opcion.nombre === nombre);
@@ -131,24 +134,36 @@ export function FormularioEvento({ inicial, tituloBoton, nuevo = false, onGuarda
 
   const foto = (
     <View style={styles.gapChico}>
-      {esMovil ? null : <Etiqueta texto="Foto principal" derecha="URL" />}
-      <View style={[styles.foto, esMovil ? styles.fotoMovil : styles.fotoWeb]}>
+      {esMovil ? null : <Etiqueta texto="Foto principal" derecha="Sube o pega un enlace" />}
+      <Pressable
+        onPress={subida.elegir}
+        disabled={subida.subiendo}
+        accessibilityRole="button"
+        accessibilityLabel={imagen ? 'Cambiar foto' : 'Subir foto'}
+        style={[styles.foto, esMovil ? styles.fotoMovil : styles.fotoWeb]}
+      >
         {imagen ? (
           <Image source={{ uri: imagen }} style={StyleSheet.absoluteFill} resizeMode="cover" />
         ) : (
           <PortadaEvento imagenUrl={null} categoria={categoria?.nombre ?? 'Cultura general'} style={StyleSheet.absoluteFill} tamanoIcono={40} />
         )}
-        {imagen ? (
+        {subida.subiendo ? (
           <View style={[styles.pastillaFoto, vidrio]}>
-            <Icono nombre="check" tamano={15} color="#3A2E39" />
-            <Text style={styles.textoPastillaFoto}>Foto lista</Text>
+            <ActivityIndicator size="small" color="#7350B8" />
+            <Text style={styles.textoPastillaFoto}>Subiendo…</Text>
+          </View>
+        ) : imagen ? (
+          <View style={[styles.pastillaFoto, vidrio]}>
+            <Icono nombre="subir" tamano={15} color="#7350B8" />
+            <Text style={styles.textoPastillaFoto}>Cambiar foto</Text>
           </View>
         ) : (
-          <View style={[styles.pastillaFoto, styles.pastillaSubir, vidrio]} accessibilityLabel="Subir foto">
+          <View style={[styles.pastillaFoto, styles.pastillaSubir, vidrio]}>
             <Icono nombre="subir" tamano={20} color="#7350B8" />
           </View>
         )}
-      </View>
+      </Pressable>
+      <ErrorCampo texto={subida.error} />
       <Input
         etiqueta="Enlace de la foto (opcional)"
         sinEtiqueta={!esMovil}
