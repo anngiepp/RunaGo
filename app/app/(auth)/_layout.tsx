@@ -12,6 +12,7 @@ export default function AuthLayout() {
         <Stack.Screen name="login" />
         <Stack.Screen name="registro" />
         <Stack.Screen name="recuperar" />
+        <Stack.Screen name="vistazo" />
       </Stack.Protected>
       <Stack.Protected guard={Boolean(usuario)}>
         <Stack.Screen name="intereses" />

@@ -13,6 +13,16 @@ const fechaHora = (nombre: string) =>
     .datetime({ offset: true, error: `${nombre} no es válida` })
     .transform((valor) => new Date(valor));
 
+// "#Aire Libre" → "airelibre": sin #, sin espacios y en minúsculas
+const hashtag = z
+  .string({ error: 'Cada hashtag debe ser un texto' })
+  .transform((valor) => valor.trim().replace(/^#+/, '').replace(/\s+/g, '').toLowerCase())
+  .pipe(
+    z
+      .string()
+      .regex(/^[a-z0-9áéíóúñü_]{2,24}$/, 'Cada hashtag debe tener de 2 a 24 letras o números'),
+  );
+
 // Recuadro aproximado de Perú, para evitar coordenadas al revés o en otro país
 const latitud = z.coerce
   .number({ error: 'La latitud debe ser un número' })
@@ -49,6 +59,12 @@ export const eventoOrganizadorSchema = z
         .url({ protocol: /^https?$/, error: 'La imagen debe ser una URL que empiece con http' })
         .nullable()
         .optional(),
+      // Hashtags del organizador: ayudan a la búsqueda y a las recomendaciones
+      etiquetas: z
+        .array(hashtag)
+        .max(8, 'Puedes poner hasta 8 hashtags')
+        .default([])
+        .transform((lista) => [...new Set(lista)]),
       latitud,
       longitud,
     },
@@ -60,3 +76,18 @@ export const eventoOrganizadorSchema = z
   });
 
 export type EventoOrganizadorInput = z.infer<typeof eventoOrganizadorSchema>;
+
+// Ruta de un organizador: de 2 a 4 de sus eventos (se ordenan por fecha al guardar)
+export const rutaOrganizadorSchema = z.object({
+  nombre: texto('El nombre', 3, 60),
+  descripcion: texto('La descripción', 10, 200),
+  eventoIds: z
+    .array(z.number({ error: 'Elige eventos válidos' }).int().positive(), {
+      error: 'Elige los eventos de la ruta',
+    })
+    .min(2, 'Elige al menos 2 eventos')
+    .max(4, 'Una ruta puede tener hasta 4 eventos')
+    .refine((ids) => new Set(ids).size === ids.length, 'No repitas eventos en la ruta'),
+});
+
+export type DatosRuta = z.infer<typeof rutaOrganizadorSchema>;

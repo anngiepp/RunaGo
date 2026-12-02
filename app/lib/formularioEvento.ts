@@ -14,6 +14,7 @@ export type ValoresEvento = {
   gratis: boolean;
   precio: string;
   imagenUrl: string;
+  etiquetas: string; // "#jazz #airelibre"
   latitud: string;
   longitud: string;
 };
@@ -54,6 +55,7 @@ export function valoresIniciales(ahora = new Date()): ValoresEvento {
     gratis: true,
     precio: '',
     imagenUrl: '',
+    etiquetas: '',
     latitud: '',
     longitud: '',
   };
@@ -74,9 +76,19 @@ export function valoresDesdeEvento(evento: EventoOrganizador): ValoresEvento {
     gratis: !evento.precioReferencia,
     precio: evento.precioReferencia ? String(evento.precioReferencia) : '',
     imagenUrl: evento.imagenUrl ?? '',
+    etiquetas: evento.etiquetas.map((etiqueta) => `#${etiqueta}`).join(' '),
     latitud: String(evento.latitud),
     longitud: String(evento.longitud),
   };
+}
+
+// "#Jazz, #aire libre" → ['jazz', 'aire', 'libre']: sin #, en minúsculas y sin repetir
+export function leerHashtags(texto: string) {
+  const lista = texto
+    .split(/[\s,]+/)
+    .map((palabra) => palabra.replace(/^#+/, '').toLowerCase())
+    .filter(Boolean);
+  return [...new Set(lista)];
 }
 
 function numero(texto: string) {
@@ -121,6 +133,11 @@ export function validarEvento(valores: ValoresEvento, ahora = new Date()): Error
     errores.imagenUrl = 'La URL debe empezar con http:// o https://';
   }
 
+  const hashtags = leerHashtags(valores.etiquetas);
+  if (hashtags.length > 8) errores.etiquetas = 'Puedes poner hasta 8 hashtags';
+  else if (hashtags.some((etiqueta) => !/^[a-z0-9áéíóúñü_]{2,24}$/.test(etiqueta)))
+    errores.etiquetas = 'Cada hashtag debe tener de 2 a 24 letras o números';
+
   const latitud = numero(valores.latitud);
   const longitud = numero(valores.longitud);
   if (latitud === null || latitud < -18.5 || latitud > 0)
@@ -145,6 +162,7 @@ export function aDatosEvento(valores: ValoresEvento): DatosEvento {
     fechaFin: horaFin ? fechaLimaIso(valores.fecha, horaFin) : null,
     precio: valores.gratis ? null : numero(valores.precio),
     imagenUrl: valores.imagenUrl.trim() || null,
+    etiquetas: leerHashtags(valores.etiquetas),
     latitud: numero(valores.latitud) ?? 0,
     longitud: numero(valores.longitud) ?? 0,
   };

@@ -212,7 +212,7 @@ describe('cuentas desactivadas', () => {
 
     const res = await request(app)
       .post('/auth/login')
-      .send({ correo: 'e@x.pe', contrasena: 'clave-segura-123' });
+      .send({ identificador: 'e@x.pe', contrasena: 'clave-segura-123' });
 
     expect(res.status).toBe(403);
     expect(res.body.error).toBe(
@@ -229,9 +229,9 @@ describe('cuentas desactivadas', () => {
     });
     const res = await request(app)
       .post('/auth/login')
-      .send({ correo: 'e@x.pe', contrasena: 'otra-clave-999' });
+      .send({ identificador: 'e@x.pe', contrasena: 'otra-clave-999' });
     expect(res.status).toBe(401);
-    expect(res.body.error).toBe('Correo o contraseña incorrectos');
+    expect(res.body.error).toBe('Usuario, correo o contraseña incorrectos');
   });
 
   it('su token deja de servir apenas se desactiva', async () => {

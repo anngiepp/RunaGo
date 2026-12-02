@@ -1,6 +1,6 @@
 import { ReactNode } from 'react';
 import { Platform, StyleProp, StyleSheet, Text, TextStyle, View } from 'react-native';
-import { fondoCss, fonts, textoAcento, type NombreAcento } from '@/theme';
+import { brilloTitulo, fondoCss, fonts, textoAcento, type NombreAcento } from '@/theme';
 
 type Props = {
   texto: string;
@@ -37,7 +37,7 @@ export function Titulo({
         } as unknown as TextStyle)
       : { fontSize: tamano, lineHeight: tamano * 1.12 };
   return (
-    <Text style={[styles.titulo, medida, style]} accessibilityRole="header">
+    <Text style={[styles.titulo, brilloTitulo(), medida, style]} accessibilityRole="header">
       {texto}
       {acento ? (
         <>
@@ -74,7 +74,10 @@ export function TituloSeccion({
   return (
     <View style={styles.seccion}>
       <Bolita />
-      <Text style={[styles.textoSeccion, { fontSize: tamano }]} accessibilityRole="header">
+      <Text
+        style={[styles.textoSeccion, brilloTitulo(), { fontSize: tamano }]}
+        accessibilityRole="header"
+      >
         {texto}
       </Text>
       {derecha}
@@ -102,6 +105,8 @@ const styles = StyleSheet.create({
   },
   destello: {
     color: '#F2C94C',
+    // El título usa letra transparente con degradado (brillo): la estrellita lleva su color propio
+    ...(Platform.OS === 'web' ? ({ WebkitTextFillColor: '#F2C94C' } as TextStyle) : {}),
     textAlignVertical: 'top',
   },
   seccion: { flexDirection: 'row', alignItems: 'center', gap: 8 },

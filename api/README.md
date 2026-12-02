@@ -56,7 +56,9 @@ Las rutas con token necesitan la cabecera `Authorization: Bearer <token>`. Las r
 | GET    | `/health`                  | No          | Responde `{ "ok": true }`                                                |
 | GET    | `/health/db`               | No          | Prueba la conexión a la base. 503 si no conecta                          |
 | POST   | `/auth/registro`           | No          | Crea una cuenta de explorador u organizador                              |
-| POST   | `/auth/login`              | No          | Devuelve un token y los datos del usuario (no acepta administradores)    |
+| POST   | `/auth/login`              | No          | Entra con usuario o correo; devuelve token y datos (no acepta admins)    |
+| POST   | `/auth/codigo`             | No          | Código para registrarse con celular (SMS simulado, 5 pedidos / 15 min)   |
+| POST   | `/auth/google`             | No          | Entra o crea la cuenta con Google (necesita `GOOGLE_CLIENT_IDS`)         |
 | POST   | `/auth/admin/login`        | No          | Login solo para administradores (máximo 5 intentos fallidos cada 15 min) |
 | GET    | `/events`                  | Opcional    | Lista eventos próximos con filtros y paginación                          |
 | GET    | `/events/near`             | Opcional    | Eventos cercanos a un punto, ordenados por distancia                     |
@@ -486,6 +488,8 @@ POST /me/membership
 
 `npm run db:seed` los crea (o los deja como al inicio, si ya existen: activos y con su plan). También vuelve a publicar los eventos de ejemplo que se hayan ocultado. Todos usan la contraseña **`RunaGo2026`**.
 
+También puedes entrar con el **usuario**: es lo de antes de la @ con `_` en vez de punto (por ejemplo `explorador_gratis`).
+
 | Correo                           | Rol           | Plan     | Cómo empieza                                       |
 | -------------------------------- | ------------- | -------- | -------------------------------------------------- |
 | `explorador.gratis@runago.test`  | Explorador    | Gratuito | 4 eventos en Mi plan: con 1 más llega al límite    |
@@ -499,13 +503,21 @@ POST /me/membership
 
 `organizador1@runago.test` y `organizador2@runago.test` (los dueños de los 30 eventos de ejemplo) quedan con plan Pro; su contraseña sigue saliendo de `ORGANIZADOR_PASSWORD`.
 
+### Registro e inicio de sesión
+
+- **Usuario único:** cada cuenta tiene un usuario (3 a 20 letras, números, punto o guion bajo). Se guarda en minúsculas y sin `@`. Las cuentas que ya existían recibieron uno automático con la migración.
+- **Correo o celular:** `POST /auth/registro` pide `nombre`, `usuario`, `contrasena`, `rol` y además `correo` **o** `telefono` + `codigo`.
+- **Celular con SMS simulado (costo S/ 0):** `POST /auth/codigo` con `{ telefono }` (celular peruano, se guarda como `+519XXXXXXXX`) crea un código de 6 números válido 10 minutos y lo devuelve en `codigoDePrueba`, como los pagos de prueba. En la base solo queda cifrado; 5 intentos fallidos lo invalidan.
+- **Login:** `POST /auth/login` con `{ identificador, contrasena }`. Si `identificador` tiene una @ en medio es un correo; si no, un usuario (con o sin `@`).
+- **Google:** `POST /auth/google` con `{ idToken, rol? }` revisa el token con Google (`google-auth-library`, gratis). Si el correo ya tenía cuenta la vincula; si no, crea una cuenta sin contraseña con un usuario sacado del correo. Sin `GOOGLE_CLIENT_IDS` en el `.env` responde `503`.
+
 ### Acceso de administración
 
 El administrador tiene su propio login y **el login normal lo rechaza**:
 
-- **`POST /auth/admin/login`** (mismo cuerpo que `/auth/login`) solo acepta cuentas `ADMIN` activas.
+- **`POST /auth/admin/login`** (`{ correo, contrasena }`) solo acepta cuentas `ADMIN` activas.
   - En cualquier otro caso (correo que no existe, contraseña mala, cuenta que no es admin o admin desactivado) responde siempre `401` "Credenciales incorrectas". Así no se revela qué cuentas existen ni de qué rol son.
-- **`POST /auth/login`** rechaza a los administradores con el mismo "Correo o contraseña incorrectos" de siempre, como si no existieran.
+- **`POST /auth/login`** rechaza a los administradores con el mismo "Usuario, correo o contraseña incorrectos" de siempre, como si no existieran. Tampoco pueden entrar con Google.
 - **Límite de intentos:** con `express-rate-limit` (`src/middlewares/limite.middleware.ts`), 5 intentos fallidos por IP cada 15 minutos. Los correctos no cuentan. Al pasarse responde `429` "Demasiados intentos fallidos. Espera 15 minutos antes de volver a intentarlo.".
   - El contador vive en memoria: reiniciar la API lo borra. Si en un ensayo te bloqueas, reinicia `npm run dev`.
   - `app.set('trust proxy', 1)` hace que en Render se use la IP real del visitante y no la del proxy.

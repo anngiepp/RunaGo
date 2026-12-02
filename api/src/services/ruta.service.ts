@@ -1,6 +1,7 @@
 import { prisma } from '../lib/prisma';
 import type { Rol } from '../generated/prisma/client';
 import { verificarLimite } from './membresia.service';
+import type { DatosRuta } from '../validators/organizador.validator';
 import { HttpError } from '../lib/http-error';
 import { distanciaKm, redondear, type Punto } from '../lib/distancia';
 import { contarDias, diaLima, MAXIMO_DIAS_RUTA, tipoDeRuta } from '../lib/dias';
@@ -28,6 +29,7 @@ function incluirRuta() {
       include: { evento: { include: incluirEvento } },
     },
     _count: { select: { guardadas: true } },
+    organizador: { select: { id: true, nombre: true } },
   } satisfies Prisma.RutaInclude;
 }
 
@@ -73,6 +75,8 @@ function resumirRuta(ruta: RutaConDatos, guardadas?: Set<number>) {
     dias: contarDias(fechas),
     totalEventos: ruta.eventos.length,
     guardadas: ruta._count.guardadas,
+    // null si la armó RunaGo; si no, el organizador que la creó
+    organizador: ruta.organizador ?? null,
     ...(guardadas && { esGuardada: guardadas.has(ruta.id) }),
     eventos: ruta.eventos.map(({ evento }) => ({
       id: evento.id,
@@ -80,6 +84,7 @@ function resumirRuta(ruta: RutaConDatos, guardadas?: Set<number>) {
       categoria: evento.categoria,
       fechaInicio: evento.fechaInicio,
       distrito: evento.lugar.distrito,
+      imagenUrl: evento.imagenUrl,
     })),
   };
 }
@@ -135,16 +140,20 @@ async function buscarRuta(id: number) {
 }
 
 export async function obtenerRuta(id: number, usuarioId?: number) {
-  const [ruta, guardadas, favoritos] = await Promise.all([
+  const [ruta, guardadas, favoritos, enPlan] = await Promise.all([
     buscarRuta(id),
     idsRutasGuardadas(usuarioId),
     idsFavoritos(usuarioId),
+    usuarioId
+      ? prisma.rutaEnPlan.findUnique({ where: { usuarioId_rutaId: { usuarioId, rutaId: id } } })
+      : null,
   ]);
   const eventos = ruta.eventos.map(({ evento }) => formatearEvento(evento, favoritos));
   const tramos = calcularTramos(eventos);
 
   return {
     ...resumirRuta(ruta, guardadas),
+    ...(usuarioId && { enPlan: Boolean(enPlan) }),
     eventos,
     tramos,
     minutosTotales: tramos.reduce((suma, tramo) => suma + tramo.minutos, 0),
@@ -196,7 +205,14 @@ export async function agregarRutaAlPlan(usuarioId: number, rutaId: number, rol: 
   const yaEstaban = new Set(yaEnPlan.map((favorito) => favorito.eventoId));
   const nuevos = eventoIds.filter((id) => !yaEstaban.has(id));
 
+  const registrar = prisma.rutaEnPlan.upsert({
+    where: { usuarioId_rutaId: { usuarioId, rutaId } },
+    update: {},
+    create: { usuarioId, rutaId },
+  });
+
   if (nuevos.length === 0) {
+    await registrar;
     return { rutaId, agregados: [], yaEstaban: [...yaEstaban] };
   }
   await verificarLimite(usuarioId, rol, nuevos.length);
@@ -210,9 +226,45 @@ export async function agregarRutaAlPlan(usuarioId: number, rutaId: number, rol: 
       }),
     ),
     prisma.ruta.update({ where: { id: rutaId }, data: { vecesAgregada: { increment: 1 } } }),
+    registrar,
   ]);
 
   return { rutaId, agregados: nuevos, yaEstaban: [...yaEstaban] };
+}
+
+// Deshace "Agregar a mi plan": saca del plan los eventos de la ruta, menos los que también
+// son de otra ruta que sigue en el plan (siguen en favoritos)
+export async function quitarRutaDelPlan(usuarioId: number, rutaId: number) {
+  const [deLaRuta, otras] = await Promise.all([
+    prisma.rutaEvento.findMany({ where: { rutaId }, select: { eventoId: true } }),
+    prisma.rutaEvento.findMany({
+      where: { rutaId: { not: rutaId }, ruta: { enPlanes: { some: { usuarioId } } } },
+      select: { eventoId: true },
+    }),
+  ]);
+  const deOtras = new Set(otras.map((r) => r.eventoId));
+  const eventoIds = deLaRuta.map((r) => r.eventoId).filter((id) => !deOtras.has(id));
+
+  const [quitados] = await prisma.$transaction([
+    prisma.favorito.updateMany({
+      where: { usuarioId, eventoId: { in: eventoIds }, enPlan: true },
+      data: { enPlan: false },
+    }),
+    prisma.rutaEnPlan.deleteMany({ where: { usuarioId, rutaId } }),
+  ]);
+  return { rutaId, quitados: quitados.count };
+}
+
+// Rutas que el usuario agregó a su plan y que todavía tienen algún evento en él
+export async function listarRutasEnPlan(usuarioId: number, idsEnPlan: Set<number>) {
+  const enPlan = await prisma.rutaEnPlan.findMany({
+    where: { usuarioId, ruta: { activa: true } },
+    include: { ruta: { include: incluirRuta() } },
+    orderBy: { agregadaEn: 'desc' },
+  });
+  return enPlan
+    .map(({ ruta }) => resumirRuta(ruta))
+    .filter((ruta) => ruta.eventos.some((evento) => idsEnPlan.has(evento.id)));
 }
 
 // ---------- Rutas sugeridas (se calculan al momento, no se guardan) ----------
@@ -381,4 +433,126 @@ export async function sugerirRutas(ubicacion: Punto, usuarioId?: number) {
       minutosTotales: tramos.reduce((suma, tramo) => suma + tramo.minutos, 0),
     };
   });
+}
+
+// ---------- Rutas de los organizadores (para impulsar sus eventos) ----------
+
+export async function listarMisRutas(organizadorId: number) {
+  const rutas = await prisma.ruta.findMany({
+    where: { organizadorId },
+    include: incluirRuta(),
+    orderBy: { creadaEn: 'desc' },
+  });
+  return rutas.map((ruta) => ({
+    ...resumirRuta(ruta),
+    vecesAgregada: ruta.vecesAgregada,
+    // Se ve en la app mientras tenga eventos próximos que entren en una semana
+    visible: ruta.eventos.length > 0 && tipoDe(ruta) !== 'FUERA_DE_RANGO',
+  }));
+}
+
+async function buscarMiRuta(organizadorId: number, id: number) {
+  const ruta = await prisma.ruta.findFirst({
+    where: { id, organizadorId },
+    include: {
+      eventos: {
+        orderBy: { orden: 'asc' },
+        select: { evento: { select: { id: true, titulo: true, fechaInicio: true } } },
+      },
+    },
+  });
+  if (!ruta) throw new HttpError(404, 'No encontramos esa ruta');
+  return ruta;
+}
+
+export async function obtenerMiRuta(organizadorId: number, id: number) {
+  const ruta = await buscarMiRuta(organizadorId, id);
+  return {
+    id: ruta.id,
+    nombre: ruta.nombre,
+    descripcion: ruta.descripcion,
+    eventos: ruta.eventos.map(({ evento }) => evento),
+  };
+}
+
+// Revisa que los eventos sean del organizador, estén publicados, no hayan pasado y entren en
+// una semana. "permitidos" son los que ya estaban en la ruta (las del seed pueden tener otros).
+// Devuelve los ids en orden de fecha: así se recorre la ruta
+async function revisarEventos(
+  organizadorId: number,
+  eventoIds: number[],
+  permitidos: number[] = [],
+) {
+  const eventos = await prisma.evento.findMany({
+    where: { AND: [{ id: { in: eventoIds } }, eventosProximos()] },
+    select: { id: true, organizadorId: true, fechaInicio: true },
+    orderBy: { fechaInicio: 'asc' },
+  });
+  if (eventos.length !== eventoIds.length) {
+    throw new HttpError(400, 'Elige eventos publicados que todavía no hayan pasado');
+  }
+  if (eventos.some((e) => e.organizadorId !== organizadorId && !permitidos.includes(e.id))) {
+    throw new HttpError(403, 'Solo puedes armar rutas con tus propios eventos');
+  }
+  if (tipoDeRuta(eventos.map((e) => e.fechaInicio)) === 'FUERA_DE_RANGO') {
+    throw new HttpError(
+      400,
+      `Los eventos de la ruta deben caer en ${MAXIMO_DIAS_RUTA} días o menos`,
+    );
+  }
+  return eventos.map((e) => e.id);
+}
+
+async function revisarNombre(nombre: string, id?: number) {
+  const otra = await prisma.ruta.findFirst({
+    where: { nombre: { equals: nombre, mode: 'insensitive' }, ...(id && { NOT: { id } }) },
+    select: { id: true },
+  });
+  if (otra) throw new HttpError(409, 'Ya existe una ruta con ese nombre');
+}
+
+async function resumenDeRuta(id: number) {
+  const ruta = await prisma.ruta.findUniqueOrThrow({ where: { id }, include: incluirRuta() });
+  return resumirRuta(ruta);
+}
+
+export async function crearMiRuta(organizadorId: number, datos: DatosRuta) {
+  await revisarNombre(datos.nombre);
+  const ids = await revisarEventos(organizadorId, datos.eventoIds);
+  const ruta = await prisma.ruta.create({
+    data: {
+      nombre: datos.nombre,
+      descripcion: datos.descripcion,
+      organizadorId,
+      eventos: { create: ids.map((eventoId, i) => ({ eventoId, orden: i + 1 })) },
+    },
+  });
+  return resumenDeRuta(ruta.id);
+}
+
+export async function actualizarMiRuta(organizadorId: number, id: number, datos: DatosRuta) {
+  const actual = await buscarMiRuta(organizadorId, id);
+  await revisarNombre(datos.nombre, id);
+  const ids = await revisarEventos(
+    organizadorId,
+    datos.eventoIds,
+    actual.eventos.map(({ evento }) => evento.id),
+  );
+  await prisma.$transaction([
+    prisma.rutaEvento.deleteMany({ where: { rutaId: id } }),
+    prisma.ruta.update({
+      where: { id },
+      data: {
+        nombre: datos.nombre,
+        descripcion: datos.descripcion,
+        eventos: { create: ids.map((eventoId, i) => ({ eventoId, orden: i + 1 })) },
+      },
+    }),
+  ]);
+  return resumenDeRuta(id);
+}
+
+export async function eliminarMiRuta(organizadorId: number, id: number) {
+  const { count } = await prisma.ruta.deleteMany({ where: { id, organizadorId } });
+  if (count === 0) throw new HttpError(404, 'No encontramos esa ruta');
 }

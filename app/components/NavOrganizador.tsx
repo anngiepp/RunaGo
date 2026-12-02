@@ -1,4 +1,4 @@
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
 import { router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAuth } from '@/context/AuthContext';
@@ -10,8 +10,9 @@ import { Brillo } from './Brillo';
 import { Icono } from './Icono';
 import { Logo } from './Logo';
 
-export type SeccionOrganizador = 'eventos' | 'crear' | 'membresia';
+export type SeccionOrganizador = 'eventos' | 'crear' | 'rutas' | 'membresia';
 
+// La membresía no va en la barra: se entra desde "Mejorar plan" en Mis eventos o desde los avisos de plan
 const items: {
   clave: SeccionOrganizador;
   titulo: string;
@@ -34,11 +35,11 @@ const items: {
     ruta: '/organizador/nuevo',
   },
   {
-    clave: 'membresia',
-    titulo: 'Membresía',
-    tituloWeb: 'Membresía',
-    icono: 'crown',
-    ruta: '/membresia',
+    clave: 'rutas',
+    titulo: 'Rutas',
+    tituloWeb: 'Mis rutas',
+    icono: 'route',
+    ruta: '/organizador/rutas',
   },
 ];
 
@@ -50,12 +51,27 @@ function ir(clave: SeccionOrganizador, activa?: SeccionOrganizador) {
 }
 
 // Etiqueta azul "Organizador"
-export function EtiquetaOrganizador() {
+export function EtiquetaOrganizador({ style }: { style?: StyleProp<ViewStyle> }) {
   return (
-    <View style={[styles.etiqueta, vertical('#E3F1FB', '#A9D4F0')]}>
+    <View style={[styles.etiqueta, vertical('#E3F1FB', '#A9D4F0'), style]}>
       <Icono nombre="mega" tamano={14} color="#1F4F73" grosor={2.3} />
       <Text style={styles.textoEtiqueta}>Organizador</Text>
     </View>
+  );
+}
+
+// Botón chico para cerrar sesión (arriba, en el celular)
+export function SalirDiscreto() {
+  const { cerrarSesion } = useAuth();
+  return (
+    <Pressable
+      onPress={cerrarSesion}
+      accessibilityRole="button"
+      accessibilityLabel="Cerrar sesión"
+      style={[styles.salirDiscreto, vidrio]}
+    >
+      <Icono nombre="logout" tamano={17} color="#C23A33" />
+    </Pressable>
   );
 }
 
@@ -107,10 +123,6 @@ export function NavOrganizador({ activa }: { activa?: SeccionOrganizador }) {
               </Pressable>
             ),
           )}
-          <Pressable onPress={cerrarSesion} accessibilityRole="button" style={styles.pestana}>
-            <Orbe icono="logout" activo={false} />
-            <Text style={styles.textoPestana}>Salir</Text>
-          </Pressable>
         </View>
       </View>
     );
@@ -119,8 +131,10 @@ export function NavOrganizador({ activa }: { activa?: SeccionOrganizador }) {
   return (
     <View pointerEvents="box-none" style={styles.contenedorWeb}>
       <View style={[styles.barraWeb, vidrio]}>
-        <Logo />
-        <EtiquetaOrganizador />
+        <View style={styles.marca}>
+          <Logo />
+          <EtiquetaOrganizador style={styles.centrada} />
+        </View>
         <View style={styles.centro}>
           <View style={styles.grupo}>
             {items.map((item) => {
@@ -211,6 +225,15 @@ const styles = StyleSheet.create({
     paddingRight: 14,
     borderRadius: 30,
   },
+  centrada: { alignSelf: 'center' },
+  salirDiscreto: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  marca: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   centro: { flex: 1, alignItems: 'center' },
   grupo: {
     flexDirection: 'row',

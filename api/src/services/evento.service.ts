@@ -79,11 +79,13 @@ function filtrosDeBusqueda(filtros: EventosQuery): Prisma.EventoWhereInput[] {
     condiciones.push({ lugar: { distrito: { equals: filtros.district, mode: 'insensitive' } } });
   }
   if (filtros.q) {
+    // "#yoga" busca lo mismo que "yoga"
+    const q = filtros.q.replace(/^#/, '');
     condiciones.push({
       OR: [
-        { titulo: { contains: filtros.q, mode: 'insensitive' } },
-        { descripcion: { contains: filtros.q, mode: 'insensitive' } },
-        { etiquetas: { has: filtros.q.toLowerCase() } },
+        { titulo: { contains: q, mode: 'insensitive' } },
+        { descripcion: { contains: q, mode: 'insensitive' } },
+        { etiquetas: { has: q.toLowerCase().replace(/\s+/g, '') } },
       ],
     });
   }

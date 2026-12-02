@@ -6,6 +6,7 @@ import { useAuth } from '@/context/AuthContext';
 import { useFavoritos } from '@/context/FavoritosContext';
 import { ApiError, esLimitePlan } from '@/lib/api';
 import { volver } from '@/lib/navegacion';
+import { cambiarPlan } from '@/services/favoritos';
 import { guardarRuta, quitarRuta } from '@/services/rutas';
 import { fondoCss, fonts, vidrio } from '@/theme';
 import { useEsMovil } from '@/hooks/useEsMovil';
@@ -21,7 +22,7 @@ import { Fondo } from './Fondo';
 import { Icono } from './Icono';
 import { Insignia } from './Insignia';
 import { MapaRuta } from './MapaRuta';
-import { EtiquetaDuracion } from './TarjetaRuta';
+import { Autor, EtiquetaDuracion } from './TarjetaRuta';
 import { Titulo } from './Titulo';
 
 export type ResultadoAgregar = { agregados: number; yaEstaban: number };
@@ -30,6 +31,8 @@ type Props = {
   nombre: string;
   descripcion: string;
   motivo?: string;
+  creadaPor: string;
+  deOrganizador?: boolean;
   eventos: Evento[];
   tramos: Tramo[];
   minutosTotales: number;
@@ -39,7 +42,9 @@ type Props = {
   rutaId?: number;
   esGuardada?: boolean;
   guardadas?: number;
+  enPlan?: boolean; // lo que dice la API (las sugeridas se calculan con sus eventos)
   onAgregarPlan: () => Promise<ResultadoAgregar>;
+  onQuitarPlan?: () => Promise<number>;
 };
 
 function mensajeAgregados({ agregados, yaEstaban }: ResultadoAgregar) {
@@ -59,6 +64,8 @@ export function DetalleRuta({
   nombre,
   descripcion,
   motivo,
+  creadaPor,
+  deOrganizador,
   eventos,
   tramos,
   minutosTotales,
@@ -67,11 +74,15 @@ export function DetalleRuta({
   rutaId,
   esGuardada = false,
   guardadas = 0,
+  enPlan: enPlanApi,
   onAgregarPlan,
+  onQuitarPlan,
 }: Props) {
   const { cerrarSesion } = useAuth();
   const esMovil = useEsMovil();
-  const { recargar } = useFavoritos();
+  const { recargar, estaEnPlan } = useFavoritos();
+  // Lo que pasó en esta pantalla manda sobre lo que llegó al abrirla
+  const [enPlanAhora, setEnPlanAhora] = useState<boolean>();
   const [guardada, setGuardada] = useState(esGuardada);
   const [totalGuardadas, setTotalGuardadas] = useState(guardadas);
   const [guardando, setGuardando] = useState(false);
@@ -102,9 +113,33 @@ export function DetalleRuta({
     try {
       const resultado = await onAgregarPlan();
       recargar();
+      setEnPlanAhora(true);
       setExito(mensajeAgregados(resultado));
     } catch (e) {
       mostrarError(e, 'No pudimos agregar la ruta a tu plan');
+    } finally {
+      setAgregando(false);
+    }
+  }
+
+  // Deshace "Agregar a mi plan": saca del plan los eventos de esta ruta
+  async function quitarDelPlan() {
+    limpiar();
+    setAgregando(true);
+    try {
+      let quitados: number;
+      if (onQuitarPlan) {
+        quitados = await onQuitarPlan();
+      } else {
+        const enElPlan = eventos.filter((e) => estaEnPlan(e.id) || enPlanAhora);
+        await Promise.all(enElPlan.map((e) => cambiarPlan(e.id, false)));
+        quitados = enElPlan.length;
+      }
+      recargar();
+      setEnPlanAhora(false);
+      setExito(`Quitamos ${quitados} ${quitados === 1 ? 'evento' : 'eventos'} de tu plan`);
+    } catch (e) {
+      mostrarError(e, 'No pudimos quitar la ruta de tu plan');
     } finally {
       setAgregando(false);
     }
@@ -160,9 +195,10 @@ export function DetalleRuta({
 
   const etiquetas = (
     <View style={styles.filaEtiquetas}>
-      <EtiquetaDuracion tipo={tipo} />
+      <Autor creadaPor={creadaPor} deOrganizador={deOrganizador} />
+      <EtiquetaDuracion tipo={tipo} chica={false} />
       {categorias.map((c) => (
-        <Insignia key={c} texto={c} chica />
+        <Insignia key={c} texto={c} />
       ))}
       {motivo ? (
         <View style={styles.motivo}>
@@ -216,7 +252,13 @@ export function DetalleRuta({
     />
   ) : null;
 
-  const botonAgregar = <Button titulo="Agregar a mi plan" iconoIzquierda="plus" cargando={agregando} onPress={agregar} />;
+  // Cuando todos sus eventos ya están en el plan, el botón cambia para poder deshacerlo
+  const enPlan = enPlanAhora ?? enPlanApi ?? (eventos.length > 0 && eventos.every((e) => estaEnPlan(e.id)));
+  const botonAgregar = enPlan ? (
+    <Button titulo="Quitar de mi plan" variante="secundario" iconoIzquierda="x" cargando={agregando} onPress={quitarDelPlan} />
+  ) : (
+    <Button titulo="Agregar a mi plan" iconoIzquierda="plus" cargando={agregando} onPress={agregar} />
+  );
 
   const paradas =
     eventos.length === 0 ? (
@@ -311,7 +353,7 @@ export function DetalleRuta({
 
 const styles = StyleSheet.create({
   flex: { flex: 1, minWidth: 0 },
-  fila: { flexDirection: 'row', gap: 8 },
+  fila: { flexDirection: 'row', gap: 12 },
   scroll: { paddingBottom: 100 },
   zonaMapa: { height: 250 },
   barraMapa: { flexDirection: 'row', paddingHorizontal: 16, paddingTop: 18 },
@@ -323,19 +365,19 @@ const styles = StyleSheet.create({
     borderTopWidth: 2,
     borderColor: '#FFFFFF',
     paddingHorizontal: 18,
-    paddingTop: 16,
-    paddingBottom: 18,
-    gap: 10,
+    paddingTop: 22,
+    paddingBottom: 22,
+    gap: 18,
     backgroundColor: '#FDFAFF',
     boxShadow: '0px -10px 30px rgba(100, 70, 150, 0.12)',
   },
   filaHoja: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  filaEtiquetas: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 6 },
-  motivo: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingVertical: 3, paddingHorizontal: 9, borderRadius: 999, backgroundColor: '#F3ECFF', borderWidth: 1.5, borderColor: '#FFFFFF' },
-  textoMotivo: { fontFamily: fonts.bold, fontSize: 10.5, color: '#4B2F86' },
+  filaEtiquetas: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 8, rowGap: 10 },
+  motivo: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingVertical: 4, paddingHorizontal: 9, borderRadius: 999, backgroundColor: '#F3ECFF', borderWidth: 1.5, borderColor: '#FFFFFF' },
+  textoMotivo: { fontFamily: fonts.bold, fontSize: 11, lineHeight: 15, color: '#4B2F86' },
   descripcion: { fontFamily: fonts.semibold, fontSize: 12, lineHeight: 17, color: '#7A6874' },
-  descripcionWeb: { fontFamily: fonts.semibold, fontSize: 13.5, lineHeight: 20, color: '#7A6874' },
-  datos: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
+  descripcionWeb: { fontFamily: fonts.semibold, fontSize: 14, lineHeight: 22, color: '#7A6874' },
+  datos: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 16, rowGap: 8 },
   dato: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   textoDato: { fontFamily: fonts.bold, fontSize: 11.5, color: '#7A6874' },
   nota: { fontFamily: fonts.semibold, fontSize: 11, lineHeight: 15, color: '#9A8893', textAlign: 'center' },
@@ -354,6 +396,6 @@ const styles = StyleSheet.create({
   chipBus: { backgroundColor: '#E3F1FB' },
   textoLeyenda: { fontFamily: fonts.extrabold, fontSize: 11, color: '#7A6874' },
   textoBus: { color: '#1F4F73' },
-  lateral: { width: 470, borderRadius: 28, padding: 22, gap: 12 },
-  botonesWeb: { gap: 8, marginTop: 2 },
+  lateral: { width: 470, borderRadius: 28, paddingHorizontal: 28, paddingVertical: 30, gap: 24 },
+  botonesWeb: { gap: 14 },
 });

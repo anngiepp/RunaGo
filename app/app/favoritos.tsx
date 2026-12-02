@@ -161,9 +161,10 @@ export default function FavoritosScreen() {
       </ScrollView>
       {errorFavorito ? <Alerta mensaje={errorFavorito} /> : null}
       <View style={[styles.grilla, { gap: separacion }]}>
-        {filtrados.map((evento) => (
+        {filtrados.map((evento, i) => (
           <TarjetaEvento
             key={evento.id}
+            indice={i}
             evento={evento}
             chica={esMovil}
             altoFoto={esMovil ? 118 : 160}

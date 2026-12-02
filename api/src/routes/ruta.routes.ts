@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import {
   deleteGuardar,
+  deletePlan,
   getPopulares,
   getRuta,
   getSugeridas,
@@ -18,5 +19,6 @@ router.get('/:id', authOptional, getRuta);
 router.post('/:id/save', authenticate, postGuardar);
 router.delete('/:id/save', authenticate, deleteGuardar);
 router.post('/:id/plan', authenticate, postPlan);
+router.delete('/:id/plan', authenticate, deletePlan);
 
 export default router;

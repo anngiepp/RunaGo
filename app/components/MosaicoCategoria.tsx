@@ -1,4 +1,5 @@
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { useState } from 'react';
+import { Animated, Platform, Pressable, StyleSheet, Text } from 'react-native';
 import { estiloDeCategoria } from '@/lib/categorias';
 import { fonts, vertical, type NombreIcono } from '@/theme';
 import { Brillo } from './Brillo';
@@ -19,30 +20,56 @@ export function MosaicoCategoria({ etiqueta, icono, seleccionado = false, onPres
   const cat = estiloDeCategoria(etiqueta);
   const [arriba, abajo] = degradado ?? cat.mosaico;
   const nombre = (icono && !String(icono).includes('-') ? icono : cat.icono) as NombreIcono;
-  const Contenedor = onPress ? Pressable : View;
+  // Al pasar el mouse (o presionar) el cuadro crece un poco y el ícono se menea
+  const [v] = useState(() => new Animated.Value(0));
+  const ir = (valor: number) =>
+    Animated.spring(v, { toValue: valor, friction: 5, tension: 160, useNativeDriver: Platform.OS !== 'web' }).start();
   return (
-    <Contenedor
+    <Pressable
       onPress={onPress}
+      onHoverIn={() => ir(1)}
+      onHoverOut={() => ir(0)}
+      onPressIn={() => ir(1)}
+      onPressOut={() => ir(0)}
       accessibilityRole={onPress ? 'button' : undefined}
       accessibilityLabel={etiqueta}
       accessibilityState={{ selected: seleccionado }}
       style={[styles.mosaico, { width: ancho ?? tamano + 6 }]}
     >
-      <View
+      <Animated.View
         style={[
           styles.cuadro,
           { width: tamano, height: tamano, borderRadius: tamano * 0.32 },
           vertical(arriba, abajo),
           seleccionado && styles.elegido,
+          {
+            transform: [
+              { translateY: v.interpolate({ inputRange: [0, 1], outputRange: [0, -4] }) },
+              { scale: v.interpolate({ inputRange: [0, 1], outputRange: [1, 1.08] }) },
+            ],
+          },
         ]}
       >
         <Brillo />
-        <Icono nombre={nombre} tamano={tamano * 0.42} color="#2F2A3A" grosor={2.2} />
-      </View>
+        <Animated.View
+          style={{
+            transform: [
+              {
+                rotate: v.interpolate({
+                  inputRange: [0, 0.3, 0.6, 1],
+                  outputRange: ['0deg', '-14deg', '10deg', '0deg'],
+                }),
+              },
+            ],
+          }}
+        >
+          <Icono nombre={nombre} tamano={tamano * 0.42} color="#2F2A3A" grosor={2.2} />
+        </Animated.View>
+      </Animated.View>
       <Text style={styles.texto} numberOfLines={1}>
         {etiqueta}
       </Text>
-    </Contenedor>
+    </Pressable>
   );
 }
 

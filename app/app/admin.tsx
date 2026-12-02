@@ -15,6 +15,7 @@ import {
 import { useEsMovil } from '@/hooks/useEsMovil';
 import { useAuth } from '@/context/AuthContext';
 import { fonts, vertical, vidrio } from '@/theme';
+import { Aparecer } from '@/components/Animaciones';
 
 // Acceso de administración. No tiene enlaces en la app: solo se llega escribiendo /admin
 export default function AdminLoginScreen() {
@@ -64,6 +65,7 @@ export default function AdminLoginScreen() {
           <Logo />
         </View>
         <View style={styles.centro}>
+          <Aparecer visible>
           <View style={[styles.tarjeta, vidrio]}>
             <View style={[styles.escudo, vertical('#EEF2F7', '#9FB4CF')]}>
               <Brillo />
@@ -128,6 +130,7 @@ export default function AdminLoginScreen() {
               ← Volver a RunaGo
             </Text>
           </View>
+          </Aparecer>
         </View>
       </ScrollView>
     </View>

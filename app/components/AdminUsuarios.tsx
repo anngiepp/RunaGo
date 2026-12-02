@@ -12,6 +12,7 @@ import { Button } from './Button';
 import { Cargando } from './Cargando';
 import { Insignia } from './Insignia';
 import { Segmentado } from './Segmentado';
+import { Aparecer } from './Animaciones';
 
 type Filtro = 'todos' | 'EXPLORADOR' | 'ORGANIZADOR' | 'desactivados';
 
@@ -119,8 +120,9 @@ export function AdminUsuarios() {
         ) : visibles.length === 0 ? (
           <Text style={[estilosTabla.celdaSuave, styles.vacio]}>No hay usuarios con esos filtros.</Text>
         ) : (
-          visibles.map((usuario) => (
-            <View key={usuario.id} style={estilosTabla.fila}>
+          visibles.map((usuario, i) => (
+            <Aparecer key={usuario.id} visible retraso={Math.min(i, 12) * 40}>
+            <View style={estilosTabla.fila}>
               <View style={[styles.colUsuario, !usuario.activo && estilosTabla.apagada]}>
                 <Avatar nombre={usuario.nombre} id={usuario.id} />
                 <View style={styles.flex}>
@@ -156,6 +158,7 @@ export function AdminUsuarios() {
                 )}
               </View>
             </View>
+            </Aparecer>
           ))
         )}
         {usuarios && lista.length > 0 ? <Paginacion total={lista.length} pagina={pagina} onCambiar={setPagina} /> : null}

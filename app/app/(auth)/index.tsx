@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import {
+  Animated,
   Image,
+  Linking,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -22,12 +24,14 @@ import {
   Titulo,
 } from '@/components';
 import { EscenaBienvenida, PastillaPlanes, fotos } from '@/components/EscenaBienvenida';
+import { Aparecer, Elevable } from '@/components/Animaciones';
 import { BurbujaSuelta } from '@/components/Fondo';
 import { Bolita } from '@/components/Titulo';
 import { useEscalaEscena } from '@/hooks/useEscalaEscena';
 import { useEsMovil } from '@/hooks/useEsMovil';
 import { estiloDeCategoria } from '@/lib/categorias';
-import { fechaCorta, precioReferencial } from '@/lib/formato';
+import { fechaCorta, horaCorta, precioReferencial } from '@/lib/formato';
+import { construirUrlComoLlegar } from '@/lib/urlComoLlegar';
 import { listarEventos } from '@/services/eventos';
 import { fondoCss, fonts, layout, vertical, vidrio, type NombreIcono } from '@/theme';
 import type { Evento } from '@/types';
@@ -35,6 +39,11 @@ import { useVentana } from '@/hooks/useVentana';
 
 const irARegistro = () => router.push('/registro');
 const irALogin = () => router.push('/login');
+// Lo que no necesita cuenta va a la pantalla de vistazo
+const irAVistazo = (params: { q?: string; categoria?: string; evento?: string } = {}) =>
+  router.push({ pathname: '/vistazo', params });
+const comoLlegar = (e: Evento) =>
+  Linking.openURL(construirUrlComoLlegar({ latitud: e.latitud, longitud: e.longitud }));
 
 const pasos: {
   icono: NombreIcono;
@@ -97,18 +106,22 @@ function MiniTile({
 
 function usePlanes() {
   const [eventos, setEventos] = useState<Evento[]>([]);
-  const [total, setTotal] = useState(0);
+  const [ahora] = useState(() => Date.now());
   useEffect(() => {
     listarEventos({})
-      .then((p) => {
-        setEventos(p.eventos);
-        setTotal(p.total);
-      })
+      .then((p) => setEventos(p.eventos))
       .catch(() => setEventos([]));
   }, []);
+  // El plan que empieza más pronto (de los que todavía no empezaron)
+  const proximo = eventos
+    .filter((e) => new Date(e.fechaInicio).getTime() >= ahora)
+    .sort((a, b) => a.fechaInicio.localeCompare(b.fechaInicio))[0];
   return {
     eventos,
-    texto: total > 0 ? `${total} planes cerca de ti` : 'Planes cerca de ti hoy',
+    proximo,
+    texto: proximo
+      ? `Próximo: ${proximo.titulo} · ${fechaCorta(proximo.fechaInicio).split(' ')[0]} ${horaCorta(proximo.fechaInicio)}`
+      : 'Planes nuevos cada semana',
   };
 }
 
@@ -119,7 +132,7 @@ export default function BienvenidaScreen() {
 
 function BienvenidaMovil() {
   const { width } = useVentana();
-  const { texto } = usePlanes();
+  const { texto, proximo } = usePlanes();
   // Se achica con el ancho y, si la pantalla es baja, también con el alto
   const escena = useEscalaEscena(430, {
     maximo: Math.min(1, width / 390) * 0.9,
@@ -155,7 +168,12 @@ function BienvenidaMovil() {
               >
                 <EscenaBienvenida>
                   <View style={styles.pastillaMovil}>
-                    <PastillaPlanes texto={texto} />
+                    <PastillaPlanes
+                      texto={texto}
+                      onPress={
+                        proximo ? () => irAVistazo({ evento: String(proximo.id) }) : undefined
+                      }
+                    />
                   </View>
                 </EscenaBienvenida>
               </View>
@@ -188,6 +206,9 @@ function BienvenidaMovil() {
                 tamano="lg"
                 onPress={irALogin}
               />
+              <Text style={styles.enlaceVistazo} onPress={() => irAVistazo()}>
+                o echa un vistazo sin cuenta →
+              </Text>
             </View>
           </View>
         </ScrollView>
@@ -196,71 +217,166 @@ function BienvenidaMovil() {
   );
 }
 
-function TarjetaImperdible({ evento }: { evento: Evento }) {
+function TarjetaImperdible({ evento, indice }: { evento: Evento; indice: number }) {
   const cat = estiloDeCategoria(evento.categoria.nombre);
   return (
-    <View style={[styles.tarjeta, vidrio]}>
-      <View style={styles.fotoTarjeta}>
-        {evento.imagenUrl ? (
-          <Image
-            source={{ uri: evento.imagenUrl }}
-            style={StyleSheet.absoluteFill}
-            resizeMode="cover"
-          />
-        ) : (
-          <PortadaEvento
-            imagenUrl={null}
-            categoria={evento.categoria.nombre}
-            style={StyleSheet.absoluteFill}
-          />
-        )}
-        <Text
-          style={[
-            styles.chipFoto,
-            styles.chipArriba,
-            { backgroundColor: cat.fondo, color: cat.texto },
-          ]}
-        >
-          {evento.categoria.nombre}
-        </Text>
-        <Pressable
-          onPress={irALogin}
-          accessibilityRole="button"
-          accessibilityLabel="Guardar en favoritos"
-          style={[styles.corazon, vidrio]}
-        >
-          <Brillo redondo />
-          <Icono nombre="heart" tamano={16} color="#D9483F" relleno="#D9483F" />
-        </Pressable>
-        <Text style={[styles.chipFoto, styles.chipAbajo]}>{fechaCorta(evento.fechaInicio)}</Text>
-      </View>
-      <View style={styles.cuerpoTarjeta}>
-        <Text style={styles.tituloTarjeta} numberOfLines={1}>
-          {evento.titulo}
-        </Text>
-        <Text style={styles.textoTarjeta} numberOfLines={2}>
-          {evento.descripcion}
-        </Text>
-        <View style={styles.pieTarjeta}>
-          <Text style={styles.precio}>{precioReferencial(evento.precioReferencia)}</Text>
-          <Button titulo="Ver detalle →" tamano="sm" onPress={irALogin} />
-        </View>
-      </View>
-    </View>
+    // Sin onPress propio: adentro está el corazón y no se anidan botones
+    <Elevable
+      inclinacion={[-1.5, 1, -1][indice % 3]}
+      contenedor={styles.flex}
+      style={[styles.tarjeta, vidrio]}
+    >
+      {(progreso) => (
+        <>
+          <View style={styles.fotoTarjeta}>
+            <Animated.View
+              style={[
+                StyleSheet.absoluteFill,
+                {
+                  transform: [
+                    { scale: progreso.interpolate({ inputRange: [0, 1], outputRange: [1, 1.12] }) },
+                    {
+                      rotate: progreso.interpolate({
+                        inputRange: [0, 1],
+                        outputRange: ['0deg', `${indice % 2 ? 2 : -2}deg`],
+                      }),
+                    },
+                  ],
+                },
+              ]}
+            >
+              {evento.imagenUrl ? (
+                <Image
+                  source={{ uri: evento.imagenUrl }}
+                  style={StyleSheet.absoluteFill}
+                  resizeMode="cover"
+                />
+              ) : (
+                <PortadaEvento
+                  imagenUrl={null}
+                  categoria={evento.categoria.nombre}
+                  style={StyleSheet.absoluteFill}
+                />
+              )}
+            </Animated.View>
+            <Text
+              style={[
+                styles.chipFoto,
+                styles.chipArriba,
+                { backgroundColor: cat.fondo, color: cat.texto },
+              ]}
+            >
+              {evento.categoria.nombre}
+            </Text>
+            <Pressable
+              onPress={irARegistro}
+              accessibilityRole="button"
+              accessibilityLabel="Guardar en favoritos (crea tu cuenta)"
+              style={[styles.corazon, vidrio]}
+            >
+              <Brillo redondo />
+              <Animated.View
+                style={{
+                  transform: [
+                    {
+                      scale: progreso.interpolate({
+                        inputRange: [0, 0.5, 1],
+                        outputRange: [1, 1.35, 1.15],
+                      }),
+                    },
+                  ],
+                }}
+              >
+                <Icono nombre="heart" tamano={16} color="#D9483F" relleno="#D9483F" />
+              </Animated.View>
+            </Pressable>
+            <Text style={[styles.chipFoto, styles.chipAbajo]}>
+              {fechaCorta(evento.fechaInicio)}
+            </Text>
+          </View>
+          <View style={styles.cuerpoTarjeta}>
+            <Text style={styles.tituloTarjeta} numberOfLines={1}>
+              {evento.titulo}
+            </Text>
+            <Text style={styles.textoTarjeta} numberOfLines={2}>
+              {evento.descripcion}
+            </Text>
+            <View style={styles.pieTarjeta}>
+              <Text style={styles.precio}>{precioReferencial(evento.precioReferencia)}</Text>
+              <View style={styles.filaMini}>
+                <Icono nombre="pin" tamano={13} color="#D9483F" />
+                <Text style={styles.textoMini} numberOfLines={1}>
+                  {evento.lugar.distrito}
+                </Text>
+              </View>
+            </View>
+          </View>
+        </>
+      )}
+    </Elevable>
+  );
+}
+
+// Tarjeta de "cómo funciona": al pasar el mouse se levanta y su ícono se menea
+function TarjetaPaso({ paso, indice }: { paso: (typeof pasos)[number]; indice: number }) {
+  return (
+    <Elevable
+      inclinacion={indice === 1 ? 0 : indice === 0 ? -1.5 : 1.5}
+      contenedor={styles.flex}
+      style={[styles.pasoWeb, vidrio]}
+    >
+      {(progreso) => (
+        <>
+          <Animated.View
+            style={{
+              transform: [
+                {
+                  rotate: progreso.interpolate({
+                    inputRange: [0, 0.25, 0.5, 0.75, 1],
+                    outputRange: ['0deg', '-12deg', '10deg', '-6deg', '0deg'],
+                  }),
+                },
+                { scale: progreso.interpolate({ inputRange: [0, 1], outputRange: [1, 1.12] }) },
+              ],
+            }}
+          >
+            <MiniTile icono={paso.icono} degradado={paso.degradado} tamano={58} />
+          </Animated.View>
+          <View style={styles.flex}>
+            <Text style={styles.tituloPasoWeb}>{paso.titulo}</Text>
+            <Text style={styles.textoPasoWeb}>{paso.texto}</Text>
+          </View>
+        </>
+      )}
+    </Elevable>
   );
 }
 
 function BienvenidaWeb() {
-  const { eventos, texto } = usePlanes();
+  const { eventos, texto, proximo } = usePlanes();
   const scroll = useRef<ScrollView>(null);
+  const { height } = useVentana();
   const [posiciones, setPosiciones] = useState({ pasos: 0, imperdibles: 0 });
+  // Las tarjetas entran animadas cuando su sección aparece en pantalla.
+  // Se guarda hasta dónde se bajó (de 100 en 100) para no redibujar en cada pixel
+  const [bajado, setBajado] = useState(0);
+  const seVe = (y: number) => y > 0 && y < bajado + height * 0.85;
   const [busqueda, setBusqueda] = useState('');
   const primero = eventos[0];
   const ir = (y: number) => scroll.current?.scrollTo({ y: Math.max(0, y - 110), animated: true });
+  const buscar = () => irAVistazo(busqueda.trim() ? { q: busqueda.trim() } : {});
 
   return (
     <View style={styles.flex}>
-      <ScrollView ref={scroll} contentContainerStyle={styles.scrollWeb}>
+      <ScrollView
+        ref={scroll}
+        contentContainerStyle={styles.scrollWeb}
+        onScroll={(e) => {
+          const y = Math.floor(e.nativeEvent.contentOffset.y / 100) * 100;
+          if (y > bajado) setBajado(y);
+        }}
+        scrollEventThrottle={100}
+      >
         <View
           style={[
             StyleSheet.absoluteFill,
@@ -312,9 +428,10 @@ function BienvenidaWeb() {
               ]}
             />
           ))}
-          <BurbujaSuelta tamano={120} style={{ left: 620, top: 40 }} />
-          <BurbujaSuelta tamano={60} style={{ left: 40, top: 700 }} />
-          <BurbujaSuelta tamano={80} style={{ left: 1340, top: 1300 }} />
+          <BurbujaSuelta flotar tamano={120} style={{ left: 620, top: 40 }} />
+          <BurbujaSuelta flotar indice={1} tamano={60} style={{ left: 40, top: 700 }} />
+          <BurbujaSuelta flotar indice={2} tamano={80} style={{ left: 1340, top: 1300 }} />
+          <BurbujaSuelta flotar indice={3} tamano={36} style={{ left: 980, top: 880 }} />
         </View>
 
         <View style={[styles.barraWeb, vidrio]}>
@@ -324,7 +441,7 @@ function BienvenidaWeb() {
               Cómo funciona
             </Text>
             <Text style={styles.enlaceNav} onPress={() => ir(posiciones.imperdibles)}>
-              Comunidad
+              Imperdibles
             </Text>
             <Text style={styles.enlaceNav} onPress={irALogin}>
               Iniciar sesión
@@ -335,7 +452,11 @@ function BienvenidaWeb() {
 
         <View style={styles.hero}>
           <View style={styles.heroTexto}>
-            <PastillaPlanes texto={texto} style={styles.alInicio} />
+            <PastillaPlanes
+              texto={texto}
+              style={styles.alInicio}
+              onPress={proximo ? () => irAVistazo({ evento: String(proximo.id) }) : undefined}
+            />
             <Titulo
               texto="Encuentra qué hacer,"
               acento="cerca de ti."
@@ -348,21 +469,17 @@ function BienvenidaWeb() {
               Ferias, tocadas, cafés y rutas en Lima, con cómo llegar en transporte público. Suelta
               el celu un rato y sal a vivirlo.
             </Text>
-            <View style={styles.fila}>
-              <Button titulo="Crear cuenta →" onPress={irARegistro} />
-              <Button titulo="Iniciar sesión" variante="secundario" onPress={irALogin} />
-            </View>
             <View style={[styles.buscador, vidrio]}>
               <Icono nombre="search" tamano={18} color="#7A6874" />
               <TextInput
                 value={busqueda}
                 onChangeText={setBusqueda}
-                onSubmitEditing={irARegistro}
+                onSubmitEditing={buscar}
                 placeholder="¿Qué plan buscas?"
                 placeholderTextColor="#7A6874"
                 style={styles.campoBuscar}
               />
-              <Button titulo="Explorar →" onPress={irARegistro} />
+              <Button titulo="Explorar →" onPress={buscar} />
             </View>
             <View style={styles.moods}>
               {moods.map((m) => {
@@ -373,7 +490,6 @@ function BienvenidaWeb() {
                     etiqueta={nombreMood[m] ?? m}
                     icono={c.icono}
                     degradado={[c.mosaico[0], c.mosaico[1]]}
-                    onPress={irARegistro}
                   />
                 );
               })}
@@ -405,7 +521,7 @@ function BienvenidaWeb() {
                     ) : (
                       <Text style={styles.textoMini}>{primero.lugar.distrito}</Text>
                     )}
-                    <Text style={styles.enlaceMini} onPress={irALogin}>
+                    <Text style={styles.enlaceMini} onPress={() => comoLlegar(primero)}>
                       Cómo llegar →
                     </Text>
                   </View>
@@ -420,14 +536,15 @@ function BienvenidaWeb() {
           onLayout={(e) => setPosiciones((p) => ({ ...p, pasos: e.nativeEvent.layout.y }))}
         >
           <View style={styles.pasosWeb}>
-            {pasos.map((p) => (
-              <View key={p.titulo} style={[styles.pasoWeb, vidrio]}>
-                <MiniTile icono={p.icono} degradado={p.degradado} tamano={58} />
-                <View style={styles.flex}>
-                  <Text style={styles.tituloPasoWeb}>{p.titulo}</Text>
-                  <Text style={styles.textoPasoWeb}>{p.texto}</Text>
-                </View>
-              </View>
+            {pasos.map((p, i) => (
+              <Aparecer
+                key={p.titulo}
+                visible={seVe(posiciones.pasos)}
+                retraso={i * 140}
+                style={styles.flex}
+              >
+                <TarjetaPaso paso={p} indice={i} />
+              </Aparecer>
             ))}
           </View>
         </View>
@@ -452,13 +569,20 @@ function BienvenidaWeb() {
                   Planes elegidos a mano por colectivos y artistas limeños.
                 </Text>
               </View>
-              <Text style={styles.enlaceVerde} onPress={irALogin}>
-                Ver todo en el mapa →
+              <Text style={styles.enlaceVerde} onPress={() => irAVistazo()}>
+                Ver más planes →
               </Text>
             </View>
             <View style={styles.pasosWeb}>
-              {eventos.slice(0, 3).map((e) => (
-                <TarjetaImperdible key={e.id} evento={e} />
+              {eventos.slice(0, 3).map((e, i) => (
+                <Aparecer
+                  key={e.id}
+                  visible={seVe(posiciones.imperdibles)}
+                  retraso={i * 160}
+                  style={styles.flex}
+                >
+                  <TarjetaImperdible evento={e} indice={i} />
+                </Aparecer>
               ))}
             </View>
           </View>
@@ -706,6 +830,13 @@ const styles = StyleSheet.create({
     marginLeft: 24,
   },
   enlaceVerde: { fontFamily: fonts.extrabold, fontSize: 14, color: '#4E8A2A' },
+  enlaceVistazo: {
+    fontFamily: fonts.bold,
+    fontSize: 14,
+    color: '#4E8A2A',
+    textAlign: 'center',
+    paddingVertical: 4,
+  },
   tarjeta: { flex: 1, borderRadius: 28, overflow: 'hidden' },
   fotoTarjeta: { height: 210, overflow: 'hidden' },
   chipFoto: {
@@ -753,8 +884,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     marginTop: 'auto',
     paddingTop: 14,
-    borderTopWidth: 1.5,
-    borderColor: '#F3E6E3',
   },
   precio: { fontFamily: fonts.bold, fontSize: 13, color: '#3A2E39' },
   seccionCta: {

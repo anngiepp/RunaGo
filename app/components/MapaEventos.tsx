@@ -13,6 +13,7 @@ type Props = {
   onElegir?: (id: number | undefined) => void;
   margenTarjeta?: number;
   sinControles?: boolean;
+  sinTarjeta?: boolean; // solo se usa en web
   onVerLista?: () => void;
 };
 

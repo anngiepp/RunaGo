@@ -8,7 +8,9 @@ export type Categoria = {
 export type Usuario = {
   id: number;
   nombre: string;
-  correo: string;
+  usuario: string;
+  correo: string | null;
+  telefono: string | null;
   rol: Rol;
   creadoEn: string;
   intereses: Categoria[];
@@ -83,6 +85,7 @@ export type Plan = {
   paradas: (Evento & { enPlan: true })[];
   tramos: Tramo[];
   minutosTotales: number;
+  rutas: RutaResumen[]; // rutas agregadas completas (sus eventos están en paradas)
 };
 
 export type EventoResumido = {
@@ -91,6 +94,7 @@ export type EventoResumido = {
   categoria: Categoria;
   fechaInicio: string;
   distrito: string;
+  imagenUrl?: string | null;
 };
 
 export type TipoRuta = 'UN_DIA' | 'SEMANA';
@@ -104,8 +108,24 @@ export type RutaResumen = {
   totalEventos: number;
   guardadas: number;
   esGuardada?: boolean;
+  organizador: { id: number; nombre: string } | null; // null: la armó RunaGo
   eventos: EventoResumido[];
 };
+
+// Ruta de un organizador en su panel
+export type MiRuta = RutaResumen & { vecesAgregada: number; visible: boolean };
+
+export type MiRutaEditable = {
+  id: number;
+  nombre: string;
+  descripcion: string;
+  eventos: { id: number; titulo: string; fechaInicio: string }[];
+};
+
+export type DatosRuta = { nombre: string; descripcion: string; eventoIds: number[] };
+
+// Sugerencia automática para armar una ruta (planes Básico y Pro de organizador)
+export type SugerenciaRuta = DatosRuta & { motivo: string };
 
 export type PaginaRutas = {
   rutas: (RutaResumen & { popularidad: number })[];
@@ -116,6 +136,7 @@ export type PaginaRutas = {
 };
 
 export type RutaDetalle = RutaResumen & {
+  enPlan?: boolean; // solo con sesión
   eventos: Evento[];
   tramos: Tramo[];
   minutosTotales: number;
@@ -187,6 +208,7 @@ export type DatosEvento = {
   fechaFin: string | null;
   precio: number | null;
   imagenUrl: string | null;
+  etiquetas: string[];
   latitud: number;
   longitud: number;
 };

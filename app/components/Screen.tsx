@@ -4,6 +4,7 @@ import { Edge, SafeAreaView } from 'react-native-safe-area-context';
 import { useEsMovil } from '@/hooks/useEsMovil';
 import { layout, spacing, type NombreFondo } from '@/theme';
 import { ALTO_BARRA_MOVIL, ALTO_BARRA_WEB } from './BarraPestanas';
+import { Aparecer } from './Animaciones';
 import { Fondo, type Burbuja } from './Fondo';
 
 type Props = {
@@ -42,8 +43,11 @@ export function Screen({
       : { paddingTop: ALTO_BARRA_WEB + 14 }
     : null;
 
+  // La pantalla entra aclarándose
   const contenido = (
-    <View
+    <Aparecer
+      visible
+      soloOpacidad
       style={[
         styles.contenido,
         { maxWidth: esMovil ? anchoMaximo : Math.min(anchoMaximo, layout.anchoWeb) },
@@ -53,7 +57,7 @@ export function Screen({
       ]}
     >
       {children}
-    </View>
+    </Aparecer>
   );
 
   return (

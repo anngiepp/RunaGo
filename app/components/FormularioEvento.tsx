@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
-import { Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useEsMovil } from '@/hooks/useEsMovil';
+import { useSubirFoto } from '@/hooks/useSubirFoto';
 import { esLimitePlan } from '@/lib/api';
 import { distritosLima } from '@/lib/distritos';
 import { fechaCorta, horaCorta } from '@/lib/formato';
@@ -86,6 +87,8 @@ export function FormularioEvento({ inicial, tituloBoton, nuevo = false, onGuarda
     setErrores((actuales) => ({ ...actuales, [campo]: undefined }));
   }
 
+  const subida = useSubirFoto((url) => cambiar('imagenUrl', url));
+
   // Al elegir el distrito se llena su ubicación aproximada (se puede ajustar)
   function elegirDistrito(nombre: string) {
     const distrito = distritosLima.find((opcion) => opcion.nombre === nombre);
@@ -130,19 +133,37 @@ export function FormularioEvento({ inicial, tituloBoton, nuevo = false, onGuarda
   const uso = membresia?.uso;
 
   const foto = (
-    <View style={styles.gapChico}>
-      {esMovil ? null : <Etiqueta texto="Foto principal" derecha="URL" />}
-      <View style={[styles.foto, esMovil ? styles.fotoMovil : styles.fotoWeb]}>
+    <View style={styles.gapFoto}>
+      {esMovil ? null : <Etiqueta texto="Foto principal" derecha="Sube o pega un enlace" />}
+      <Pressable
+        onPress={subida.elegir}
+        disabled={subida.subiendo}
+        accessibilityRole="button"
+        accessibilityLabel={imagen ? 'Cambiar foto' : 'Subir foto'}
+        style={[styles.foto, esMovil ? styles.fotoMovil : styles.fotoWeb]}
+      >
         {imagen ? (
           <Image source={{ uri: imagen }} style={StyleSheet.absoluteFill} resizeMode="cover" />
         ) : (
           <PortadaEvento imagenUrl={null} categoria={categoria?.nombre ?? 'Cultura general'} style={StyleSheet.absoluteFill} tamanoIcono={40} />
         )}
-        <View style={[styles.pastillaFoto, vidrio]}>
-          <Icono nombre="image" tamano={15} color="#3A2E39" />
-          <Text style={styles.textoPastillaFoto}>{imagen ? 'Foto lista' : 'Sin foto'}</Text>
-        </View>
-      </View>
+        {subida.subiendo ? (
+          <View style={[styles.pastillaFoto, vidrio]}>
+            <ActivityIndicator size="small" color="#7350B8" />
+            <Text style={styles.textoPastillaFoto}>Subiendo…</Text>
+          </View>
+        ) : imagen ? (
+          <View style={[styles.pastillaFoto, vidrio]}>
+            <Icono nombre="subir" tamano={15} color="#7350B8" />
+            <Text style={styles.textoPastillaFoto}>Cambiar foto</Text>
+          </View>
+        ) : (
+          <View style={[styles.pastillaFoto, styles.pastillaSubir, vidrio]}>
+            <Icono nombre="subir" tamano={20} color="#7350B8" />
+          </View>
+        )}
+      </Pressable>
+      <ErrorCampo texto={subida.error} />
       <Input
         etiqueta="Enlace de la foto (opcional)"
         sinEtiqueta={!esMovil}
@@ -154,6 +175,18 @@ export function FormularioEvento({ inicial, tituloBoton, nuevo = false, onGuarda
         placeholder="https://..."
         autoCapitalize="none"
         error={errores.imagenUrl}
+      />
+      <Input
+        etiqueta="Hashtags (opcional)"
+        sinEtiqueta={!esMovil}
+        icono="tag"
+        colorIcono="#7350B8"
+        compacto
+        value={valores.etiquetas}
+        onChangeText={(valor) => cambiar('etiquetas', valor)}
+        placeholder="#jazz #airelibre #barranco"
+        autoCapitalize="none"
+        error={errores.etiquetas}
       />
     </View>
   );
@@ -456,8 +489,9 @@ export function FormularioEvento({ inicial, tituloBoton, nuevo = false, onGuarda
 const styles = StyleSheet.create({
   flex: { flex: 1, minWidth: 0 },
   flexMas: { flex: 1.5, minWidth: 0 },
-  gap: { gap: 14 },
-  gapChico: { gap: 6 },
+  gap: { gap: 20 },
+  gapChico: { gap: 8 },
+  gapFoto: { gap: 12 },
   alInicio: { alignSelf: 'flex-start' },
   contenidoMovil: { paddingHorizontal: 18, paddingTop: 18, paddingBottom: 110, gap: 14 },
   cabeceraMovil: { flexDirection: 'row', alignItems: 'center', gap: 10 },
@@ -467,7 +501,7 @@ const styles = StyleSheet.create({
   textoUso: { fontFamily: fonts.extrabold, fontSize: 11.5, color: '#1F4F73' },
   contenidoWeb: { gap: 18 },
   columnas: { flexDirection: 'row', alignItems: 'flex-start', gap: 24 },
-  tarjeta: { borderRadius: 30, padding: 22, gap: 14 },
+  tarjeta: { borderRadius: 30, padding: 26, gap: 20 },
   lateral: { width: 370, gap: 16 },
   seccion: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   tituloSeccion: { fontFamily: fonts.extrabold, fontSize: 16, color: '#3A2E39' },
@@ -479,14 +513,15 @@ const styles = StyleSheet.create({
   foto: { borderRadius: 24, overflow: 'hidden', borderWidth: 3, borderColor: '#FFFFFF', boxShadow: '0px 10px 22px rgba(90,80,140,0.18)' },
   fotoMovil: { height: 150 },
   fotoWeb: { height: 170 },
-  colFoto: { width: 230 },
+  colFoto: { width: 240 },
   pastillaFoto: { position: 'absolute', right: 10, bottom: 10, flexDirection: 'row', alignItems: 'center', gap: 6, paddingVertical: 6, paddingHorizontal: 12, borderRadius: 999 },
+  pastillaSubir: { width: 40, height: 40, paddingVertical: 0, paddingHorizontal: 0, justifyContent: 'center' },
   textoPastillaFoto: { fontFamily: fonts.extrabold, fontSize: 12, color: '#3A2E39' },
-  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 10, rowGap: 12 },
   mas: { paddingVertical: 7, paddingHorizontal: 12, borderRadius: 999 },
   textoMas: { fontFamily: fonts.extrabold, fontSize: 12, color: '#4E8A2A' },
-  multilinea: { minHeight: 64, textAlignVertical: 'top' },
-  fila: { flexDirection: 'row', gap: 12 },
+  multilinea: { minHeight: 88, paddingTop: 14, paddingBottom: 14, lineHeight: 21, textAlignVertical: 'top' },
+  fila: { flexDirection: 'row', gap: 18 },
   filaMovil: { flexDirection: 'row' },
   campo: { flex: 1, minWidth: 0 },
   selector: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 13, paddingHorizontal: 16, borderRadius: 18 },

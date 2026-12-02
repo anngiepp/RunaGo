@@ -43,6 +43,7 @@ async function datosDelEvento(datos: EventoOrganizadorInput) {
     fechaFin: datos.fechaFin ?? null,
     precioReferencia: datos.precio,
     imagenUrl: datos.imagenUrl ?? null,
+    etiquetas: datos.etiquetas,
     latitud: datos.latitud,
     longitud: datos.longitud,
   };

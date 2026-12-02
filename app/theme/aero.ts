@@ -40,6 +40,26 @@ export function textoAcento(nombre: NombreAcento): TextStyle {
   } as TextStyle;
 }
 
+// Brillo Aero de los títulos: letra con degradado, filo de luz blanca arriba y sombra suave.
+// En el celular queda solo el filo de luz (sin degradado)
+export function brilloTitulo(): TextStyle {
+  if (Platform.OS !== 'web') {
+    return {
+      textShadowColor: 'rgba(255,255,255,0.9)',
+      textShadowOffset: { width: 0, height: 1.5 },
+      textShadowRadius: 0,
+    };
+  }
+  return {
+    backgroundImage: 'linear-gradient(180deg, #6B5566 0%, #3A2E39 55%, #2A2029 100%)',
+    backgroundClip: 'text',
+    WebkitBackgroundClip: 'text',
+    WebkitTextFillColor: 'transparent',
+    filter:
+      'drop-shadow(0px 2px 0px rgba(255,255,255,0.95)) drop-shadow(0px 6px 10px rgba(40,70,110,0.18))',
+  } as TextStyle;
+}
+
 // Fondo de cada vista: degradado de la pantalla y colores de la aurora difuminada (solo web)
 export type NombreFondo =
   | 'rosado'

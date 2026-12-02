@@ -8,7 +8,7 @@ import type {
 } from '@/types';
 
 export async function listarPopulares(pagina = 1) {
-  return api<PaginaRutas>(`/routes/popular?page=${pagina}&limit=10`);
+  return api<PaginaRutas>(`/routes/popular?page=${pagina}&limit=50`);
 }
 
 export async function listarSugeridas(latitud: number, longitud: number) {
@@ -46,6 +46,11 @@ export async function agregarRutaAlPlan(id: number) {
     method: 'POST',
     mensajes: { 404: 'Esta ruta ya no está disponible' },
   });
+}
+
+// Saca del plan los eventos de la ruta (menos los que son de otra ruta que sigue en el plan)
+export async function quitarRutaDelPlan(id: number) {
+  return api<{ rutaId: number; quitados: number }>(`/routes/${id}/plan`, { method: 'DELETE' });
 }
 
 // Las rutas sugeridas no se guardan en la API: se recuerdan aquí mientras la app está abierta,

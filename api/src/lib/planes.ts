@@ -42,14 +42,22 @@ const planesPorRol: Record<'EXPLORADOR' | 'ORGANIZADOR', Plan[]> = {
       nombre: 'Básico',
       precio: 15.9,
       limite: 5,
-      beneficios: ['5 eventos publicados por mes', 'Tus eventos en Explorar, Buscar y el mapa'],
+      beneficios: [
+        '5 eventos publicados por mes',
+        'Tus eventos en Explorar, Buscar y el mapa',
+        'Sugerencias automáticas para armar tus rutas',
+      ],
     },
     {
       codigo: 'ORGANIZADOR_PRO',
       nombre: 'Pro',
       precio: 29.9,
       limite: null,
-      beneficios: ['Eventos sin límite cada mes', 'Tus eventos en Explorar, Buscar y el mapa'],
+      beneficios: [
+        'Eventos sin límite cada mes',
+        'Tus eventos en Explorar, Buscar y el mapa',
+        'Sugerencias automáticas para armar tus rutas',
+      ],
     },
   ],
 };

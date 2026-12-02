@@ -42,6 +42,7 @@ export default function DetalleRutaSugeridaScreen() {
     <DetalleRuta
       nombre={ruta.nombre}
       motivo={ruta.motivo}
+      creadaPor="Armada por RunaGo para ti"
       descripcion={
         ruta.totalEventos === 1
           ? 'Un evento cerca de ti.'

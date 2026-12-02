@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import Svg, { Path } from 'react-native-svg';
@@ -30,6 +30,7 @@ import { fechaCorta, horaCorta, precioReferencial, primerNombre } from '@/lib/fo
 import { listarCategorias, listarEventos, obtenerRecomendaciones } from '@/services/eventos';
 import { fondoCss, fonts, vertical, vidrio, type NombreIcono } from '@/theme';
 import type { Categoria, Evento, Recomendaciones } from '@/types';
+import { CartaDeslizable, type ControlCarta, type Direccion } from '@/components/CartaDeslizable';
 
 type Filtro = 'recomendados' | 'hoy' | 'semana' | 'finde';
 
@@ -158,6 +159,7 @@ export default function ExplorarScreen() {
   const [recomendados, setRecomendados] = useState<Recomendaciones>();
   const [filtro, setFiltro] = useState<Filtro>('recomendados');
   const [indice, setIndice] = useState(0);
+  const carta = useRef<ControlCarta>(null);
 
   const cargar = useCallback((categoria?: number) => {
     return listarEventos({ categoriaId: categoria })
@@ -209,19 +211,37 @@ export default function ExplorarScreen() {
       : [];
   const deLaSemana = eventos.filter((evento) => cumpleFiltro(evento, 'semana'));
 
-  function otro() {
+  function avanzar() {
     if (mazo.length) setIndice((i) => (i + 1) % mazo.length);
   }
 
-  async function guardar() {
+  // Los botones lanzan la tarjeta como si se arrastrara: X a la izquierda, corazón a la derecha
+  function otro() {
+    if (carta.current) carta.current.lanzar('izquierda');
+    else avanzar();
+  }
+
+  function guardar() {
+    if (carta.current) carta.current.lanzar('derecha');
+    else guardarActual();
+  }
+
+  // Cuando la tarjeta ya salió: a la derecha se guarda; si falla, la tarjeta regresa
+  async function guardarActual() {
     if (!actual) return;
     try {
       if (!esFavorito(actual.id)) await alternarFavorito(actual.id);
       setAviso('');
-      otro();
+      avanzar();
     } catch (e) {
       setAviso(e instanceof Error ? e.message : 'No pudimos guardar el evento');
+      carta.current?.volver();
     }
+  }
+
+  function alSalir(direccion: Direccion) {
+    if (direccion === 'derecha') guardarActual();
+    else avanzar();
   }
 
   function ver() {
@@ -245,108 +265,113 @@ export default function ExplorarScreen() {
 
   const tarjetaMazo = actual ? (
     <View style={[styles.mazo, !esMovil && styles.mazoWeb]}>
-      <View style={[styles.atras, vidrio, { transform: [{ rotate: '-4deg' }] }]} />
-      <View style={[styles.atras, vidrio, { transform: [{ rotate: '4deg' }] }]} />
-      <View style={[styles.carta, vidrio]}>
-        <Pressable
-          onPress={ver}
-          accessibilityRole="button"
-          accessibilityLabel={`Ver ${actual.titulo}`}
-        >
-          <View>
-            <PortadaEvento
-              imagenUrl={actual.imagenUrl}
-              categoria={actual.categoria.nombre}
-              style={esMovil ? styles.fotoMazo : styles.fotoMazoWeb}
-              tamanoIcono={44}
-            />
-            <View
-              pointerEvents="none"
-              style={[
-                StyleSheet.absoluteFill,
-                fondoCss(
-                  'linear-gradient(160deg, rgba(255,255,255,0.45) 0%, rgba(255,255,255,0) 35%)',
-                ),
-              ]}
-            />
-            <View style={styles.chipFoto}>
-              <Insignia texto={actual.categoria.nombre} />
-            </View>
-            {!esMovil ? (
-              <View style={[styles.contadorMazo, vidrio]}>
-                <Text style={styles.textoContadorMazo}>
-                  {String((indice % mazo.length) + 1).padStart(2, '0')} /{' '}
-                  {String(mazo.length).padStart(2, '0')}
-                </Text>
-              </View>
-            ) : null}
-          </View>
-          <View
-            style={[
-              styles.cuerpoCarta,
-              !esMovil && styles.cuerpoCartaWeb,
-              fondoCss('linear-gradient(180deg, rgba(255,255,255,0.96), rgba(255,255,255,0.85))'),
-            ]}
+      <CartaDeslizable
+        ref={carta}
+        clave={actual.id}
+        estiloAtras={[styles.atras, vidrio]}
+        onSalir={alSalir}
+      >
+        <View style={[styles.carta, vidrio]}>
+          <Pressable
+            onPress={ver}
+            accessibilityRole="button"
+            accessibilityLabel={`Ver ${actual.titulo}`}
           >
-            <View style={styles.filaTitulo}>
-              <Text
-                style={[styles.tituloCarta, !esMovil && styles.tituloCartaWeb]}
-                numberOfLines={2}
-              >
-                {actual.titulo}
-              </Text>
-              {dia(actual) === hoyEnLima() ? <Insignia texto="HOY" chica={esMovil} /> : null}
+            <View>
+              <PortadaEvento
+                imagenUrl={actual.imagenUrl}
+                categoria={actual.categoria.nombre}
+                style={esMovil ? styles.fotoMazo : styles.fotoMazoWeb}
+                tamanoIcono={44}
+              />
+              <View
+                pointerEvents="none"
+                style={[
+                  StyleSheet.absoluteFill,
+                  fondoCss(
+                    'linear-gradient(160deg, rgba(255,255,255,0.45) 0%, rgba(255,255,255,0) 35%)',
+                  ),
+                ]}
+              />
+              <View style={styles.chipFoto}>
+                <Insignia texto={actual.categoria.nombre} />
+              </View>
+              {!esMovil ? (
+                <View style={[styles.contadorMazo, vidrio]}>
+                  <Text style={styles.textoContadorMazo}>
+                    {String((indice % mazo.length) + 1).padStart(2, '0')} /{' '}
+                    {String(mazo.length).padStart(2, '0')}
+                  </Text>
+                </View>
+              ) : null}
             </View>
-            {esMovil ? (
-              <>
-                <View style={styles.linea}>
-                  <Icono nombre="cal" tamano={12} color="#D9483F" />
-                  <Text style={styles.metaCarta}>
-                    {fechaCorta(actual.fechaInicio).replace(/ \w+$/, '')} ·{' '}
-                    {horaCorta(actual.fechaInicio)}
-                    {actual.fechaFin ? ` – ${horaCorta(actual.fechaFin)}` : ''} ·
-                  </Text>
-                  <Icono nombre="pin" tamano={12} color="#D9483F" />
-                  <Text style={styles.metaCarta}>{actual.lugar.distrito}</Text>
-                </View>
-                <Text style={styles.metaCarta}>
-                  Precio referencial: {precioTexto(actual.precioReferencia)}
+            <View
+              style={[
+                styles.cuerpoCarta,
+                !esMovil && styles.cuerpoCartaWeb,
+                fondoCss('linear-gradient(180deg, rgba(255,255,255,0.96), rgba(255,255,255,0.85))'),
+              ]}
+            >
+              <View style={styles.filaTitulo}>
+                <Text
+                  style={[styles.tituloCarta, !esMovil && styles.tituloCartaWeb]}
+                  numberOfLines={2}
+                >
+                  {actual.titulo}
                 </Text>
-              </>
-            ) : (
-              <>
-                <View style={styles.lineaWeb}>
-                  <Icono nombre="pin" tamano={15} color="#D9483F" />
-                  <Text style={[styles.metaWeb, styles.flex]} numberOfLines={1}>
-                    {actual.lugar.nombre} · {actual.lugar.distrito}
-                    {actual.lugar.minutosAPie ? ` · ${actual.lugar.minutosAPie} min a pie` : ''}
+                {dia(actual) === hoyEnLima() ? <Insignia texto="HOY" chica={esMovil} /> : null}
+              </View>
+              {esMovil ? (
+                <>
+                  <View style={styles.linea}>
+                    <Icono nombre="cal" tamano={12} color="#D9483F" />
+                    <Text style={styles.metaCarta}>
+                      {fechaCorta(actual.fechaInicio).replace(/ \w+$/, '')} ·{' '}
+                      {horaCorta(actual.fechaInicio)}
+                      {actual.fechaFin ? ` – ${horaCorta(actual.fechaFin)}` : ''} ·
+                    </Text>
+                    <Icono nombre="pin" tamano={12} color="#D9483F" />
+                    <Text style={styles.metaCarta}>{actual.lugar.distrito}</Text>
+                  </View>
+                  <Text style={styles.metaCarta}>
+                    Precio referencial: {precioTexto(actual.precioReferencia)}
                   </Text>
-                </View>
-                <View style={styles.lineaWeb}>
-                  <Icono nombre="cal" tamano={15} color="#D9483F" />
-                  <Text style={[styles.metaWeb, styles.flex]} numberOfLines={1}>
-                    {fechaCorta(actual.fechaInicio).replace(/ \w+$/, '')} ·{' '}
-                    {horaCorta(actual.fechaInicio)}
-                    {actual.fechaFin ? ` – ${horaCorta(actual.fechaFin)}` : ''}
-                  </Text>
-                </View>
-                <View style={styles.lineaWeb}>
-                  <Icono nombre="tag" tamano={15} color="#D9483F" />
-                  <Text style={[styles.metaWeb, styles.flex]} numberOfLines={1}>
-                    Precio referencial: {precioTexto(actual.precioReferencia)} · Organiza:{' '}
-                    {actual.organizador.nombre}
-                  </Text>
-                </View>
-              </>
-            )}
-          </View>
-        </Pressable>
-        {esMovil ? (
-          <View style={styles.corazonCarta}>
-            <BotonFavorito eventoId={actual.id} onError={setAviso} />
-          </View>
-        ) : null}
-      </View>
+                </>
+              ) : (
+                <>
+                  <View style={styles.lineaWeb}>
+                    <Icono nombre="pin" tamano={15} color="#D9483F" />
+                    <Text style={[styles.metaWeb, styles.flex]} numberOfLines={1}>
+                      {actual.lugar.nombre} · {actual.lugar.distrito}
+                      {actual.lugar.minutosAPie ? ` · ${actual.lugar.minutosAPie} min a pie` : ''}
+                    </Text>
+                  </View>
+                  <View style={styles.lineaWeb}>
+                    <Icono nombre="cal" tamano={15} color="#D9483F" />
+                    <Text style={[styles.metaWeb, styles.flex]} numberOfLines={1}>
+                      {fechaCorta(actual.fechaInicio).replace(/ \w+$/, '')} ·{' '}
+                      {horaCorta(actual.fechaInicio)}
+                      {actual.fechaFin ? ` – ${horaCorta(actual.fechaFin)}` : ''}
+                    </Text>
+                  </View>
+                  <View style={styles.lineaWeb}>
+                    <Icono nombre="tag" tamano={15} color="#D9483F" />
+                    <Text style={[styles.metaWeb, styles.flex]} numberOfLines={1}>
+                      Precio referencial: {precioTexto(actual.precioReferencia)} · Organiza:{' '}
+                      {actual.organizador.nombre}
+                    </Text>
+                  </View>
+                </>
+              )}
+            </View>
+          </Pressable>
+          {esMovil ? (
+            <View style={styles.corazonCarta}>
+              <BotonFavorito eventoId={actual.id} onError={setAviso} />
+            </View>
+          ) : null}
+        </View>
+      </CartaDeslizable>
     </View>
   ) : null;
 
@@ -501,9 +526,10 @@ export default function ExplorarScreen() {
               contentContainerStyle={styles.filaSemana}
               style={styles.sangria}
             >
-              {deLaSemana.map((evento) => (
+              {deLaSemana.map((evento, i) => (
                 <TarjetaEvento
                   key={evento.id}
+                  indice={i}
                   evento={evento}
                   mini
                   onPress={() => router.push(`/evento/${evento.id}`)}

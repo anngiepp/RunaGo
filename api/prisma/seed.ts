@@ -148,7 +148,7 @@ const eventos: EventoEjemplo[] = [
     hora: 20,
     horas: 3,
     precio: 35,
-    etiquetas: ['rock', 'en vivo'],
+    etiquetas: ['rock', 'envivo'],
     descripcion: 'Tres bandas inventadas tocan sus mejores riffs frente al mar.',
   },
   {
@@ -159,7 +159,7 @@ const eventos: EventoEjemplo[] = [
     hora: 17,
     horas: 5,
     precio: 25,
-    etiquetas: ['rock', 'bandas nuevas'],
+    etiquetas: ['rock', 'bandasnuevas'],
     descripcion: 'Una tarde para descubrir bandas emergentes que todavía no existen.',
   },
   {
@@ -203,7 +203,7 @@ const eventos: EventoEjemplo[] = [
     hora: 20,
     horas: 2,
     precio: 40,
-    etiquetas: ['jazz', 'bossa nova'],
+    etiquetas: ['jazz', 'bossanova'],
     descripcion: 'Jazz y bossa nova a cargo de un cuarteto que solo existe en este seed.',
   },
   {
@@ -236,7 +236,7 @@ const eventos: EventoEjemplo[] = [
     hora: 14,
     horas: 3,
     precio: null,
-    etiquetas: ['hip hop', 'freestyle', 'gratis'],
+    etiquetas: ['hiphop', 'freestyle', 'gratis'],
     descripcion: 'Competencia de freestyle entre MCs inventados. Entrada libre.',
   },
   {
@@ -247,7 +247,7 @@ const eventos: EventoEjemplo[] = [
     hora: 16,
     horas: 2,
     precio: 15,
-    etiquetas: ['hip hop', 'taller'],
+    etiquetas: ['hiphop', 'taller'],
     descripcion: 'Aprende a armar un beat y escribir tus primeras barras.',
   },
   {
@@ -313,7 +313,7 @@ const eventos: EventoEjemplo[] = [
     hora: 21,
     horas: 2,
     precio: 40,
-    etiquetas: ['teatro', 'stand up'],
+    etiquetas: ['teatro', 'standup'],
     descripcion: 'Cinco monologuistas inventados y un micrófono abierto al final.',
   },
   {
@@ -335,7 +335,7 @@ const eventos: EventoEjemplo[] = [
     hora: 19,
     horas: 3,
     precio: 10,
-    etiquetas: ['cine', 'aire libre'],
+    etiquetas: ['cine', 'airelibre'],
     descripcion: 'Película al aire libre. Trae tu manta.',
   },
   {
@@ -368,7 +368,7 @@ const eventos: EventoEjemplo[] = [
     hora: 19,
     horas: 2,
     precio: 50,
-    etiquetas: ['música andina', 'concierto'],
+    etiquetas: ['músicaandina', 'concierto'],
     descripcion: 'Un ensamble imaginario de zampoñas, charango y quena.',
   },
   {
@@ -588,22 +588,44 @@ function fechaLima(dias: number, hora: number) {
   );
 }
 
+// Usuario a partir del correo: "explorador.gratis@runago.test" → "explorador_gratis"
+function usuarioDe(correo: string) {
+  return correo
+    .split('@')[0]
+    .toLowerCase()
+    .replace(/[^a-z0-9]/g, '_')
+    .slice(0, 20);
+}
+
 async function crearAdmin() {
   const contrasenaHash = await bcrypt.hash(admin.contrasena, 10);
   await prisma.usuario.upsert({
     where: { correo: admin.correo },
     update: { contrasenaHash, rol: 'ADMIN' },
-    create: { nombre: 'Administrador', correo: admin.correo, contrasenaHash, rol: 'ADMIN' },
+    create: {
+      nombre: 'Administrador',
+      usuario: usuarioDe(admin.correo),
+      correo: admin.correo,
+      contrasenaHash,
+      rol: 'ADMIN',
+    },
   });
 }
 
 async function crearOrganizador(nombre: string, correo: string) {
   const existente = await prisma.usuario.findUnique({ where: { correo } });
-  if (existente) return existente;
+  // Si ya existía, solo se actualiza el nombre (así se corrigen los nombres viejos)
+  if (existente) return prisma.usuario.update({ where: { id: existente.id }, data: { nombre } });
 
   const contrasena = ORGANIZADOR_PASSWORD || randomBytes(9).toString('base64url');
   const organizador = await prisma.usuario.create({
-    data: { nombre, correo, contrasenaHash: await bcrypt.hash(contrasena, 10), rol: 'ORGANIZADOR' },
+    data: {
+      nombre,
+      usuario: usuarioDe(correo),
+      correo,
+      contrasenaHash: await bcrypt.hash(contrasena, 10),
+      rol: 'ORGANIZADOR',
+    },
   });
 
   if (ORGANIZADOR_PASSWORD) {
@@ -653,7 +675,7 @@ const usuariosDemo = [
     plan: 'ORGANIZADOR_PRO',
   },
   {
-    nombre: 'Admin de prueba',
+    nombre: 'Admin RunaGo',
     correo: 'admin.demo@runago.test',
     rol: 'ADMIN',
     plan: null,
@@ -697,8 +719,20 @@ async function crearUsuariosDemo(organizadoresDelCatalogo: { id: number }[]) {
   for (const demo of usuariosDemo) {
     const usuario = await prisma.usuario.upsert({
       where: { correo: demo.correo },
-      update: { nombre: demo.nombre, rol: demo.rol, contrasenaHash, activo: true },
-      create: { nombre: demo.nombre, correo: demo.correo, rol: demo.rol, contrasenaHash },
+      update: {
+        nombre: demo.nombre,
+        usuario: usuarioDe(demo.correo),
+        rol: demo.rol,
+        contrasenaHash,
+        activo: true,
+      },
+      create: {
+        nombre: demo.nombre,
+        usuario: usuarioDe(demo.correo),
+        correo: demo.correo,
+        rol: demo.rol,
+        contrasenaHash,
+      },
     });
     await dejarPlan(usuario.id, demo.plan);
 
@@ -773,8 +807,8 @@ async function main() {
   revisarRutas();
   await crearAdmin();
   const organizadores = [
-    await crearOrganizador('Colectivo Sonido Lima (prueba)', 'organizador1@runago.test'),
-    await crearOrganizador('Cultura Viva Producciones (prueba)', 'organizador2@runago.test'),
+    await crearOrganizador('Colectivo Sonido Lima', 'organizador1@runago.test'),
+    await crearOrganizador('Cultura Viva Producciones', 'organizador2@runago.test'),
   ];
 
   for (const nombre of categorias) {
@@ -823,20 +857,22 @@ async function main() {
     }
   }
 
-  // Rutas: se actualizan por nombre (o por su nombre anterior) y se vuelven a armar sus eventos
-  for (const ruta of rutas) {
+  // Rutas: se actualizan por nombre (o por su nombre anterior) y se vuelven a armar sus eventos.
+  // Cada una queda a nombre de un organizador, como las que ellos crean desde su panel
+  for (const [i, ruta] of rutas.entries()) {
+    const organizadorId = organizadores[i % 2].id;
     const anterior = ruta.antes
       ? await prisma.ruta.findUnique({ where: { nombre: ruta.antes } })
       : null;
     const guardada = anterior
       ? await prisma.ruta.update({
           where: { id: anterior.id },
-          data: { nombre: ruta.nombre, descripcion: ruta.descripcion },
+          data: { nombre: ruta.nombre, descripcion: ruta.descripcion, organizadorId },
         })
       : await prisma.ruta.upsert({
           where: { nombre: ruta.nombre },
-          update: { descripcion: ruta.descripcion },
-          create: { nombre: ruta.nombre, descripcion: ruta.descripcion },
+          update: { descripcion: ruta.descripcion, organizadorId },
+          create: { nombre: ruta.nombre, descripcion: ruta.descripcion, organizadorId },
         });
     const eventosRuta = await Promise.all(
       ruta.eventos.map((titulo) => prisma.evento.findFirstOrThrow({ where: { titulo } })),

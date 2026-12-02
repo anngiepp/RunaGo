@@ -1,6 +1,15 @@
-import { ImageBackground, StyleSheet, Text, View, type ImageSourcePropType } from 'react-native';
+import {
+  Animated,
+  ImageBackground,
+  Pressable,
+  StyleSheet,
+  Text,
+  View,
+  type ImageSourcePropType,
+} from 'react-native';
 import { estiloDeCategoria } from '@/lib/categorias';
 import { fondoCss, fonts, vertical, vidrio } from '@/theme';
+import { Elevable, Flotante, Pulso } from './Animaciones';
 import { BurbujaSuelta } from './Fondo';
 import fotoCafe from '@/assets/fotos/cafe.jpg';
 import fotoFeria from '@/assets/fotos/feria.jpg';
@@ -189,26 +198,34 @@ function Gota({
   tamano,
   colores,
   style,
+  indice,
 }: {
   tamano: number;
   colores: [string, string];
   style: object;
+  indice: number;
 }) {
   return (
-    <View
-      style={[
-        styles.gota,
-        {
-          width: tamano,
-          height: tamano,
-          borderTopLeftRadius: tamano / 2,
-          borderTopRightRadius: tamano / 2,
-          borderBottomRightRadius: tamano / 2,
-        },
-        vertical(colores[0], colores[1]),
-        style,
-      ]}
-    />
+    <Flotante
+      style={[styles.posicion, style]}
+      amplitud={tamano * 0.18}
+      duracion={2200 + indice * 450}
+      retraso={indice * 300}
+    >
+      <View
+        style={[
+          styles.gota,
+          {
+            width: tamano,
+            height: tamano,
+            borderTopLeftRadius: tamano / 2,
+            borderTopRightRadius: tamano / 2,
+            borderBottomRightRadius: tamano / 2,
+          },
+          vertical(colores[0], colores[1]),
+        ]}
+      />
+    </Flotante>
   );
 }
 
@@ -271,8 +288,20 @@ export function EscenaBienvenida({
           </Text>
         ))}
         {e.pines.map((p, i) => (
-          <Gota key={i} tamano={p.tamano} colores={p.colores} style={{ left: p.x, top: p.y }} />
+          <Gota
+            key={i}
+            indice={i}
+            tamano={p.tamano}
+            colores={p.colores}
+            style={{ left: p.x, top: p.y }}
+          />
         ))}
+        <Pulso
+          style={[
+            styles.onda,
+            { left: e.yo.x, top: e.yo.y, width: 14 * t, height: 14 * t, borderRadius: 7 * t },
+          ]}
+        />
         <View
           style={[
             styles.yo,
@@ -305,33 +334,54 @@ export function EscenaBienvenida({
       >
         © OpenStreetMap contributors
       </Text>
-      {e.fotos.map((f) => {
+      {e.fotos.map((f, i) => {
         const cat = estiloDeCategoria(f.categoria);
         return (
-          <View
+          <Flotante
             key={f.etiqueta}
             style={[styles.foto, { left: f.x - 40, top: f.y, width: f.tamano + 80 }]}
+            amplitud={web ? 12 : 7}
+            deriva={i % 2 ? 4 : -4}
+            giro={i % 2 ? 2 : -2}
+            duracion={4200 + i * 700}
+            retraso={i * 500}
           >
-            <ImageBackground
-              source={f.foto}
-              resizeMode="cover"
-              style={[
-                styles.circuloFoto,
-                {
-                  width: f.tamano,
-                  height: f.tamano,
-                  borderRadius: f.tamano / 2,
-                  borderWidth: web ? 4 : 3,
-                },
-              ]}
-            >
-              <View
-                style={[
-                  styles.brilloFoto,
-                  fondoCss('linear-gradient(180deg, rgba(255,255,255,0.75), rgba(255,255,255,0))'),
-                ]}
-              />
-            </ImageBackground>
+            <Elevable contenedor={styles.centroFoto} inclinacion={i % 2 ? 4 : -4}>
+              {(progreso) => (
+                <Animated.View
+                  style={{
+                    transform: [
+                      {
+                        scale: progreso.interpolate({ inputRange: [0, 1], outputRange: [1, 1.08] }),
+                      },
+                    ],
+                  }}
+                >
+                  <ImageBackground
+                    source={f.foto}
+                    resizeMode="cover"
+                    style={[
+                      styles.circuloFoto,
+                      {
+                        width: f.tamano,
+                        height: f.tamano,
+                        borderRadius: f.tamano / 2,
+                        borderWidth: web ? 4 : 3,
+                      },
+                    ]}
+                  >
+                    <View
+                      style={[
+                        styles.brilloFoto,
+                        fondoCss(
+                          'linear-gradient(180deg, rgba(255,255,255,0.75), rgba(255,255,255,0))',
+                        ),
+                      ]}
+                    />
+                  </ImageBackground>
+                </Animated.View>
+              )}
+            </Elevable>
             <Text
               style={[
                 styles.chip,
@@ -347,23 +397,48 @@ export function EscenaBienvenida({
               {f.etiqueta}
             </Text>
             <Text style={[styles.nota, { fontSize: web ? 12 : 10 }]}>{f.nota}</Text>
-          </View>
+          </Flotante>
         );
       })}
       {e.burbujas.map((b, i) => (
-        <BurbujaSuelta key={i} tamano={b.tamano} style={{ left: b.x, top: b.y, zIndex: 2 }} />
+        <BurbujaSuelta
+          key={i}
+          flotar
+          indice={i}
+          tamano={b.tamano}
+          style={{ left: b.x, top: b.y, zIndex: 2 }}
+        />
       ))}
       {children}
     </View>
   );
 }
 
-export function PastillaPlanes({ texto, style }: { texto: string; style?: object }) {
+export function PastillaPlanes({
+  texto,
+  style,
+  onPress,
+}: {
+  texto: string;
+  style?: object;
+  onPress?: () => void;
+}) {
   return (
-    <View style={[styles.pastilla, vidrio, style]}>
-      <View style={styles.puntoNaranja} />
-      <Text style={styles.textoPastilla}>{texto}</Text>
-    </View>
+    <Pressable
+      onPress={onPress}
+      disabled={!onPress}
+      accessibilityRole={onPress ? 'button' : undefined}
+      style={[styles.pastilla, vidrio, style]}
+    >
+      <View>
+        <Pulso style={styles.ondaNaranja} duracion={1800} />
+        <View style={styles.puntoNaranja} />
+      </View>
+      <Text style={styles.textoPastilla} numberOfLines={1}>
+        {texto}
+      </Text>
+      {onPress ? <Text style={styles.flechaPastilla}>→</Text> : null}
+    </Pressable>
   );
 }
 
@@ -397,12 +472,14 @@ const styles = StyleSheet.create({
     color: '#5A8FB0',
   },
   gota: {
-    position: 'absolute',
     borderWidth: 2.5,
     borderColor: '#FFFFFF',
     transform: [{ rotate: '-45deg' }],
     boxShadow: '0px 5px 10px rgba(0,0,0,0.18)',
   },
+  posicion: { position: 'absolute' },
+  onda: { position: 'absolute', backgroundColor: '#D9483F' },
+  centroFoto: { alignItems: 'center' },
   yo: {
     position: 'absolute',
     backgroundColor: '#D9483F',
@@ -469,7 +546,17 @@ const styles = StyleSheet.create({
     backgroundColor: '#EE8F3A',
     boxShadow: '0px 0px 0px 4px rgba(238,143,58,0.2)',
   },
-  textoPastilla: { fontFamily: fonts.bold, fontSize: 12, color: '#3A2E39' },
+  textoPastilla: { flexShrink: 1, fontFamily: fonts.bold, fontSize: 12, color: '#3A2E39' },
+  flechaPastilla: { fontFamily: fonts.extrabold, fontSize: 13, color: '#E2704F' },
+  ondaNaranja: {
+    position: 'absolute',
+    left: 0,
+    top: 0,
+    width: 8,
+    height: 8,
+    borderRadius: 4,
+    backgroundColor: '#EE8F3A',
+  },
 });
 
 // Foto dentro de una burbuja de vidrio (login y recuperar contraseña)
@@ -488,7 +575,11 @@ export function BurbujaFoto({
 }) {
   const t = tintes[tinte];
   return (
-    <View
+    <Flotante
+      amplitud={Math.max(8, tamano * 0.09)}
+      giro={tamano % 2 ? 2 : -2}
+      duracion={3800 + tamano * 20}
+      retraso={(tamano % 7) * 250}
       style={[
         estilosBurbuja.burbuja,
         { padding: relleno, borderRadius: (tamano + relleno * 2) / 2 },
@@ -505,7 +596,7 @@ export function BurbujaFoto({
         style={{ width: tamano, height: tamano, borderRadius: tamano / 2, overflow: 'hidden' }}
       />
       <View style={estilosBurbuja.reflejo} />
-    </View>
+    </Flotante>
   );
 }
 

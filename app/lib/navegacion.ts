@@ -17,3 +17,12 @@ export function volverAlPanel() {
     router.replace('/panel');
   }
 }
+
+// Desde el formulario de una ruta vuelve a "Mis rutas"
+export function volverAMisRutas() {
+  if (router.canGoBack()) {
+    router.back();
+  } else {
+    router.replace('/organizador/rutas' as never);
+  }
+}

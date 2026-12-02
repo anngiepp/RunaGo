@@ -45,6 +45,7 @@ describe('POST /auth/registro', () => {
 
     const res = await request(app).post('/auth/registro').send({
       nombre: 'Ana Prueba',
+      usuario: '@Ana_Prueba',
       correo: '  Ana@Correo.COM ',
       contrasena: 'clave-segura-123',
       rol: 'EXPLORADOR',
@@ -52,6 +53,7 @@ describe('POST /auth/registro', () => {
 
     expect(res.status).toBe(201);
     expect(res.body.usuario.correo).toBe('ana@correo.com');
+    expect(prismaMock.usuario.create.mock.calls[0][0].data.usuario).toBe('ana_prueba');
     expect(res.body.usuario).not.toHaveProperty('contrasenaHash');
 
     const { data } = prismaMock.usuario.create.mock.calls[0][0];
@@ -60,10 +62,13 @@ describe('POST /auth/registro', () => {
   });
 
   it('responde 409 si el correo ya existe', async () => {
-    prismaMock.usuario.findUnique.mockResolvedValue(usuarioGuardado);
+    prismaMock.usuario.findUnique.mockImplementation(async ({ where }) =>
+      where.correo ? usuarioGuardado : null,
+    );
 
     const res = await request(app).post('/auth/registro').send({
       nombre: 'Ana Prueba',
+      usuario: 'ana_nueva',
       correo: 'ana@correo.com',
       contrasena: 'clave-segura-123',
       rol: 'EXPLORADOR',
@@ -77,6 +82,7 @@ describe('POST /auth/registro', () => {
   it('no permite registrarse como ADMIN', async () => {
     const res = await request(app).post('/auth/registro').send({
       nombre: 'Intruso',
+      usuario: 'intruso',
       correo: 'intruso@correo.com',
       contrasena: 'clave-segura-123',
       rol: 'ADMIN',
@@ -94,7 +100,7 @@ describe('POST /auth/login', () => {
 
     const res = await request(app)
       .post('/auth/login')
-      .send({ correo: 'ANA@correo.com', contrasena: 'clave-segura-123' });
+      .send({ identificador: 'ANA@correo.com', contrasena: 'clave-segura-123' });
 
     expect(res.status).toBe(200);
     expect(typeof res.body.token).toBe('string');
@@ -106,16 +112,16 @@ describe('POST /auth/login', () => {
     prismaMock.usuario.findUnique.mockResolvedValueOnce(usuarioGuardado);
     const malaClave = await request(app)
       .post('/auth/login')
-      .send({ correo: 'ana@correo.com', contrasena: 'otra-clave' });
+      .send({ identificador: 'ana@correo.com', contrasena: 'otra-clave' });
 
     prismaMock.usuario.findUnique.mockResolvedValueOnce(null);
     const sinCuenta = await request(app)
       .post('/auth/login')
-      .send({ correo: 'nadie@correo.com', contrasena: 'otra-clave' });
+      .send({ identificador: 'nadie@correo.com', contrasena: 'otra-clave' });
 
     expect(malaClave.status).toBe(401);
     expect(sinCuenta.status).toBe(401);
-    expect(malaClave.body.error).toBe('Correo o contraseña incorrectos');
+    expect(malaClave.body.error).toBe('Usuario, correo o contraseña incorrectos');
     expect(sinCuenta.body.error).toBe(malaClave.body.error);
   });
 });

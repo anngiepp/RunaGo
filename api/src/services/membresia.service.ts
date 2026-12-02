@@ -14,6 +14,12 @@ async function membresiaActiva(usuarioId: number) {
   });
 }
 
+// Básico y Pro de organizador: tienen sugerencias automáticas para armar rutas
+export async function tienePlanPagado(usuarioId: number) {
+  const activa = await membresiaActiva(usuarioId);
+  return activa?.plan === 'ORGANIZADOR_BASICO' || activa?.plan === 'ORGANIZADOR_PRO';
+}
+
 // Explorador: eventos próximos en su plan. Organizador: eventos que creó este mes
 async function contarUso(usuarioId: number, rol: Rol) {
   if (rol === 'ORGANIZADOR') {

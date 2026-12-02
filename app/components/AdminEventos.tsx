@@ -15,6 +15,7 @@ import { Insignia } from './Insignia';
 import { PortadaEvento } from './PortadaEvento';
 import { Segmentado } from './Segmentado';
 import { Titulo } from './Titulo';
+import { Aparecer } from './Animaciones';
 
 type Filtro = 'todos' | 'visibles' | 'ocultos';
 
@@ -131,10 +132,11 @@ export function AdminEventos() {
         ) : visibles.length === 0 ? (
           <Text style={[estilosTabla.celdaSuave, styles.vacio]}>No hay eventos con esos filtros.</Text>
         ) : (
-          visibles.map((evento) => {
+          visibles.map((evento, i) => {
             const visible = evento.estado === 'PUBLICADO';
             return (
-              <View key={evento.id} style={estilosTabla.fila}>
+              <Aparecer key={evento.id} visible retraso={Math.min(i, 12) * 40}>
+              <View style={estilosTabla.fila}>
                 <View style={styles.colEvento}>
                   {evento.imagenUrl ? (
                     <Image source={{ uri: evento.imagenUrl }} style={styles.foto} />
@@ -180,6 +182,7 @@ export function AdminEventos() {
                   />
                 </View>
               </View>
+              </Aparecer>
             );
           })
         )}

@@ -5,11 +5,13 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 const prismaMock = vi.hoisted(() => ({
   usuario: { findUnique: vi.fn() },
   evento: { findMany: vi.fn() },
-  favorito: { findMany: vi.fn(), upsert: vi.fn(), count: vi.fn() },
+  favorito: { findMany: vi.fn(), upsert: vi.fn(), count: vi.fn(), updateMany: vi.fn() },
   membresia: { findFirst: vi.fn() },
   interesUsuario: { findMany: vi.fn() },
   ruta: { findMany: vi.fn(), findFirst: vi.fn(), update: vi.fn() },
   rutaGuardada: { findMany: vi.fn(), upsert: vi.fn(), deleteMany: vi.fn() },
+  rutaEnPlan: { findUnique: vi.fn(), findMany: vi.fn(), upsert: vi.fn(), deleteMany: vi.fn() },
+  rutaEvento: { findMany: vi.fn() },
   $transaction: vi.fn(),
 }));
 
@@ -96,6 +98,8 @@ beforeEach(() => {
   prismaMock.rutaGuardada.findMany.mockResolvedValue([]);
   prismaMock.favorito.findMany.mockResolvedValue([]);
   prismaMock.$transaction.mockResolvedValue([]);
+  prismaMock.rutaEnPlan.findUnique.mockResolvedValue(null);
+  prismaMock.rutaEnPlan.upsert.mockResolvedValue({});
 });
 
 describe('GET /routes/popular', () => {
@@ -118,6 +122,7 @@ describe('GET /routes/popular', () => {
       categoria: { id: 1, nombre: 'Teatro' },
       fechaInicio: expect.any(String),
       distrito: 'Barranco',
+      imagenUrl: null,
     });
     expect(prismaMock.ruta.findMany.mock.calls[0][0].where).toEqual({ activa: true });
   });
@@ -467,6 +472,19 @@ describe('POST /routes/:id/plan', () => {
     expect(prismaMock.$transaction).not.toHaveBeenCalled();
   });
 
+  it('recuerda que la ruta está en el plan aunque todos sus eventos ya estuvieran', async () => {
+    prismaMock.ruta.findFirst.mockResolvedValue(crearRuta(4, { eventos: [crearEvento(1)] }));
+    prismaMock.favorito.findMany.mockResolvedValue([{ eventoId: 1 }]);
+
+    await request(app).post('/routes/4/plan').set(conToken);
+
+    expect(prismaMock.rutaEnPlan.upsert).toHaveBeenCalledWith({
+      where: { usuarioId_rutaId: { usuarioId: 7, rutaId: 4 } },
+      update: {},
+      create: { usuarioId: 7, rutaId: 4 },
+    });
+  });
+
   it('responde 409 si la ruta ya no tiene eventos próximos', async () => {
     prismaMock.ruta.findFirst.mockResolvedValue(crearRuta(4, { eventos: [] }));
 
@@ -474,5 +492,31 @@ describe('POST /routes/:id/plan', () => {
 
     expect(res.status).toBe(409);
     expect(res.body.error).toBe('Esta ruta ya no tiene eventos próximos');
+  });
+});
+
+describe('DELETE /routes/:id/plan', () => {
+  it('saca del plan sus eventos, menos los de otra ruta que sigue en el plan', async () => {
+    prismaMock.rutaEvento.findMany
+      .mockResolvedValueOnce([{ eventoId: 1 }, { eventoId: 2 }]) // de esta ruta
+      .mockResolvedValueOnce([{ eventoId: 2 }]); // de otras rutas en el plan
+    prismaMock.$transaction.mockResolvedValue([{ count: 1 }, { count: 1 }]);
+
+    const res = await request(app).delete('/routes/4/plan').set(conToken);
+
+    expect(res.status).toBe(200);
+    expect(res.body).toMatchObject({ rutaId: 4, quitados: 1 });
+    expect(prismaMock.favorito.updateMany).toHaveBeenCalledWith({
+      where: { usuarioId: 7, eventoId: { in: [1] }, enPlan: true },
+      data: { enPlan: false },
+    });
+    expect(prismaMock.rutaEnPlan.deleteMany).toHaveBeenCalledWith({
+      where: { usuarioId: 7, rutaId: 4 },
+    });
+  });
+
+  it('pide sesión', async () => {
+    const res = await request(app).delete('/routes/4/plan');
+    expect(res.status).toBe(401);
   });
 });

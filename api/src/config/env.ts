@@ -17,6 +17,20 @@ const envSchema = z.object({
     .string({ error: 'JWT_SECRET es obligatoria' })
     .min(32, 'JWT_SECRET debe tener al menos 32 caracteres'),
   JWT_EXPIRES_IN: z.string().default('7d'),
+  // Client ID de Google (web y Android, separados por coma). Opcional: sin él no hay acceso con Google
+  GOOGLE_CLIENT_IDS: z
+    .string()
+    .default('')
+    .transform((valor) =>
+      valor
+        .split(',')
+        .map((id) => id.trim())
+        .filter(Boolean),
+    ),
+  // Supabase Storage para las fotos. Solo en la API: la clave service_role nunca va en la app
+  SUPABASE_URL: z.string().default(''),
+  SUPABASE_SERVICE_ROLE_KEY: z.string().default(''),
+  SUPABASE_BUCKET: z.string().default('fotos-eventos'),
 });
 
 const result = envSchema.safeParse(process.env);

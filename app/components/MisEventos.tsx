@@ -15,11 +15,12 @@ import { Button } from './Button';
 import { Cargando } from './Cargando';
 import { Icono } from './Icono';
 import { Insignia } from './Insignia';
-import { EtiquetaOrganizador, NavOrganizador } from './NavOrganizador';
+import { EtiquetaOrganizador, NavOrganizador, SalirDiscreto } from './NavOrganizador';
 import { PortadaEvento } from './PortadaEvento';
 import { Screen } from './Screen';
 import { Segmentado } from './Segmentado';
 import { Titulo } from './Titulo';
+import { Aparecer } from './Animaciones';
 
 type Filtro = 'todos' | 'publicados' | 'ocultos';
 
@@ -172,8 +173,9 @@ export function MisEventos() {
 
   const lista = esMovil ? (
     <View style={styles.lista}>
-      {visibles.map((evento) => (
-        <View key={evento.id} style={[styles.tarjeta, vidrio]}>
+      {visibles.map((evento, i) => (
+        <Aparecer key={evento.id} visible retraso={Math.min(i, 10) * 60}>
+        <View style={[styles.tarjeta, vidrio]}>
           <View style={styles.filaTarjeta}>
             <Foto evento={evento} tamano={68} />
             <View style={styles.flex}>
@@ -195,6 +197,7 @@ export function MisEventos() {
           </View>
           {acciones(evento)}
         </View>
+        </Aparecer>
       ))}
     </View>
   ) : (
@@ -206,10 +209,11 @@ export function MisEventos() {
         <Text style={[styles.columna, styles.colAcciones]}>ACCIONES</Text>
       </View>
       <View style={styles.lista}>
-        {visibles.map((evento) => {
+        {visibles.map((evento, i) => {
           const paso = new Date(evento.fechaInicio) < new Date();
           return (
-            <View key={evento.id} style={[styles.fila, vidrio]}>
+            <Aparecer key={evento.id} visible retraso={Math.min(i, 10) * 60}>
+            <View style={[styles.fila, vidrio]}>
               <View style={[styles.colEvento, styles.filaTarjeta]}>
                 <Foto evento={evento} tamano={70} />
                 <View style={styles.flex}>
@@ -231,6 +235,7 @@ export function MisEventos() {
               </View>
               <View style={styles.colAcciones}>{acciones(evento)}</View>
             </View>
+            </Aparecer>
           );
         })}
       </View>
@@ -243,7 +248,10 @@ export function MisEventos() {
         {esMovil ? (
           <View style={styles.cabeceraMovil}>
             <EtiquetaOrganizador />
-            <AvatarManzana tamano={48} />
+            <View style={styles.accionesCabecera}>
+              <SalirDiscreto />
+              <AvatarManzana tamano={48} />
+            </View>
           </View>
         ) : null}
         <View style={styles.filaTitulo}>
@@ -355,6 +363,7 @@ const styles = StyleSheet.create({
   contenidoMovil: { paddingHorizontal: 18, paddingTop: 18, gap: 14 },
   contenidoWeb: { paddingHorizontal: 56, paddingBottom: 40, gap: 22 },
   cabeceraMovil: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  accionesCabecera: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   filaTitulo: { flexDirection: 'row', alignItems: 'flex-end', gap: 16 },
   subtitulo: { fontFamily: fonts.semibold, fontSize: 15, color: '#7A6874', marginTop: 6 },
   plan: { borderRadius: 26, padding: 16, gap: 10 },
