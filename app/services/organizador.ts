@@ -1,5 +1,5 @@
 import { api } from '@/lib/api';
-import type { DatosEvento, EventoOrganizador } from '@/types';
+import type { DatosEvento, DatosRuta, EventoOrganizador, MiRuta, MiRutaEditable } from '@/types';
 
 const noEncontrado = { 404: 'No encontramos ese evento' };
 
@@ -44,4 +44,36 @@ export async function subirFoto(uri: string, tipo: string) {
     archivo: { contenido, tipo },
   });
   return datos.url;
+}
+
+// Rutas del organizador: recorridos con sus eventos para impulsarlos
+export async function listarMisRutas() {
+  const datos = await api<{ rutas: MiRuta[] }>('/organizer/routes');
+  return datos.rutas;
+}
+
+export async function obtenerMiRuta(id: number) {
+  const datos = await api<{ ruta: MiRutaEditable }>(`/organizer/routes/${id}`, {
+    mensajes: { 404: 'No encontramos esa ruta' },
+  });
+  return datos.ruta;
+}
+
+export async function crearRuta(ruta: DatosRuta) {
+  await api('/organizer/routes', { method: 'POST', body: ruta });
+}
+
+export async function actualizarRuta(id: number, ruta: DatosRuta) {
+  await api(`/organizer/routes/${id}`, {
+    method: 'PUT',
+    body: ruta,
+    mensajes: { 404: 'No encontramos esa ruta' },
+  });
+}
+
+export async function eliminarRuta(id: number) {
+  await api(`/organizer/routes/${id}`, {
+    method: 'DELETE',
+    mensajes: { 404: 'No encontramos esa ruta' },
+  });
 }

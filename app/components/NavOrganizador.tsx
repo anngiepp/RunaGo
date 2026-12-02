@@ -10,7 +10,7 @@ import { Brillo } from './Brillo';
 import { Icono } from './Icono';
 import { Logo } from './Logo';
 
-export type SeccionOrganizador = 'eventos' | 'crear' | 'membresia';
+export type SeccionOrganizador = 'eventos' | 'crear' | 'rutas' | 'membresia';
 
 const items: {
   clave: SeccionOrganizador;
@@ -32,6 +32,13 @@ const items: {
     tituloWeb: 'Crear evento',
     icono: 'plus',
     ruta: '/organizador/nuevo',
+  },
+  {
+    clave: 'rutas',
+    titulo: 'Rutas',
+    tituloWeb: 'Mis rutas',
+    icono: 'route',
+    ruta: '/organizador/rutas',
   },
   {
     clave: 'membresia',
