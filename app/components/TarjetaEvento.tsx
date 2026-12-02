@@ -3,6 +3,7 @@ import { hoyEnLima } from '@/lib/fechasBusqueda';
 import { fechaCorta, horaCorta, precioReferencial } from '@/lib/formato';
 import { fonts, vidrio } from '@/theme';
 import type { Evento } from '@/types';
+import { TarjetaViva } from './Animaciones';
 import { BotonFavorito } from './BotonFavorito';
 import { Icono } from './Icono';
 import { Insignia } from './Insignia';
@@ -20,16 +21,18 @@ type Props = {
   altoFoto?: number;
   pasado?: boolean;
   chica?: boolean;
+  indice?: number; // posición en la lista: las tarjetas entran una tras otra
 };
 
 // Tarjeta de evento de las vistas: de vidrio, foto redondeada, etiqueta de categoría y corazón
-export function TarjetaEvento({ evento, onPress, onErrorFavorito, style, motivo, compacta = false, mini = false, distancia, altoFoto = 150, pasado = false, chica = false }: Props) {
+export function TarjetaEvento({ evento, onPress, onErrorFavorito, style, motivo, compacta = false, mini = false, distancia, altoFoto = 150, pasado = false, chica = false, indice = 0 }: Props) {
   const esHoy = hoyEnLima(new Date(evento.fechaInicio)) === hoyEnLima();
   const lugar = distancia ? `${evento.lugar.distrito} · ${distancia}` : evento.lugar.distrito;
 
   if (mini) {
     return (
-      <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={`Ver ${evento.titulo}`} style={[styles.mini, vidrio, style]}>
+      <TarjetaViva style={style} indice={indice}>
+      <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={`Ver ${evento.titulo}`} style={[styles.mini, vidrio, styles.llenar]}>
         <PortadaEvento imagenUrl={evento.imagenUrl} categoria={evento.categoria.nombre} style={styles.fotoMini} tamanoIcono={24} />
         <View style={styles.datosMini}>
           <Insignia texto={evento.categoria.nombre} chica />
@@ -37,13 +40,15 @@ export function TarjetaEvento({ evento, onPress, onErrorFavorito, style, motivo,
           <Text style={styles.meta} numberOfLines={1}>{fechaCorta(evento.fechaInicio).replace(/ \w+$/, '')} · {evento.lugar.distrito}</Text>
         </View>
       </Pressable>
+      </TarjetaViva>
     );
   }
 
   if (compacta) {
     return (
       // El corazón va al lado del Pressable y no dentro: en web no puede haber un botón dentro de otro
-      <View style={[styles.fila, vidrio, style]}>
+      <TarjetaViva style={style} indice={indice}>
+      <View style={[styles.fila, vidrio, styles.llenar]}>
         <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={`Ver ${evento.titulo}`} style={styles.filaToque}>
           <PortadaEvento imagenUrl={evento.imagenUrl} categoria={evento.categoria.nombre} style={styles.miniatura} tamanoIcono={26} />
           <View style={styles.flex}>
@@ -67,11 +72,13 @@ export function TarjetaEvento({ evento, onPress, onErrorFavorito, style, motivo,
           <BotonFavorito eventoId={evento.id} onError={onErrorFavorito} />
         </View>
       </View>
+      </TarjetaViva>
     );
   }
 
   return (
-    <View style={[styles.tarjeta, vidrio, pasado && styles.pasado, style]}>
+    <TarjetaViva style={style} indice={indice}>
+    <View style={[styles.tarjeta, vidrio, pasado && styles.pasado, styles.llenar]}>
       <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={`Ver ${evento.titulo}`} style={({ pressed }) => pressed && styles.presionada}>
         <PortadaEvento imagenUrl={evento.imagenUrl} categoria={evento.categoria.nombre} style={{ height: altoFoto }} />
         {pasado ? (
@@ -106,10 +113,12 @@ export function TarjetaEvento({ evento, onPress, onErrorFavorito, style, motivo,
         <BotonFavorito eventoId={evento.id} tamano={chica ? 32 : 34} onError={onErrorFavorito} />
       </View>
     </View>
+    </TarjetaViva>
   );
 }
 
 const styles = StyleSheet.create({
+  llenar: { flexGrow: 1 },
   flex: { flex: 1, minWidth: 0 },
   tarjeta: { borderRadius: 24, overflow: 'hidden' },
   presionada: { opacity: 0.88 },

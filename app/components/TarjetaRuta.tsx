@@ -2,6 +2,7 @@ import { Pressable, StyleProp, StyleSheet, Text, View, ViewStyle } from 'react-n
 import { fechaCorta } from '@/lib/formato';
 import { fonts, vidrio } from '@/theme';
 import type { TipoRuta } from '@/types';
+import { TarjetaViva } from './Animaciones';
 import { Icono } from './Icono';
 import { Insignia } from './Insignia';
 import { PortadaEvento } from './PortadaEvento';
@@ -30,6 +31,7 @@ type Props = {
   style?: StyleProp<ViewStyle>;
   compacta?: boolean; // fila con una foto (las rutas que siguen en el celular)
   altoFotos?: number;
+  indice?: number; // posición en la lista: las tarjetas entran una tras otra
 };
 
 // Etiqueta "Un día" (turquesa con sol) o "Semana" (lila con calendario)
@@ -62,6 +64,7 @@ export function TarjetaRuta({
   onPress,
   style,
   compacta = false,
+  indice = 0,
   altoFotos = 150,
 }: Props) {
   const fotos = paradas.slice(0, 3);
@@ -89,7 +92,8 @@ export function TarjetaRuta({
 
   if (compacta) {
     return (
-      <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={`Ver ruta ${nombre}`} style={[styles.fila, vidrio, style]}>
+      <TarjetaViva style={style} indice={indice}>
+      <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={`Ver ruta ${nombre}`} style={[styles.fila, vidrio, styles.llenar]}>
         <PortadaEvento imagenUrl={fotos[0]?.imagenUrl ?? null} categoria={fotos[0]?.categoria?.nombre ?? ''} style={styles.fotoFila} tamanoIcono={28} />
         <View style={styles.flex}>
           <EtiquetaDuracion tipo={tipo} />
@@ -98,11 +102,13 @@ export function TarjetaRuta({
         </View>
         {esGuardada !== undefined ? <Marcador guardada={esGuardada} /> : null}
       </Pressable>
+      </TarjetaViva>
     );
   }
 
   return (
-    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={`Ver ruta ${nombre}`} style={({ pressed }) => [styles.tarjeta, vidrio, style, pressed && styles.presionada]}>
+    <TarjetaViva style={style} indice={indice}>
+    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={`Ver ruta ${nombre}`} style={({ pressed }) => [styles.tarjeta, vidrio, styles.llenar, pressed && styles.presionada]}>
       <View style={[styles.collage, { height: altoFotos }]}>
         <PortadaEvento imagenUrl={fotos[0]?.imagenUrl ?? null} categoria={fotos[0]?.categoria?.nombre ?? ''} style={styles.fotoGrande} tamanoIcono={36} />
         {fotos.length > 1 ? (
@@ -133,10 +139,12 @@ export function TarjetaRuta({
         {datos}
       </View>
     </Pressable>
+    </TarjetaViva>
   );
 }
 
 const styles = StyleSheet.create({
+  llenar: { flexGrow: 1 },
   flex: { flex: 1, minWidth: 0 },
   tarjeta: { borderRadius: 24, overflow: 'hidden' },
   presionada: { opacity: 0.9 },

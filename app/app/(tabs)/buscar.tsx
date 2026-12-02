@@ -367,9 +367,10 @@ export default function BuscarScreen() {
         ) : null}
         {estado ?? (
           <View style={[styles.lista, cargando && styles.actualizando]}>
-            {eventos.map((evento) => (
+            {eventos.map((evento, i) => (
               <TarjetaEvento
                 key={evento.id}
+                indice={i}
                 evento={evento}
                 compacta
                 onPress={() => verDetalle(evento.id)}
@@ -532,9 +533,10 @@ export default function BuscarScreen() {
           {errorFavorito ? <Alerta mensaje={errorFavorito} /> : null}
           {estado ?? (
             <View style={[styles.grilla, cargando && styles.actualizando]}>
-              {eventos.map((evento) => (
+              {eventos.map((evento, i) => (
                 <TarjetaEvento
                   key={evento.id}
+                  indice={i}
                   evento={evento}
                   style={{ width: anchoTarjeta }}
                   onPress={() => verDetalle(evento.id)}

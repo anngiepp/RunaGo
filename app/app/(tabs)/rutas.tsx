@@ -147,6 +147,7 @@ function CercaDeTi({ onVerPopulares }: { onVerPopulares: () => void }) {
       {rutas.map((ruta, i) => (
         <TarjetaRuta
           style={anchoTarjeta}
+          indice={i}
           compacta={compacta(i)}
           key={`${ruta.nombre}-${i}`}
           nombre={ruta.nombre}
@@ -238,6 +239,7 @@ function Populares() {
       {datos.rutas.map((ruta, i) => (
         <TarjetaRuta
           style={anchoTarjeta}
+          indice={i}
           compacta={compacta(i)}
           key={ruta.id}
           nombre={ruta.nombre}
@@ -317,6 +319,7 @@ function Guardadas({ onVerPopulares }: { onVerPopulares: () => void }) {
       {rutas.map((ruta, i) => (
         <TarjetaRuta
           style={anchoTarjeta}
+          indice={i}
           compacta={compacta(i)}
           key={ruta.id}
           nombre={ruta.nombre}

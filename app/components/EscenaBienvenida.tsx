@@ -575,7 +575,11 @@ export function BurbujaFoto({
 }) {
   const t = tintes[tinte];
   return (
-    <View
+    <Flotante
+      amplitud={Math.max(8, tamano * 0.09)}
+      giro={tamano % 2 ? 2 : -2}
+      duracion={3800 + tamano * 20}
+      retraso={(tamano % 7) * 250}
       style={[
         estilosBurbuja.burbuja,
         { padding: relleno, borderRadius: (tamano + relleno * 2) / 2 },
@@ -592,7 +596,7 @@ export function BurbujaFoto({
         style={{ width: tamano, height: tamano, borderRadius: tamano / 2, overflow: 'hidden' }}
       />
       <View style={estilosBurbuja.reflejo} />
-    </View>
+    </Flotante>
   );
 }
 

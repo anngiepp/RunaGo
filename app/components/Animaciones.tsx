@@ -107,11 +107,14 @@ export function Pulso({
 export function Aparecer({
   visible,
   retraso = 0,
+  soloOpacidad = false,
   children,
   style,
 }: {
   visible: boolean;
   retraso?: number;
+  // Sin moverse: solo se aclara (para pantallas enteras, así no afecta a lo que va fijo)
+  soloOpacidad?: boolean;
   children: ReactNode;
   style?: StyleProp<ViewStyle>;
 }) {
@@ -133,10 +136,12 @@ export function Aparecer({
         style,
         {
           opacity: v.interpolate({ inputRange: [0, 0.6, 1], outputRange: [0, 1, 1] }),
-          transform: [
-            { translateY: v.interpolate({ inputRange: [0, 1], outputRange: [36, 0] }) },
-            { scale: v.interpolate({ inputRange: [0, 1], outputRange: [0.94, 1] }) },
-          ],
+          transform: soloOpacidad
+            ? undefined
+            : [
+                { translateY: v.interpolate({ inputRange: [0, 1], outputRange: [36, 0] }) },
+                { scale: v.interpolate({ inputRange: [0, 1], outputRange: [0.94, 1] }) },
+              ],
         },
       ]}
     >
@@ -203,3 +208,25 @@ export function Elevable({
     </Pressable>
   );
 }
+
+// Tarjeta de lista: entra subiendo (escalonada según su posición) y se levanta al pasar el mouse.
+// El estilo de tamaño (ancho, flex, márgenes) va en "style"; la tarjeta de adentro lo llena
+export function TarjetaViva({
+  children,
+  style,
+  indice = 0,
+}: {
+  children: ReactNode;
+  style?: StyleProp<ViewStyle>;
+  indice?: number;
+}) {
+  return (
+    <Aparecer visible retraso={Math.min(indice, 10) * 70} style={style}>
+      <Elevable inclinacion={indice % 2 ? 0.8 : -0.8} contenedor={llenar} style={llenar}>
+        {() => children}
+      </Elevable>
+    </Aparecer>
+  );
+}
+
+const llenar: ViewStyle = { flexGrow: 1 };

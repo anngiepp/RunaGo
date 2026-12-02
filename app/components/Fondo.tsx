@@ -111,8 +111,12 @@ export function Fondo({ tono, burbujas }: Props) {
         </Svg>
       )}
       {lista.map((b, i) => (
-        <View
+        <Flotante
           key={i}
+          amplitud={Math.max(10, b.tamano * 0.25)}
+          deriva={i % 2 ? 8 : -8}
+          duracion={3400 + b.tamano * 25}
+          retraso={i * 700}
           style={[
             styles.burbuja,
             { width: b.tamano, height: b.tamano, borderRadius: b.tamano / 2, left: b.x, top: b.y },
@@ -130,12 +134,12 @@ export function Fondo({ tono, burbujas }: Props) {
 export function BurbujaSuelta({
   tamano,
   style,
-  flotar = false,
-  indice = 0,
+  flotar = true,
+  indice,
 }: {
   tamano: number;
   style?: object;
-  // Si flota, sube y baja despacio; las chicas se mueven más rápido que las grandes
+  // Flota (sube y baja despacio) salvo que se pida lo contrario; las chicas van más rápido
   flotar?: boolean;
   indice?: number;
 }) {
@@ -153,9 +157,9 @@ export function BurbujaSuelta({
       pointerEvents="none"
       style={estilo}
       amplitud={Math.max(10, tamano * 0.3)}
-      deriva={indice % 2 ? 8 : -8}
+      deriva={(indice ?? tamano) % 2 ? 8 : -8}
       duracion={3000 + tamano * 30}
-      retraso={indice * 600}
+      retraso={(indice ?? tamano % 5) * 600}
     />
   );
 }
