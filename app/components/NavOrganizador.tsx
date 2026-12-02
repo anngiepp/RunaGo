@@ -60,6 +60,21 @@ export function EtiquetaOrganizador({ style }: { style?: StyleProp<ViewStyle> })
   );
 }
 
+// Botón chico para cerrar sesión (arriba, en el celular)
+export function SalirDiscreto() {
+  const { cerrarSesion } = useAuth();
+  return (
+    <Pressable
+      onPress={cerrarSesion}
+      accessibilityRole="button"
+      accessibilityLabel="Cerrar sesión"
+      style={[styles.salirDiscreto, vidrio]}
+    >
+      <Icono nombre="logout" tamano={17} color="#C23A33" />
+    </Pressable>
+  );
+}
+
 // Navegación del organizador: barra de orbes abajo en el celular y barra de vidrio arriba en web
 export function NavOrganizador({ activa }: { activa?: SeccionOrganizador }) {
   const esMovil = useEsMovil();
@@ -108,10 +123,6 @@ export function NavOrganizador({ activa }: { activa?: SeccionOrganizador }) {
               </Pressable>
             ),
           )}
-          <Pressable onPress={cerrarSesion} accessibilityRole="button" style={styles.pestana}>
-            <Orbe icono="logout" activo={false} />
-            <Text style={styles.textoPestana}>Salir</Text>
-          </Pressable>
         </View>
       </View>
     );
@@ -215,6 +226,13 @@ const styles = StyleSheet.create({
     borderRadius: 30,
   },
   centrada: { alignSelf: 'center' },
+  salirDiscreto: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   marca: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   centro: { flex: 1, alignItems: 'center' },
   grupo: {

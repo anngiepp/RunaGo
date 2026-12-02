@@ -15,7 +15,7 @@ import { Button } from './Button';
 import { Cargando } from './Cargando';
 import { Icono } from './Icono';
 import { Insignia } from './Insignia';
-import { EtiquetaOrganizador, NavOrganizador } from './NavOrganizador';
+import { EtiquetaOrganizador, NavOrganizador, SalirDiscreto } from './NavOrganizador';
 import { PortadaEvento } from './PortadaEvento';
 import { Screen } from './Screen';
 import { Segmentado } from './Segmentado';
@@ -248,7 +248,10 @@ export function MisEventos() {
         {esMovil ? (
           <View style={styles.cabeceraMovil}>
             <EtiquetaOrganizador />
-            <AvatarManzana tamano={48} />
+            <View style={styles.accionesCabecera}>
+              <SalirDiscreto />
+              <AvatarManzana tamano={48} />
+            </View>
           </View>
         ) : null}
         <View style={styles.filaTitulo}>
@@ -360,6 +363,7 @@ const styles = StyleSheet.create({
   contenidoMovil: { paddingHorizontal: 18, paddingTop: 18, gap: 14 },
   contenidoWeb: { paddingHorizontal: 56, paddingBottom: 40, gap: 22 },
   cabeceraMovil: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  accionesCabecera: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   filaTitulo: { flexDirection: 'row', alignItems: 'flex-end', gap: 16 },
   subtitulo: { fontFamily: fonts.semibold, fontSize: 15, color: '#7A6874', marginTop: 6 },
   plan: { borderRadius: 26, padding: 16, gap: 10 },

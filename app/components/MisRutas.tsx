@@ -10,7 +10,8 @@ import { Brillo } from './Brillo';
 import { Button } from './Button';
 import { Cargando } from './Cargando';
 import { Icono } from './Icono';
-import { NavOrganizador } from './NavOrganizador';
+import { AvatarManzana } from './AvatarManzana';
+import { EtiquetaOrganizador, NavOrganizador, SalirDiscreto } from './NavOrganizador';
 import { PortadaEvento } from './PortadaEvento';
 import { Screen } from './Screen';
 import { EtiquetaDuracion } from './TarjetaRuta';
@@ -156,15 +157,33 @@ export function MisRutas() {
         anchoMaximo={esMovil ? undefined : 1440}
         estiloContenido={esMovil ? styles.contenidoMovil : styles.contenidoWeb}
       >
-        <View style={[styles.cabecera, esMovil && styles.cabeceraMovil]}>
+        {esMovil ? (
+          <View style={styles.barraMovil}>
+            <EtiquetaOrganizador />
+            <View style={styles.accionesCabecera}>
+              <SalirDiscreto />
+              <AvatarManzana tamano={48} />
+            </View>
+          </View>
+        ) : null}
+        <View style={styles.cabecera}>
           <View style={styles.flex}>
-            <Titulo texto="Mis" acento="rutas" color="lila" tamano={esMovil ? 28 : 44} />
-            <Text style={styles.intro}>
-              Arma recorridos con tus eventos para que más gente los viva uno tras otro. Salen en
-              Rutas → De organizadores, con tu nombre.
+            <Titulo texto="Mis" acento="rutas" color="lila" tamano={esMovil ? 30 : 44} />
+            <Text style={[styles.intro, esMovil && styles.introMovil]}>
+              {esMovil
+                ? 'Junta tus eventos en recorridos para que más gente los viva.'
+                : 'Arma recorridos con tus eventos para que más gente los viva uno tras otro. Salen en Rutas → De organizadores, con tu nombre.'}
             </Text>
           </View>
-          <Button titulo="Crear ruta" iconoIzquierda="plus" onPress={crear} />
+          {/* Sin rutas, el botón grande está en el mensaje de abajo */}
+          {rutas.length > 0 ? (
+            <Button
+              titulo={esMovil ? 'Crear' : 'Crear ruta'}
+              tamano={esMovil ? 'sm' : undefined}
+              iconoIzquierda="plus"
+              onPress={crear}
+            />
+          ) : null}
         </View>
 
         {exito ? <Alerta tipo="exito" mensaje={exito} /> : null}
@@ -210,7 +229,9 @@ const styles = StyleSheet.create({
   contenidoMovil: { paddingHorizontal: 18, paddingTop: 18, paddingBottom: 120, gap: 14 },
   contenidoWeb: { paddingHorizontal: 56, paddingBottom: 40, gap: 22 },
   cabecera: { flexDirection: 'row', alignItems: 'flex-end', gap: 20 },
-  cabeceraMovil: { flexDirection: 'column', alignItems: 'stretch', gap: 12 },
+  barraMovil: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  accionesCabecera: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  introMovil: { fontSize: 13, lineHeight: 19 },
   intro: {
     fontFamily: fonts.semibold,
     fontSize: 14,

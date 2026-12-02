@@ -81,6 +81,9 @@ function Navegacion() {
       <Stack.Protected guard={esOrganizador}>
         <Stack.Screen name="organizador/nuevo" options={{ title: 'Nuevo evento' }} />
         <Stack.Screen name="organizador/[id]" options={{ title: 'Editar evento' }} />
+        <Stack.Screen name="organizador/rutas" />
+        <Stack.Screen name="organizador/ruta/nueva" />
+        <Stack.Screen name="organizador/ruta/[id]" />
       </Stack.Protected>
       <Stack.Protected guard={(esExplorador && !necesitaIntereses) || esOrganizador}>
         <Stack.Screen name="membresia" options={{ title: 'Membresía' }} />
