@@ -4,7 +4,6 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import {
   Alerta,
-  AvatarManzana,
   Brillo,
   Button,
   Checkbox,
@@ -17,7 +16,7 @@ import {
 } from '@/components';
 import { BotonGoogle, SeparadorO, googleDisponible } from '@/components/BotonGoogle';
 import { BurbujaFoto, fotos } from '@/components/EscenaBienvenida';
-import { BloqueEscalado, EscenaEscalada } from '@/components/EscenaEscalada';
+import { EscenaEscalada } from '@/components/EscenaEscalada';
 import { useEscalaEscena } from '@/hooks/useEscalaEscena';
 import { BurbujaSuelta } from '@/components/Fondo';
 import { useAuth } from '@/context/AuthContext';
@@ -72,10 +71,8 @@ function validar(
 const ALTO_TITULO = 130;
 
 export default function RegistroScreen() {
-  // Si la pantalla es baja, se achica el carnet (celular) o el lienzo con burbujas y formulario (web)
+  // En web, si la pantalla es baja, se achica el lienzo con burbujas y formulario
   const { width } = useVentana();
-  const [altoCarnet, setAltoCarnet] = useState(190);
-  const carnet = useEscalaEscena(altoCarnet, { extra: 24, minimo: 0.35 });
   // En web el título y el lienzo se escalan juntos: crecen en pantallas grandes y se achican en las bajas
   // El lienzo mide al menos 700; si el formulario crece (con celular y código), crece con él
   const [altoTarjeta, setAltoTarjeta] = useState(600);
@@ -196,6 +193,22 @@ export default function RegistroScreen() {
       : `Mínimo 8 caracteres · te ${faltan === 1 ? 'falta 1' : `faltan ${faltan}`}`;
   const colorRequisito = contrasenaOk ? '#4E8A2A' : errores.contrasena ? '#C23A33' : '#9A8893';
 
+  // Una organización (colectivo, productora, local) se registra distinto que una persona
+  const esOrganizacion = rol === 'ORGANIZADOR';
+  const textos = esOrganizacion
+    ? {
+        titulo: 'Registra tu',
+        acento: 'organización',
+        intro: 'Publica tus eventos y arma rutas para que más gente los viva.',
+        nota: 'Para colectivos, productoras y locales. Empiezas con el plan Gratuito de organizador.',
+      }
+    : {
+        titulo: 'Crea tu cuenta',
+        acento: 'gratis',
+        intro: 'Guarda planes, arma tu ruta y descubre la movida de todo el Perú.',
+        nota: 'Guarda planes y recibe recomendaciones según lo que te gusta.',
+      };
+
   const formulario = (
     <View style={styles.formulario}>
       <View>
@@ -207,16 +220,16 @@ export default function RegistroScreen() {
           valor={rol}
           onCambiar={setRol}
         />
-        <Text style={styles.nota}>Podrás publicar eventos con la membresía de organizador.</Text>
+        <Text style={styles.nota}>{textos.nota}</Text>
       </View>
       <View style={styles.filaCampos}>
         <View style={styles.flex}>
           <Input
-            etiqueta="Nombre o apodo"
+            etiqueta={esOrganizacion ? 'Organización' : 'Nombre o apodo'}
             etiquetaNormal
-            icono="user"
+            icono={esOrganizacion ? 'mega' : 'user'}
             colorIcono={CORAL}
-            placeholder="Tu nombre"
+            placeholder={esOrganizacion ? 'Ej: Colectivo Sonido' : 'Tu nombre'}
             value={nombre}
             onChangeText={(v) => cambiar('nombre', v, setNombre)}
             autoComplete="name"
@@ -229,7 +242,7 @@ export default function RegistroScreen() {
             etiquetaNormal
             icono="at"
             colorIcono={CORAL}
-            placeholder="usuario"
+            placeholder={esOrganizacion ? 'colectivo' : 'usuario'}
             value={usuario}
             onChangeText={(v) => cambiar('usuario', v, setUsuario)}
             autoCapitalize="none"
@@ -260,7 +273,7 @@ export default function RegistroScreen() {
       {medio === 'correo' ? (
         <View>
           <Input
-            etiqueta="Correo electrónico"
+            etiqueta={esOrganizacion ? 'Correo de la organización' : 'Correo electrónico'}
             etiquetaNormal
             icono="mail"
             colorIcono={CORAL}
@@ -286,7 +299,7 @@ export default function RegistroScreen() {
           <View style={styles.filaCampos}>
             <View style={styles.flex}>
               <Input
-                etiqueta="Celular"
+                etiqueta={esOrganizacion ? 'Celular de contacto' : 'Celular'}
                 etiquetaNormal
                 icono="smartphone"
                 colorIcono={CORAL}
@@ -385,11 +398,6 @@ export default function RegistroScreen() {
   );
 
   if (esMovil) {
-    const minis: { icono: NombreIcono; degradado: [string, string] }[] = [
-      { icono: 'jazz', degradado: ['#E6F3FC', '#8FC6EA'] },
-      { icono: 'ferias', degradado: ['#FFF4D6', '#F2CC6B'] },
-      { icono: 'arte', degradado: ['#FDE6EE', '#EE9FBD'] },
-    ];
     return (
       <View style={styles.raiz}>
         <Fondo
@@ -411,7 +419,7 @@ export default function RegistroScreen() {
             contentContainerStyle={styles.scrollMovil}
             keyboardShouldPersistTaps="handled"
           >
-            <View onLayout={carnet.medirContenido}>
+            <View>
               <View style={styles.cabeceraMovil}>
                 <Pressable
                   onPress={volver}
@@ -425,75 +433,9 @@ export default function RegistroScreen() {
                 <Logo />
                 <View style={styles.redondoVacio} />
               </View>
-              <BloqueEscalado escala={carnet.escala} onMedirAlto={setAltoCarnet}>
-                <View style={styles.zonaCarnet}>
-                  <View
-                    style={[
-                      styles.carnet,
-                      vidrio,
-                      fondoCss(
-                        'linear-gradient(135deg, rgba(255,255,255,0.95), rgba(255,236,226,0.9))',
-                      ),
-                    ]}
-                  >
-                    <View
-                      style={[
-                        styles.brilloCarnet,
-                        fondoCss(
-                          'linear-gradient(180deg, rgba(255,255,255,0.7), rgba(255,255,255,0))',
-                        ),
-                      ]}
-                    />
-                    <View style={styles.filaCarnet}>
-                      <Text style={styles.marcaCarnet}>CARNET RUNAGO</Text>
-                      <View
-                        style={[
-                          styles.punto,
-                          fondoCss(
-                            'radial-gradient(circle at 35% 30%, #FFFFFF, #A6E66A 45%, #4F9E22)',
-                          ),
-                        ]}
-                      />
-                    </View>
-                    <View style={styles.cuerpoCarnet}>
-                      <AvatarManzana tamano={62} />
-                      <View style={styles.flex}>
-                        <Text style={styles.nombreCarnet} numberOfLines={1}>
-                          {nombre.trim() || 'Tu nombre aquí'}
-                        </Text>
-                        <Text style={styles.rolCarnet}>
-                          {rol === 'ORGANIZADOR' ? 'Organizador' : 'Explorador'} · Lima
-                        </Text>
-                        <View style={styles.minis}>
-                          {minis.map((m) => (
-                            <View
-                              key={m.icono}
-                              style={[styles.mini, vertical(m.degradado[0], m.degradado[1])]}
-                            >
-                              <Brillo />
-                              <Icono nombre={m.icono} tamano={16} color="#2F2A3A" />
-                            </View>
-                          ))}
-                          <View style={[styles.mini, styles.miniVacia]}>
-                            <Text style={styles.mas}>+</Text>
-                          </View>
-                        </View>
-                      </View>
-                    </View>
-                    <View style={[styles.filaCarnet, styles.pieCarnet]}>
-                      <Text style={styles.textoCarnet}>N.º ----</Text>
-                      <Text style={styles.textoCarnet}>Se completa al crear tu cuenta</Text>
-                    </View>
-                  </View>
-                  <BurbujaSuelta tamano={40} style={{ right: 6, top: -6, zIndex: 3 }} />
-                  <BurbujaSuelta tamano={20} style={{ left: 6, top: 150, zIndex: 3 }} />
-                </View>
-              </BloqueEscalado>
               <View style={styles.cuerpoMovil}>
-                <Titulo texto="Crea tu cuenta" acento="gratis" color="coral" tamano={27} />
-                <Text style={styles.introMovil}>
-                  Guarda planes, arma tu ruta y descubre la movida de todo el Perú.
-                </Text>
+                <Titulo texto={textos.titulo} acento={textos.acento} color="coral" tamano={27} />
+                <Text style={styles.introMovil}>{textos.intro}</Text>
                 {formulario}
               </View>
             </View>
@@ -560,15 +502,13 @@ export default function RegistroScreen() {
         >
           <View style={styles.centro}>
             <Titulo
-              texto="Crea tu cuenta"
-              acento="gratis"
+              texto={textos.titulo}
+              acento={textos.acento}
               color="coral"
               tamano={54}
               style={styles.tituloWeb}
             />
-            <Text style={styles.introWeb}>
-              Guarda planes, arma tu ruta y descubre la movida de todo el Perú.
-            </Text>
+            <Text style={styles.introWeb}>{textos.intro}</Text>
           </View>
           <View style={[styles.lienzo, { height: altoLienzo }]}>
             <BurbujaFoto
@@ -638,7 +578,9 @@ export default function RegistroScreen() {
               style={[styles.tarjetaWeb, vidrio]}
               onLayout={(e) => setAltoTarjeta(e.nativeEvent.layout.height)}
             >
-              <Text style={styles.tusDatos}>Tus datos</Text>
+              <Text style={styles.tusDatos}>
+                {esOrganizacion ? 'Datos de la organización' : 'Tus datos'}
+              </Text>
               {formulario}
             </View>
           </View>
@@ -713,47 +655,6 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
   redondoVacio: { width: 42 },
-  zonaCarnet: { paddingHorizontal: 30, paddingTop: 12 },
-  carnet: {
-    borderRadius: 22,
-    paddingVertical: 12,
-    paddingHorizontal: 14,
-    overflow: 'hidden',
-    transform: [{ rotate: '-2deg' }],
-  },
-  brilloCarnet: { position: 'absolute', left: 0, right: 0, top: 0, height: '46%' },
-  filaCarnet: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  marcaCarnet: {
-    fontFamily: fonts.extrabold,
-    fontSize: 10.5,
-    letterSpacing: 1.5,
-    color: '#D9604E',
-  },
-  punto: { width: 10, height: 10, borderRadius: 5 },
-  cuerpoCarnet: { flexDirection: 'row', alignItems: 'center', gap: 14, marginTop: 10 },
-  nombreCarnet: { fontFamily: fonts.extrabold, fontSize: 17, color: '#3A2E39' },
-  rolCarnet: { fontFamily: fonts.semibold, fontSize: 12, color: '#7A6874' },
-  minis: { flexDirection: 'row', gap: 6, marginTop: 8 },
-  mini: {
-    width: 36,
-    height: 36,
-    borderRadius: 12,
-    alignItems: 'center',
-    justifyContent: 'center',
-    overflow: 'hidden',
-    borderWidth: 2,
-    borderColor: '#FFFFFF',
-    boxShadow: '0px 4px 8px rgba(0,0,0,0.08)',
-  },
-  miniVacia: {
-    backgroundColor: 'rgba(255,255,255,0.8)',
-    borderStyle: 'dashed',
-    borderColor: '#E6C9C0',
-    boxShadow: 'none',
-  },
-  mas: { fontFamily: fonts.extrabold, fontSize: 16, color: '#C9A59A' },
-  pieCarnet: { marginTop: 10 },
-  textoCarnet: { fontFamily: fonts.semibold, fontSize: 10.5, color: '#9A8893' },
   cuerpoMovil: { paddingHorizontal: 20, paddingTop: 16 },
   introMovil: {
     fontFamily: fonts.semibold,
