@@ -1,4 +1,4 @@
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
 import { router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAuth } from '@/context/AuthContext';
@@ -50,9 +50,9 @@ function ir(clave: SeccionOrganizador, activa?: SeccionOrganizador) {
 }
 
 // Etiqueta azul "Organizador"
-export function EtiquetaOrganizador() {
+export function EtiquetaOrganizador({ style }: { style?: StyleProp<ViewStyle> }) {
   return (
-    <View style={[styles.etiqueta, vertical('#E3F1FB', '#A9D4F0')]}>
+    <View style={[styles.etiqueta, vertical('#E3F1FB', '#A9D4F0'), style]}>
       <Icono nombre="mega" tamano={14} color="#1F4F73" grosor={2.3} />
       <Text style={styles.textoEtiqueta}>Organizador</Text>
     </View>
@@ -119,8 +119,10 @@ export function NavOrganizador({ activa }: { activa?: SeccionOrganizador }) {
   return (
     <View pointerEvents="box-none" style={styles.contenedorWeb}>
       <View style={[styles.barraWeb, vidrio]}>
-        <Logo />
-        <EtiquetaOrganizador />
+        <View style={styles.marca}>
+          <Logo />
+          <EtiquetaOrganizador style={styles.centrada} />
+        </View>
         <View style={styles.centro}>
           <View style={styles.grupo}>
             {items.map((item) => {
@@ -211,6 +213,8 @@ const styles = StyleSheet.create({
     paddingRight: 14,
     borderRadius: 30,
   },
+  centrada: { alignSelf: 'center' },
+  marca: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   centro: { flex: 1, alignItems: 'center' },
   grupo: {
     flexDirection: 'row',

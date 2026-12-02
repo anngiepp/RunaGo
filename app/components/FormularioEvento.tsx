@@ -133,7 +133,7 @@ export function FormularioEvento({ inicial, tituloBoton, nuevo = false, onGuarda
   const uso = membresia?.uso;
 
   const foto = (
-    <View style={styles.gapChico}>
+    <View style={styles.gapFoto}>
       {esMovil ? null : <Etiqueta texto="Foto principal" derecha="Sube o pega un enlace" />}
       <Pressable
         onPress={subida.elegir}
@@ -489,8 +489,9 @@ export function FormularioEvento({ inicial, tituloBoton, nuevo = false, onGuarda
 const styles = StyleSheet.create({
   flex: { flex: 1, minWidth: 0 },
   flexMas: { flex: 1.5, minWidth: 0 },
-  gap: { gap: 14 },
-  gapChico: { gap: 6 },
+  gap: { gap: 20 },
+  gapChico: { gap: 8 },
+  gapFoto: { gap: 12 },
   alInicio: { alignSelf: 'flex-start' },
   contenidoMovil: { paddingHorizontal: 18, paddingTop: 18, paddingBottom: 110, gap: 14 },
   cabeceraMovil: { flexDirection: 'row', alignItems: 'center', gap: 10 },
@@ -500,7 +501,7 @@ const styles = StyleSheet.create({
   textoUso: { fontFamily: fonts.extrabold, fontSize: 11.5, color: '#1F4F73' },
   contenidoWeb: { gap: 18 },
   columnas: { flexDirection: 'row', alignItems: 'flex-start', gap: 24 },
-  tarjeta: { borderRadius: 30, padding: 22, gap: 14 },
+  tarjeta: { borderRadius: 30, padding: 26, gap: 20 },
   lateral: { width: 370, gap: 16 },
   seccion: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   tituloSeccion: { fontFamily: fonts.extrabold, fontSize: 16, color: '#3A2E39' },
@@ -512,15 +513,15 @@ const styles = StyleSheet.create({
   foto: { borderRadius: 24, overflow: 'hidden', borderWidth: 3, borderColor: '#FFFFFF', boxShadow: '0px 10px 22px rgba(90,80,140,0.18)' },
   fotoMovil: { height: 150 },
   fotoWeb: { height: 170 },
-  colFoto: { width: 230 },
+  colFoto: { width: 240 },
   pastillaFoto: { position: 'absolute', right: 10, bottom: 10, flexDirection: 'row', alignItems: 'center', gap: 6, paddingVertical: 6, paddingHorizontal: 12, borderRadius: 999 },
   pastillaSubir: { width: 40, height: 40, paddingVertical: 0, paddingHorizontal: 0, justifyContent: 'center' },
   textoPastillaFoto: { fontFamily: fonts.extrabold, fontSize: 12, color: '#3A2E39' },
-  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 10, rowGap: 12 },
   mas: { paddingVertical: 7, paddingHorizontal: 12, borderRadius: 999 },
   textoMas: { fontFamily: fonts.extrabold, fontSize: 12, color: '#4E8A2A' },
-  multilinea: { minHeight: 64, textAlignVertical: 'top' },
-  fila: { flexDirection: 'row', gap: 12 },
+  multilinea: { minHeight: 88, paddingTop: 14, paddingBottom: 14, lineHeight: 21, textAlignVertical: 'top' },
+  fila: { flexDirection: 'row', gap: 18 },
   filaMovil: { flexDirection: 'row' },
   campo: { flex: 1, minWidth: 0 },
   selector: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 13, paddingHorizontal: 16, borderRadius: 18 },
