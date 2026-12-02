@@ -52,13 +52,14 @@ model Usuario {
   activo         Boolean  @default(true)
   creadoEn       DateTime @default(now()) @map("creado_en")
 
-  eventos    Evento[]
-  favoritos  Favorito[]
-  intereses  InteresUsuario[]
-  membresias Membresia[]
-  pagos      Pago[]
-  resenas    Resena[]
-  rutas      RutaGuardada[]
+  eventos      Evento[]
+  favoritos    Favorito[]
+  intereses    InteresUsuario[]
+  membresias   Membresia[]
+  pagos        Pago[]
+  resenas      Resena[]
+  rutas        RutaGuardada[]
+  rutasCreadas Ruta[]
 
   @@map("usuarios")
 }
@@ -223,10 +224,14 @@ model Ruta {
   activa        Boolean  @default(true)
   vecesAgregada Int      @default(0) @map("veces_agregada")
   creadaEn      DateTime @default(now()) @map("creada_en")
+  // Quién la creó: un organizador para impulsar sus eventos
+  organizadorId Int?     @map("organizador_id")
 
-  eventos   RutaEvento[]
-  guardadas RutaGuardada[]
+  organizador Usuario?       @relation(fields: [organizadorId], references: [id], onDelete: Cascade)
+  eventos     RutaEvento[]
+  guardadas   RutaGuardada[]
 
+  @@index([organizadorId])
   @@map("rutas")
 }
 

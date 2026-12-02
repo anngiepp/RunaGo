@@ -118,6 +118,7 @@ describe('GET /routes/popular', () => {
       categoria: { id: 1, nombre: 'Teatro' },
       fechaInicio: expect.any(String),
       distrito: 'Barranco',
+      imagenUrl: null,
     });
     expect(prismaMock.ruta.findMany.mock.calls[0][0].where).toEqual({ activa: true });
   });

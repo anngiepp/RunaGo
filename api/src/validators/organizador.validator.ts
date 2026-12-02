@@ -76,3 +76,18 @@ export const eventoOrganizadorSchema = z
   });
 
 export type EventoOrganizadorInput = z.infer<typeof eventoOrganizadorSchema>;
+
+// Ruta de un organizador: de 2 a 4 de sus eventos (se ordenan por fecha al guardar)
+export const rutaOrganizadorSchema = z.object({
+  nombre: texto('El nombre', 3, 60),
+  descripcion: texto('La descripción', 10, 200),
+  eventoIds: z
+    .array(z.number({ error: 'Elige eventos válidos' }).int().positive(), {
+      error: 'Elige los eventos de la ruta',
+    })
+    .min(2, 'Elige al menos 2 eventos')
+    .max(4, 'Una ruta puede tener hasta 4 eventos')
+    .refine((ids) => new Set(ids).size === ids.length, 'No repitas eventos en la ruta'),
+});
+
+export type DatosRuta = z.infer<typeof rutaOrganizadorSchema>;

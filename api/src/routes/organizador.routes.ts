@@ -1,16 +1,24 @@
 import express, { Router } from 'express';
 import {
   deleteEvento,
+  deleteRuta,
   getMiEvento,
+  getMiRuta,
   getMisEventos,
-  postFoto,
+  getMisRutas,
   postEvento,
+  postFoto,
+  postRuta,
   putEvento,
+  putRuta,
 } from '../controllers/organizador.controller';
 import { authenticate, requireRol } from '../middlewares/auth.middleware';
 import { limiteFotos } from '../middlewares/limite.middleware';
 import { validate } from '../middlewares/validate.middleware';
-import { eventoOrganizadorSchema } from '../validators/organizador.validator';
+import {
+  eventoOrganizadorSchema,
+  rutaOrganizadorSchema,
+} from '../validators/organizador.validator';
 
 const router = Router();
 
@@ -20,6 +28,11 @@ router.get('/events/:id', getMiEvento);
 router.post('/events', validate(eventoOrganizadorSchema), postEvento);
 router.put('/events/:id', validate(eventoOrganizadorSchema), putEvento);
 router.delete('/events/:id', deleteEvento);
+router.get('/routes', getMisRutas);
+router.get('/routes/:id', getMiRuta);
+router.post('/routes', validate(rutaOrganizadorSchema), postRuta);
+router.put('/routes/:id', validate(rutaOrganizadorSchema), putRuta);
+router.delete('/routes/:id', deleteRuta);
 // La foto llega tal cual en el cuerpo (Content-Type image/jpeg, image/png o image/webp)
 router.post(
   '/photos',

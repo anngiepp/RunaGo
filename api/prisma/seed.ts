@@ -857,20 +857,22 @@ async function main() {
     }
   }
 
-  // Rutas: se actualizan por nombre (o por su nombre anterior) y se vuelven a armar sus eventos
-  for (const ruta of rutas) {
+  // Rutas: se actualizan por nombre (o por su nombre anterior) y se vuelven a armar sus eventos.
+  // Cada una queda a nombre de un organizador, como las que ellos crean desde su panel
+  for (const [i, ruta] of rutas.entries()) {
+    const organizadorId = organizadores[i % 2].id;
     const anterior = ruta.antes
       ? await prisma.ruta.findUnique({ where: { nombre: ruta.antes } })
       : null;
     const guardada = anterior
       ? await prisma.ruta.update({
           where: { id: anterior.id },
-          data: { nombre: ruta.nombre, descripcion: ruta.descripcion },
+          data: { nombre: ruta.nombre, descripcion: ruta.descripcion, organizadorId },
         })
       : await prisma.ruta.upsert({
           where: { nombre: ruta.nombre },
-          update: { descripcion: ruta.descripcion },
-          create: { nombre: ruta.nombre, descripcion: ruta.descripcion },
+          update: { descripcion: ruta.descripcion, organizadorId },
+          create: { nombre: ruta.nombre, descripcion: ruta.descripcion, organizadorId },
         });
     const eventosRuta = await Promise.all(
       ruta.eventos.map((titulo) => prisma.evento.findFirstOrThrow({ where: { titulo } })),
