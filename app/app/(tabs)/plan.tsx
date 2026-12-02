@@ -21,6 +21,7 @@ import { fechaCorta } from '@/lib/formato';
 import { obtenerPlan } from '@/services/favoritos';
 import { fonts, vertical, vidrio } from '@/theme';
 import type { Plan, Tramo } from '@/types';
+import { Aparecer } from '@/components/Animaciones';
 
 type Parada = Plan['paradas'][number];
 
@@ -357,33 +358,35 @@ export default function PlanScreen() {
         <View style={styles.columnas}>
           {/* Dos días por fila, como en la vista: con más días bajan a la fila siguiente */}
           <View style={styles.grillaDias}>
-            {dias.map((d) => (
-              <View key={d.clave} style={[styles.columnaDia, vidrio]}>
-                <View style={styles.cabeceraDia}>
-                  <View style={styles.flex}>
-                    <Text style={styles.tituloDia}>{nombreDia(d)}</Text>
-                    <Text style={styles.detalleDia}>
-                      {d.paradas.length} {d.paradas.length === 1 ? 'parada' : 'paradas'} ·{' '}
-                      {Array.from(new Set(d.paradas.map((p) => p.lugar.distrito))).join(' y ')}
-                    </Text>
+            {dias.map((d, i) => (
+              <Aparecer key={d.clave} visible retraso={i * 120} style={styles.celdaDia}>
+                <View style={[styles.columnaDia, vidrio]}>
+                  <View style={styles.cabeceraDia}>
+                    <View style={styles.flex}>
+                      <Text style={styles.tituloDia}>{nombreDia(d)}</Text>
+                      <Text style={styles.detalleDia}>
+                        {d.paradas.length} {d.paradas.length === 1 ? 'parada' : 'paradas'} ·{' '}
+                        {Array.from(new Set(d.paradas.map((p) => p.lugar.distrito))).join(' y ')}
+                      </Text>
+                    </View>
+                    <View style={styles.chipMin}>
+                      <Icono nombre="clock" tamano={13} color="#7A6874" />
+                      <Text style={styles.textoChipMin}>{minutosDelDia(d, tramos)} min</Text>
+                    </View>
                   </View>
-                  <View style={styles.chipMin}>
-                    <Icono nombre="clock" tamano={13} color="#7A6874" />
-                    <Text style={styles.textoChipMin}>{minutosDelDia(d, tramos)} min</Text>
-                  </View>
+                  <ListaParadas
+                    paradas={d.paradas}
+                    tramos={tramos}
+                    onQuitar={quitar}
+                    quitando={quitando}
+                    onError={setErrorAccion}
+                    estilo="plan"
+                    sinDias
+                    grande
+                  />
+                  {botonesDia(d)}
                 </View>
-                <ListaParadas
-                  paradas={d.paradas}
-                  tramos={tramos}
-                  onQuitar={quitar}
-                  quitando={quitando}
-                  onError={setErrorAccion}
-                  estilo="plan"
-                  sinDias
-                  grande
-                />
-                {botonesDia(d)}
-              </View>
+              </Aparecer>
             ))}
           </View>
           <View style={styles.lateral}>
@@ -516,10 +519,8 @@ const styles = StyleSheet.create({
     gap: 20,
     alignItems: 'flex-start',
   },
+  celdaDia: { flexGrow: 1, flexBasis: '40%', minWidth: 0 },
   columnaDia: {
-    flexGrow: 1,
-    flexBasis: '40%',
-    minWidth: 0,
     borderRadius: 26,
     paddingVertical: 18,
     paddingHorizontal: 16,

@@ -26,6 +26,7 @@ import { precioPlan } from '@/lib/tarjeta';
 import { cambiarPlan, obtenerMembresia } from '@/services/membresia';
 import { fondoCss, fonts, vertical, vidrio, type NombreIcono } from '@/theme';
 import type { Membresia, PlanMembresia } from '@/types';
+import { TarjetaViva } from '@/components/Animaciones';
 
 type Paso = 'planes' | 'pago' | 'listo';
 
@@ -634,8 +635,8 @@ export default function MembresiaScreen() {
           : null;
     const Caja = seleccionar && !esActual ? Pressable : View;
     return (
+      <TarjetaViva key={plan.codigo} indice={i} style={!esMovil && styles.celdaPlan}>
       <Caja
-        key={plan.codigo}
         onPress={() => setSeleccion(plan.codigo)}
         accessibilityRole={seleccionar && !esActual ? 'radio' : undefined}
         accessibilityState={seleccionar ? { checked: marcado } : undefined}
@@ -699,6 +700,7 @@ export default function MembresiaScreen() {
           <Text style={styles.notaCentro}>Cancela cuando quieras · sin permanencia</Text>
         ) : null}
       </Caja>
+      </TarjetaViva>
     );
   }
 
@@ -857,6 +859,7 @@ const styles = StyleSheet.create({
     alignItems: 'stretch',
   },
   cajaPlan: { borderRadius: 26, padding: 16, gap: 10 },
+  celdaPlan: { flex: 1, minWidth: 0 },
   planWeb: { flex: 1, borderRadius: 30, padding: 26, gap: 12 },
   planDorado: {
     ...vertical('rgba(255,252,240,0.98)', 'rgba(255,246,214,0.95)'),

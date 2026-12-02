@@ -13,6 +13,7 @@ import { Cargando } from './Cargando';
 import { Icono } from './Icono';
 import type { SeccionAdmin } from './PanelAdmin';
 import { TituloSeccion } from './Titulo';
+import { Aparecer } from './Animaciones';
 
 type Parte = { etiqueta: string; valor: number; color: string };
 
@@ -143,8 +144,9 @@ export function AdminResumen({ onIr }: { onIr: (s: SeccionAdmin) => void }) {
     <>
       {encabezado}
       <View style={styles.kpis}>
-        {tarjetas.map((t) => (
-          <View key={t.titulo} style={[styles.kpi, vidrio]}>
+        {tarjetas.map((t, i) => (
+          <Aparecer key={t.titulo} visible retraso={i * 90} style={styles.celdaKpi}>
+          <View style={[styles.kpi, vidrio]}>
             <View style={styles.filaKpi}>
               <View style={[styles.icono, vertical(t.degradado[0], t.degradado[1])]}>
                 <Brillo />
@@ -160,6 +162,7 @@ export function AdminResumen({ onIr }: { onIr: (s: SeccionAdmin) => void }) {
             <Text style={styles.tituloKpi}>{t.titulo}</Text>
             <Text style={styles.detalle}>{t.detalle}</Text>
           </View>
+          </Aparecer>
         ))}
       </View>
       <View style={styles.filas}>
@@ -194,6 +197,7 @@ export function AdminResumen({ onIr }: { onIr: (s: SeccionAdmin) => void }) {
 const styles = StyleSheet.create({
   estado: { minHeight: 220, justifyContent: 'center', gap: 12 },
   kpis: { flexDirection: 'row', gap: 16 },
+  celdaKpi: { flex: 1, minWidth: 0 },
   kpi: { flex: 1, borderRadius: 28, padding: 18, gap: 2 },
   filaKpi: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', marginBottom: 12 },
   icono: { width: 40, height: 40, borderRadius: 13, alignItems: 'center', justifyContent: 'center', overflow: 'hidden', borderWidth: 2, borderColor: '#FFFFFF' },

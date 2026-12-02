@@ -25,6 +25,7 @@ import { actualizarNombre } from '@/services/perfil';
 import { listarGuardadas } from '@/services/rutas';
 import { fonts, vertical, vidrio, type NombreIcono } from '@/theme';
 import type { Categoria, Membresia } from '@/types';
+import { Aparecer } from '@/components/Animaciones';
 
 const MINIMO_INTERESES = 3;
 
@@ -353,10 +354,13 @@ export default function PerfilScreen() {
             />
           </View>
           {avisos}
+          <Aparecer visible retraso={120}>
           <View style={[styles.caja, vidrio]}>
             <TituloSeccion texto="Tus datos" />
             {datos}
           </View>
+          </Aparecer>
+          <Aparecer visible retraso={240}>
           <View style={[styles.caja, styles.ultimaCaja, vidrio]}>
             <TituloSeccion texto="Tus intereses" derecha={textoElegidos} />
             <View style={styles.gridIntereses}>
@@ -382,6 +386,7 @@ export default function PerfilScreen() {
               ))}
             </View>
           </View>
+          </Aparecer>
         </View>
       </View>
     </Screen>

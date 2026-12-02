@@ -14,6 +14,7 @@ import { ApiError } from '@/lib/api';
 import { estiloDeCategoria } from '@/lib/categorias';
 import { volver } from '@/lib/navegacion';
 import { fondoCss, fonts, layout, type NombreIcono, vertical, vidrio } from '@/theme';
+import { Aparecer } from '@/components/Animaciones';
 
 const LILA = '#8F68D8';
 
@@ -228,6 +229,7 @@ export default function LoginScreen() {
           </View>
         </View>
         <View style={styles.principal}>
+          <Aparecer visible>
           <View style={[styles.tarjetaWeb, vidrio]}>
             <View
               style={[
@@ -243,6 +245,7 @@ export default function LoginScreen() {
             {formulario}
             <Text style={styles.seguroWeb}>Comunidad segura · Cero spam</Text>
           </View>
+          </Aparecer>
           <EscenaEscalada
             escala={escenaWeb.escala}
             ancho={820}

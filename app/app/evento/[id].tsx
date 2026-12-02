@@ -28,6 +28,7 @@ import { volver } from '@/lib/navegacion';
 import { listarEventos, obtenerEvento } from '@/services/eventos';
 import { fondoCss, fonts, layout, type NombreIcono, vertical, vidrio } from '@/theme';
 import type { Evento, EventoDetalle } from '@/types';
+import { Aparecer } from '@/components/Animaciones';
 
 const ANCHO_WEB = layout.anchoWeb - 112; // mismo ancho útil que las demás pantallas
 const DIA_MS = 24 * 60 * 60 * 1000;
@@ -433,6 +434,7 @@ export default function DetalleEventoScreen() {
                 ) : null}
               </View>
             </View>
+            <Aparecer visible retraso={120}>
             <View style={[styles.lateral, vidrio]}>
               {etiquetas}
               {titulo(32)}
@@ -459,6 +461,7 @@ export default function DetalleEventoScreen() {
                 </Text>
               </View>
             </View>
+            </Aparecer>
           </View>
         </View>
       </ScrollView>

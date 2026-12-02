@@ -20,6 +20,7 @@ import { PortadaEvento } from './PortadaEvento';
 import { Screen } from './Screen';
 import { Segmentado } from './Segmentado';
 import { Titulo } from './Titulo';
+import { Aparecer } from './Animaciones';
 
 type Filtro = 'todos' | 'publicados' | 'ocultos';
 
@@ -172,8 +173,9 @@ export function MisEventos() {
 
   const lista = esMovil ? (
     <View style={styles.lista}>
-      {visibles.map((evento) => (
-        <View key={evento.id} style={[styles.tarjeta, vidrio]}>
+      {visibles.map((evento, i) => (
+        <Aparecer key={evento.id} visible retraso={Math.min(i, 10) * 60}>
+        <View style={[styles.tarjeta, vidrio]}>
           <View style={styles.filaTarjeta}>
             <Foto evento={evento} tamano={68} />
             <View style={styles.flex}>
@@ -195,6 +197,7 @@ export function MisEventos() {
           </View>
           {acciones(evento)}
         </View>
+        </Aparecer>
       ))}
     </View>
   ) : (
@@ -206,10 +209,11 @@ export function MisEventos() {
         <Text style={[styles.columna, styles.colAcciones]}>ACCIONES</Text>
       </View>
       <View style={styles.lista}>
-        {visibles.map((evento) => {
+        {visibles.map((evento, i) => {
           const paso = new Date(evento.fechaInicio) < new Date();
           return (
-            <View key={evento.id} style={[styles.fila, vidrio]}>
+            <Aparecer key={evento.id} visible retraso={Math.min(i, 10) * 60}>
+            <View style={[styles.fila, vidrio]}>
               <View style={[styles.colEvento, styles.filaTarjeta]}>
                 <Foto evento={evento} tamano={70} />
                 <View style={styles.flex}>
@@ -231,6 +235,7 @@ export function MisEventos() {
               </View>
               <View style={styles.colAcciones}>{acciones(evento)}</View>
             </View>
+            </Aparecer>
           );
         })}
       </View>

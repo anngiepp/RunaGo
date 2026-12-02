@@ -30,6 +30,7 @@ import { fechaCorta, horaCorta, precioReferencial, primerNombre } from '@/lib/fo
 import { listarCategorias, listarEventos, obtenerRecomendaciones } from '@/services/eventos';
 import { fondoCss, fonts, vertical, vidrio, type NombreIcono } from '@/theme';
 import type { Categoria, Evento, Recomendaciones } from '@/types';
+import { Aparecer } from '@/components/Animaciones';
 
 type Filtro = 'recomendados' | 'hoy' | 'semana' | 'finde';
 
@@ -247,6 +248,7 @@ export default function ExplorarScreen() {
     <View style={[styles.mazo, !esMovil && styles.mazoWeb]}>
       <View style={[styles.atras, vidrio, { transform: [{ rotate: '-4deg' }] }]} />
       <View style={[styles.atras, vidrio, { transform: [{ rotate: '4deg' }] }]} />
+      <Aparecer key={actual.id} visible style={StyleSheet.absoluteFill}>
       <View style={[styles.carta, vidrio]}>
         <Pressable
           onPress={ver}
@@ -347,6 +349,7 @@ export default function ExplorarScreen() {
           </View>
         ) : null}
       </View>
+      </Aparecer>
     </View>
   ) : null;
 
@@ -501,9 +504,10 @@ export default function ExplorarScreen() {
               contentContainerStyle={styles.filaSemana}
               style={styles.sangria}
             >
-              {deLaSemana.map((evento) => (
+              {deLaSemana.map((evento, i) => (
                 <TarjetaEvento
                   key={evento.id}
+                  indice={i}
                   evento={evento}
                   mini
                   onPress={() => router.push(`/evento/${evento.id}`)}
