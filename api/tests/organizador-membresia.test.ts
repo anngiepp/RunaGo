@@ -155,6 +155,26 @@ describe('eventos del organizador', () => {
     expect(prismaMock.lugar.create).not.toHaveBeenCalled();
   });
 
+  it('guarda los hashtags sin #, sin espacios, en minúsculas y sin repetir', async () => {
+    const res = await request(app)
+      .post('/organizer/events')
+      .set(comoOrganizador)
+      .send({ ...nuevoEvento, etiquetas: ['#Jazz', 'aire libre', 'jazz'] });
+
+    expect(res.status).toBe(201);
+    const datos = prismaMock.evento.create.mock.calls[0][0].data;
+    expect(datos.etiquetas).toEqual(['jazz', 'airelibre']);
+  });
+
+  it('rechaza hashtags con símbolos', async () => {
+    const res = await request(app)
+      .post('/organizer/events')
+      .set(comoOrganizador)
+      .send({ ...nuevoEvento, etiquetas: ['¡fiesta!'] });
+
+    expect(res.status).toBe(400);
+  });
+
   it('valida los datos con mensajes en español', async () => {
     const pasada = await request(app)
       .post('/organizer/events')
