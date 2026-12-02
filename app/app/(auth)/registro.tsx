@@ -199,14 +199,12 @@ export default function RegistroScreen() {
     ? {
         titulo: 'Registra tu',
         acento: 'organización',
-        intro: 'Publica tus eventos y arma rutas para que más gente los viva.',
-        nota: 'Para colectivos, productoras y locales. Empiezas con el plan Gratuito de organizador.',
+        intro: 'Publica tus eventos y rutas en RunaGo.',
       }
     : {
         titulo: 'Crea tu cuenta',
         acento: 'gratis',
-        intro: 'Guarda planes, arma tu ruta y descubre la movida de todo el Perú.',
-        nota: 'Guarda planes y recibe recomendaciones según lo que te gusta.',
+        intro: 'Guarda planes y arma tu ruta por todo el Perú.',
       };
 
   const formulario = (
@@ -220,7 +218,6 @@ export default function RegistroScreen() {
           valor={rol}
           onCambiar={setRol}
         />
-        <Text style={styles.nota}>{textos.nota}</Text>
       </View>
       <View style={styles.filaCampos}>
         <View style={styles.flex}>
