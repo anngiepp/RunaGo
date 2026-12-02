@@ -11,6 +11,7 @@ export async function subirArchivo(ruta: string, contenido: Buffer, tipo: string
   const respuesta = await fetch(`${base}/storage/v1/object/${env.SUPABASE_BUCKET}/${ruta}`, {
     method: 'POST',
     headers: {
+      apikey: env.SUPABASE_SERVICE_ROLE_KEY,
       Authorization: `Bearer ${env.SUPABASE_SERVICE_ROLE_KEY}`,
       'Content-Type': tipo,
     },
