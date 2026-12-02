@@ -1,6 +1,15 @@
 import { Fragment } from 'react';
 import { Platform, StyleSheet, View } from 'react-native';
-import Svg, { Circle, Defs, FeGaussianBlur, Filter, LinearGradient, Path, Stop } from 'react-native-svg';
+import { Flotante } from './Animaciones';
+import Svg, {
+  Circle,
+  Defs,
+  FeGaussianBlur,
+  Filter,
+  LinearGradient,
+  Path,
+  Stop,
+} from 'react-native-svg';
 import { useEsMovil } from '@/hooks/useEsMovil';
 import { capasPorDefecto, fondoCss, fondos, type NombreFondo } from '@/theme';
 
@@ -25,10 +34,24 @@ export function Fondo({ tono, burbujas }: Props) {
   const lista = burbujas ?? (esMovil ? [] : burbujasWeb);
 
   return (
-    <View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.fondo, fondoCss(esMovil ? f.movil : f.web)]}>
-      <View style={[styles.halo, fondoCss('radial-gradient(circle, rgba(255,255,255,0.95), rgba(255,255,255,0) 65%)')]} />
+    <View
+      pointerEvents="none"
+      style={[StyleSheet.absoluteFill, styles.fondo, fondoCss(esMovil ? f.movil : f.web)]}
+    >
+      <View
+        style={[
+          styles.halo,
+          fondoCss('radial-gradient(circle, rgba(255,255,255,0.95), rgba(255,255,255,0) 65%)'),
+        ]}
+      />
       {esMovil || capas.length === 0 ? null : (
-        <Svg width="100%" height="100%" viewBox={`0 0 1440 ${alto}`} preserveAspectRatio="none" style={StyleSheet.absoluteFill}>
+        <Svg
+          width="100%"
+          height="100%"
+          viewBox={`0 0 1440 ${alto}`}
+          preserveAspectRatio="none"
+          style={StyleSheet.absoluteFill}
+        >
           <Defs>
             {capas.map((c, i) =>
               c.tipo === 'linea' && !c.difuso ? null : (
@@ -49,10 +72,29 @@ export function Fondo({ tono, burbujas }: Props) {
           </Defs>
           {capas.map((c, i) => {
             if (c.tipo === 'banda') {
-              return <Path key={i} d={c.d} stroke={`url(#g${i})`} strokeWidth={c.ancho} fill="none" filter={`url(#d${i})`} />;
+              return (
+                <Path
+                  key={i}
+                  d={c.d}
+                  stroke={`url(#g${i})`}
+                  strokeWidth={c.ancho}
+                  fill="none"
+                  filter={`url(#d${i})`}
+                />
+              );
             }
             if (c.tipo === 'circulo') {
-              return <Circle key={i} cx={c.cx} cy={c.cy} r={c.r} fill={c.color} opacity={c.opacidad} filter={`url(#d${i})`} />;
+              return (
+                <Circle
+                  key={i}
+                  cx={c.cx}
+                  cy={c.cy}
+                  r={c.r}
+                  fill={c.color}
+                  opacity={c.opacidad}
+                  filter={`url(#d${i})`}
+                />
+              );
             }
             return (
               <Path
@@ -74,7 +116,9 @@ export function Fondo({ tono, burbujas }: Props) {
           style={[
             styles.burbuja,
             { width: b.tamano, height: b.tamano, borderRadius: b.tamano / 2, left: b.x, top: b.y },
-            fondoCss('radial-gradient(circle at 32% 28%, #FFFFFF 0%, rgba(255,255,255,0.6) 22%, rgba(220,235,225,0.25) 60%, rgba(255,255,255,0.4) 100%)'),
+            fondoCss(
+              'radial-gradient(circle at 32% 28%, #FFFFFF 0%, rgba(255,255,255,0.6) 22%, rgba(220,235,225,0.25) 60%, rgba(255,255,255,0.4) 100%)',
+            ),
           ]}
         />
       ))}
@@ -83,16 +127,35 @@ export function Fondo({ tono, burbujas }: Props) {
 }
 
 // Burbuja suelta (para ponerla encima del contenido)
-export function BurbujaSuelta({ tamano, style }: { tamano: number; style?: object }) {
+export function BurbujaSuelta({
+  tamano,
+  style,
+  flotar = false,
+  indice = 0,
+}: {
+  tamano: number;
+  style?: object;
+  // Si flota, sube y baja despacio; las chicas se mueven más rápido que las grandes
+  flotar?: boolean;
+  indice?: number;
+}) {
+  const estilo = [
+    styles.burbuja,
+    { width: tamano, height: tamano, borderRadius: tamano / 2 },
+    fondoCss(
+      'radial-gradient(circle at 32% 28%, #FFFFFF 0%, rgba(255,255,255,0.6) 22%, rgba(220,235,225,0.25) 60%, rgba(255,255,255,0.4) 100%)',
+    ),
+    style,
+  ];
+  if (!flotar) return <View pointerEvents="none" style={estilo} />;
   return (
-    <View
+    <Flotante
       pointerEvents="none"
-      style={[
-        styles.burbuja,
-        { width: tamano, height: tamano, borderRadius: tamano / 2 },
-        fondoCss('radial-gradient(circle at 32% 28%, #FFFFFF 0%, rgba(255,255,255,0.6) 22%, rgba(220,235,225,0.25) 60%, rgba(255,255,255,0.4) 100%)'),
-        style,
-      ]}
+      style={estilo}
+      amplitud={Math.max(10, tamano * 0.3)}
+      deriva={indice % 2 ? 8 : -8}
+      duracion={3000 + tamano * 30}
+      retraso={indice * 600}
     />
   );
 }
