@@ -25,3 +25,15 @@ export const limiteCodigo = rateLimit({
     error: 'Pediste muchos códigos. Espera 15 minutos antes de volver a intentarlo.',
   },
 });
+
+// Fotos: 30 subidas por IP cada hora
+export const limiteFotos = rateLimit({
+  windowMs: 60 * 60 * 1000,
+  limit: 30,
+  standardHeaders: 'draft-8',
+  legacyHeaders: false,
+  message: {
+    ok: false,
+    error: 'Subiste muchas fotos seguidas. Espera un rato antes de volver a intentarlo.',
+  },
+});

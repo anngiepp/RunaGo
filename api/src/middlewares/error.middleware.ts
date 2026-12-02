@@ -28,6 +28,13 @@ export function errorHandler(error: unknown, _req: Request, res: Response, _next
     return;
   }
 
+  if (error instanceof Error && 'type' in error && error.type === 'entity.too.large') {
+    res
+      .status(413)
+      .json({ ok: false, error: 'La foto pesa más de 5 MB. Prueba con una más liviana.' });
+    return;
+  }
+
   console.error(error);
   res.status(500).json({ ok: false, error: 'Ocurrió un error inesperado. Intenta de nuevo.' });
 }

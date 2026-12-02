@@ -27,6 +27,10 @@ const envSchema = z.object({
         .map((id) => id.trim())
         .filter(Boolean),
     ),
+  // Supabase Storage para las fotos. Solo en la API: la clave service_role nunca va en la app
+  SUPABASE_URL: z.string().default(''),
+  SUPABASE_SERVICE_ROLE_KEY: z.string().default(''),
+  SUPABASE_BUCKET: z.string().default('fotos-eventos'),
 });
 
 const result = envSchema.safeParse(process.env);

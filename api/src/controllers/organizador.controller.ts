@@ -1,4 +1,5 @@
 import { Request, Response } from 'express';
+import * as fotoService from '../services/foto.service';
 import * as organizadorService from '../services/organizador.service';
 import { eventoIdSchema } from '../validators/eventos.validator';
 
@@ -28,4 +29,13 @@ export async function deleteEvento(req: Request, res: Response) {
   const { id } = eventoIdSchema.parse(req.params);
   await organizadorService.eliminarEvento(req.usuario!.id, id);
   res.json({ ok: true });
+}
+
+export async function postFoto(req: Request, res: Response) {
+  const foto = await fotoService.subirFotoEvento(
+    req.usuario!.id,
+    req.body,
+    req.headers['content-type'],
+  );
+  res.status(201).json({ ok: true, ...foto });
 }
