@@ -102,6 +102,13 @@ export default function PerfilScreen() {
     }, []),
   );
 
+  // El aviso de "guardamos" se va solo después de unos segundos
+  useEffect(() => {
+    if (!aviso) return;
+    const temporizador = setTimeout(() => setAviso(''), 3500);
+    return () => clearTimeout(temporizador);
+  }, [aviso]);
+
   if (!usuario) return null;
 
   const idsActuales = usuario.intereses.map((i) => i.id);
@@ -256,12 +263,13 @@ export default function PerfilScreen() {
     </View>
   );
 
-  const avisos = (
-    <>
-      {aviso ? <Alerta mensaje={aviso} tipo="exito" /> : null}
-      {error ? <Alerta mensaje={error} /> : null}
-    </>
-  );
+  const avisos =
+    aviso || error ? (
+      <View style={[styles.avisos, !esMovil && styles.avisosWeb]}>
+        {aviso ? <Alerta mensaje={aviso} tipo="exito" /> : null}
+        {error ? <Alerta mensaje={error} /> : null}
+      </View>
+    ) : null;
 
   const textoElegidos = (
     <Text style={styles.detalle}>
@@ -486,6 +494,8 @@ const styles = StyleSheet.create({
   subtituloWeb: { fontFamily: fonts.semibold, fontSize: 15, color: '#7A6874', marginTop: 6 },
   caja: { borderRadius: 26, paddingVertical: 20, paddingHorizontal: 22, gap: 12, marginBottom: 18 },
   ultimaCaja: { marginBottom: 0 },
+  avisos: { gap: 8 },
+  avisosWeb: { marginBottom: 18 },
   gridDatos: { flexDirection: 'row', flexWrap: 'wrap', gap: 16 },
   mitad: { width: '48.5%' },
   gridIntereses: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
