@@ -1,13 +1,22 @@
 import { useEffect, useState } from 'react';
+import { router } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useEsMovil } from '@/hooks/useEsMovil';
 import { fechaCorta, horaCorta } from '@/lib/formato';
 import { separarFechaLima } from '@/lib/formularioEvento';
 import { volverAMisRutas } from '@/lib/navegacion';
-import { listarMisEventos } from '@/services/organizador';
+import { esLimitePlan } from '@/lib/api';
+import { listarMisEventos, sugerirRutas } from '@/services/organizador';
 import { fonts, vertical, vidrio } from '@/theme';
-import type { DatosRuta, EventoOrganizador, MiRutaEditable, TipoRuta } from '@/types';
+import type {
+  DatosRuta,
+  EventoOrganizador,
+  MiRutaEditable,
+  SugerenciaRuta,
+  TipoRuta,
+} from '@/types';
 import { Alerta } from './Alerta';
+import { Brillo } from './Brillo';
 import { Button } from './Button';
 import { Cargando } from './Cargando';
 import { Icono } from './Icono';
@@ -56,6 +65,11 @@ export function FormularioRuta({ inicial, tituloBoton, onGuardar }: Props) {
   const [error, setError] = useState('');
   const [errores, setErrores] = useState<{ nombre?: string; descripcion?: string }>({});
   const [guardando, setGuardando] = useState(false);
+  const [sugerencias, setSugerencias] = useState<SugerenciaRuta[]>();
+  const [indice, setIndice] = useState(0);
+  const [pensando, setPensando] = useState(false);
+  const [errorSugerencia, setErrorSugerencia] = useState('');
+  const [sinPlan, setSinPlan] = useState(false);
 
   useEffect(() => {
     listarMisEventos()
@@ -95,6 +109,100 @@ export function FormularioRuta({ inicial, tituloBoton, onGuardar }: Props) {
     );
   }
 
+  function usar(sugerencia: SugerenciaRuta) {
+    setNombre(sugerencia.nombre);
+    setDescripcion(sugerencia.descripcion);
+    setElegidos(sugerencia.eventoIds);
+    setErrores({});
+    setError('');
+  }
+
+  // La primera vez pide las sugerencias; después pasa a la siguiente
+  async function sugerir() {
+    setErrorSugerencia('');
+    if (sugerencias && sugerencias.length > 0) {
+      const siguiente = (indice + 1) % sugerencias.length;
+      setIndice(siguiente);
+      usar(sugerencias[siguiente]);
+      return;
+    }
+    setPensando(true);
+    try {
+      const lista = await sugerirRutas();
+      setSugerencias(lista);
+      setIndice(0);
+      if (lista[0]) usar(lista[0]);
+    } catch (e) {
+      setSinPlan(esLimitePlan(e));
+      setErrorSugerencia(e instanceof Error ? e.message : 'No pudimos armar una sugerencia');
+    } finally {
+      setPensando(false);
+    }
+  }
+
+  const actual = sugerencias?.[indice];
+  // Antes de pedirlas se muestra "Sugerir"; después, "Otra" solo si hay más de una
+  const hayOtra = !sinPlan && (!sugerencias || sugerencias.length > 1);
+  const asistente = (
+    <View style={[styles.asistente, vertical('#F7F1FF', '#ECE0FF')]}>
+      <View style={styles.filaAsistente}>
+        <View style={[styles.orbe, vertical('#EFE6FD', '#B994F2')]}>
+          <Brillo redondo />
+          <Icono nombre="spark" tamano={18} color="#3A2E39" grosor={2.3} />
+        </View>
+        <View style={styles.flex}>
+          <Text style={styles.tituloAsistente}>¿Te ayudamos a armarla?</Text>
+          <Text style={styles.textoAsistente}>
+            Juntamos tus eventos que tienen más en común (categoría, hashtags, distrito y fecha) y
+            te proponemos nombre y descripción. Incluido en los planes Básico y Pro.
+          </Text>
+        </View>
+      </View>
+      {actual ? (
+        <View style={styles.motivoSugerencia}>
+          <Icono nombre="check" tamano={14} color="#4B2F86" />
+          <Text style={styles.textoMotivo}>
+            Comparten: {actual.motivo}
+            {sugerencias && sugerencias.length > 1
+              ? ` · ${indice + 1} de ${sugerencias.length}`
+              : ''}
+          </Text>
+        </View>
+      ) : null}
+      {sugerencias && sugerencias.length === 0 ? (
+        <Text style={styles.textoAsistente}>
+          Por ahora tus eventos no tienen suficiente en común en una misma semana. Publica más o
+          arma la ruta a mano.
+        </Text>
+      ) : null}
+      {sinPlan ? (
+        <>
+          <Alerta tipo="aviso" mensaje={errorSugerencia} />
+          <Button
+            titulo="Ver planes"
+            iconoIzquierda="crown"
+            tamano="sm"
+            onPress={() => router.push('/membresia')}
+            style={styles.alInicio}
+          />
+        </>
+      ) : errorSugerencia ? (
+        <Alerta mensaje={errorSugerencia} />
+      ) : null}
+      {hayOtra ? (
+        <Button
+          titulo={actual ? 'Otra sugerencia' : 'Sugerir una ruta'}
+          variante={actual ? 'secundario' : 'primario'}
+          iconoIzquierda="spark"
+          tamano="sm"
+          cargando={pensando}
+          onPress={sugerir}
+          style={styles.alInicio}
+        />
+      ) : null}
+    </View>
+  );
+
   async function guardar() {
     const nuevos: typeof errores = {};
     if (nombre.trim().length < 3) nuevos.nombre = 'Escribe un nombre de al menos 3 letras';
@@ -127,6 +235,7 @@ export function FormularioRuta({ inicial, tituloBoton, onGuardar }: Props) {
 
   const datos = (
     <View style={[styles.tarjeta, vidrio]}>
+      {asistente}
       <Seccion titulo="La ruta" />
       <Input
         etiqueta="Nombre"
@@ -291,6 +400,31 @@ const styles = StyleSheet.create({
   principal: { flex: 1.5, minWidth: 0 },
   lateral: { width: 370 },
   tarjeta: { borderRadius: 30, padding: 24, gap: 16 },
+  asistente: { gap: 12, padding: 16, borderRadius: 22, borderWidth: 2, borderColor: '#FFFFFF' },
+  filaAsistente: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  orbe: {
+    width: 42,
+    height: 42,
+    borderRadius: 21,
+    alignItems: 'center',
+    justifyContent: 'center',
+    overflow: 'hidden',
+    borderWidth: 2,
+    borderColor: '#FFFFFF',
+  },
+  tituloAsistente: { fontFamily: fonts.extrabold, fontSize: 14.5, color: '#3A2E39' },
+  textoAsistente: { fontFamily: fonts.semibold, fontSize: 12.5, lineHeight: 18, color: '#6A5A78' },
+  motivoSugerencia: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    paddingVertical: 8,
+    paddingHorizontal: 12,
+    borderRadius: 14,
+    backgroundColor: 'rgba(255,255,255,0.8)',
+  },
+  textoMotivo: { flex: 1, fontFamily: fonts.bold, fontSize: 12.5, color: '#4B2F86' },
+  alInicio: { alignSelf: 'flex-start' },
   seccion: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   tituloSeccion: { fontFamily: fonts.extrabold, fontSize: 16, color: '#3A2E39' },
   ayuda: { fontFamily: fonts.semibold, fontSize: 12.5, lineHeight: 18, color: '#7A6874' },

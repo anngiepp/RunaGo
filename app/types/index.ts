@@ -124,6 +124,9 @@ export type MiRutaEditable = {
 
 export type DatosRuta = { nombre: string; descripcion: string; eventoIds: number[] };
 
+// Sugerencia automática para armar una ruta (planes Básico y Pro de organizador)
+export type SugerenciaRuta = DatosRuta & { motivo: string };
+
 export type PaginaRutas = {
   rutas: (RutaResumen & { popularidad: number })[];
   pagina: number;

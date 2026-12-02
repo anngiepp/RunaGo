@@ -1,5 +1,12 @@
 import { api } from '@/lib/api';
-import type { DatosEvento, DatosRuta, EventoOrganizador, MiRuta, MiRutaEditable } from '@/types';
+import type {
+  DatosEvento,
+  DatosRuta,
+  EventoOrganizador,
+  MiRuta,
+  MiRutaEditable,
+  SugerenciaRuta,
+} from '@/types';
 
 const noEncontrado = { 404: 'No encontramos ese evento' };
 
@@ -76,4 +83,9 @@ export async function eliminarRuta(id: number) {
     method: 'DELETE',
     mensajes: { 404: 'No encontramos esa ruta' },
   });
+}
+
+export async function sugerirRutas() {
+  const datos = await api<{ sugerencias: SugerenciaRuta[] }>('/organizer/routes/suggestions');
+  return datos.sugerencias;
 }
