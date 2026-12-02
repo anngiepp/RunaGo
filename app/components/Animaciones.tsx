@@ -178,15 +178,16 @@ export function Elevable({
   return (
     <Pressable
       onPress={onPress}
-      onHoverIn={() => ir(1)}
-      onHoverOut={() => ir(0)}
       onPressIn={() => ir(1)}
       onPressOut={() => ir(0)}
       accessibilityRole={onPress ? 'button' : undefined}
       accessibilityLabel={etiqueta}
       style={contenedor}
     >
+      {/* El paso del mouse se escucha aquí: un Pressable sin onPress no avisa el hover en web */}
       <Animated.View
+        onPointerEnter={() => ir(1)}
+        onPointerLeave={() => ir(0)}
         style={[
           style,
           {

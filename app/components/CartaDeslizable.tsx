@@ -3,7 +3,6 @@ import {
   Animated,
   Easing,
   Platform,
-  Pressable,
   StyleSheet,
   type StyleProp,
   type ViewStyle,
@@ -26,7 +25,7 @@ type Props = {
   ref?: Ref<ControlCarta>;
 };
 
-// Mazo de Explorar: al pasar el cursor la tarjeta se eleva; al descartarla o guardarla
+// Mazo de Explorar: al pasar el cursor la tarjeta se achica un poco; al descartarla o guardarla
 // gira en 3D hacia ese lado como una página, y la siguiente entra girando desde el otro lado
 export function CartaDeslizable({ clave, children, estiloAtras, onSalir, ref }: Props) {
   const reducido = useMovimientoReducido();
@@ -77,7 +76,7 @@ export function CartaDeslizable({ clave, children, estiloAtras, onSalir, ref }: 
   const ir = (valor: number) =>
     Animated.timing(encima, {
       toValue: valor,
-      duration: 200,
+      duration: 220,
       easing: Easing.out(Easing.quad),
       useNativeDriver: nativo,
     }).start();
@@ -103,6 +102,8 @@ export function CartaDeslizable({ clave, children, estiloAtras, onSalir, ref }: 
         />
       ))}
       <Animated.View
+        onPointerEnter={() => ir(1)}
+        onPointerLeave={() => ir(0)}
         style={[
           StyleSheet.absoluteFill,
           {
@@ -122,7 +123,7 @@ export function CartaDeslizable({ clave, children, estiloAtras, onSalir, ref }: 
                 ),
               },
               {
-                translateY: encima.interpolate({ inputRange: [0, 1], outputRange: [0, -10] }),
+                translateY: encima.interpolate({ inputRange: [0, 1], outputRange: [0, 4] }),
               },
               {
                 rotateY: Animated.add(
@@ -133,16 +134,14 @@ export function CartaDeslizable({ clave, children, estiloAtras, onSalir, ref }: 
               {
                 scale: Animated.multiply(
                   entrada.interpolate({ inputRange: [0, 1], outputRange: [0.9, 1] }),
-                  encima.interpolate({ inputRange: [0, 1], outputRange: [1, 1.03] }),
+                  encima.interpolate({ inputRange: [0, 1], outputRange: [1, 0.95] }),
                 ),
               },
             ],
           },
         ]}
       >
-        <Pressable onHoverIn={() => ir(1)} onHoverOut={() => ir(0)} style={StyleSheet.absoluteFill}>
-          {children}
-        </Pressable>
+        {children}
       </Animated.View>
     </>
   );
