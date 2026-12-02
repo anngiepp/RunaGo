@@ -138,10 +138,16 @@ export function FormularioEvento({ inicial, tituloBoton, nuevo = false, onGuarda
         ) : (
           <PortadaEvento imagenUrl={null} categoria={categoria?.nombre ?? 'Cultura general'} style={StyleSheet.absoluteFill} tamanoIcono={40} />
         )}
-        <View style={[styles.pastillaFoto, vidrio]}>
-          <Icono nombre="image" tamano={15} color="#3A2E39" />
-          <Text style={styles.textoPastillaFoto}>{imagen ? 'Foto lista' : 'Sin foto'}</Text>
-        </View>
+        {imagen ? (
+          <View style={[styles.pastillaFoto, vidrio]}>
+            <Icono nombre="check" tamano={15} color="#3A2E39" />
+            <Text style={styles.textoPastillaFoto}>Foto lista</Text>
+          </View>
+        ) : (
+          <View style={[styles.pastillaFoto, styles.pastillaSubir, vidrio]} accessibilityLabel="Subir foto">
+            <Icono nombre="subir" tamano={20} color="#7350B8" />
+          </View>
+        )}
       </View>
       <Input
         etiqueta="Enlace de la foto (opcional)"
@@ -493,6 +499,7 @@ const styles = StyleSheet.create({
   fotoWeb: { height: 170 },
   colFoto: { width: 230 },
   pastillaFoto: { position: 'absolute', right: 10, bottom: 10, flexDirection: 'row', alignItems: 'center', gap: 6, paddingVertical: 6, paddingHorizontal: 12, borderRadius: 999 },
+  pastillaSubir: { width: 40, height: 40, paddingVertical: 0, paddingHorizontal: 0, justifyContent: 'center' },
   textoPastillaFoto: { fontFamily: fonts.extrabold, fontSize: 12, color: '#3A2E39' },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   mas: { paddingVertical: 7, paddingHorizontal: 12, borderRadius: 999 },
