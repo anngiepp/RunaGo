@@ -37,8 +37,8 @@ type Props = {
 };
 
 // Etiqueta "Un día" (turquesa con sol) o "Semana" (lila con calendario)
-export function EtiquetaDuracion({ tipo }: { tipo: TipoRuta }) {
-  return <Insignia texto={tipo === 'UN_DIA' ? 'Un día' : 'Semana'} chica />;
+export function EtiquetaDuracion({ tipo, chica = true }: { tipo: TipoRuta; chica?: boolean }) {
+  return <Insignia texto={tipo === 'UN_DIA' ? 'Un día' : 'Semana'} chica={chica} />;
 }
 
 function Marcador({ guardada }: { guardada: boolean }) {
@@ -185,7 +185,7 @@ const styles = StyleSheet.create({
   autor: { flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', maxWidth: '100%', gap: 5, paddingVertical: 4, paddingHorizontal: 10, borderRadius: 999, borderWidth: 1.5, borderColor: '#FFFFFF' },
   autorRunaGo: { backgroundColor: '#F3ECFF' },
   autorOrganizador: { backgroundColor: '#E3F1FB' },
-  textoAutor: { flexShrink: 1, fontFamily: fonts.extrabold, fontSize: 11 },
+  textoAutor: { flexShrink: 1, fontFamily: fonts.extrabold, fontSize: 11, lineHeight: 15 },
   autorFoto: { position: 'absolute', left: 10, top: 10, maxWidth: '75%' },
   sombraAutor: { boxShadow: '0px 4px 10px rgba(60,40,90,0.18)' },
   autorFila: { marginBottom: 5 },

@@ -167,9 +167,9 @@ export function DetalleRuta({
   const etiquetas = (
     <View style={styles.filaEtiquetas}>
       <Autor creadaPor={creadaPor} deOrganizador={deOrganizador} />
-      <EtiquetaDuracion tipo={tipo} />
+      <EtiquetaDuracion tipo={tipo} chica={false} />
       {categorias.map((c) => (
-        <Insignia key={c} texto={c} chica />
+        <Insignia key={c} texto={c} />
       ))}
       {motivo ? (
         <View style={styles.motivo}>
@@ -336,16 +336,16 @@ const styles = StyleSheet.create({
     borderTopWidth: 2,
     borderColor: '#FFFFFF',
     paddingHorizontal: 18,
-    paddingTop: 16,
-    paddingBottom: 18,
-    gap: 10,
+    paddingTop: 22,
+    paddingBottom: 22,
+    gap: 18,
     backgroundColor: '#FDFAFF',
     boxShadow: '0px -10px 30px rgba(100, 70, 150, 0.12)',
   },
   filaHoja: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  filaEtiquetas: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8 },
-  motivo: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingVertical: 3, paddingHorizontal: 9, borderRadius: 999, backgroundColor: '#F3ECFF', borderWidth: 1.5, borderColor: '#FFFFFF' },
-  textoMotivo: { fontFamily: fonts.bold, fontSize: 10.5, color: '#4B2F86' },
+  filaEtiquetas: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 8, rowGap: 10 },
+  motivo: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingVertical: 4, paddingHorizontal: 9, borderRadius: 999, backgroundColor: '#F3ECFF', borderWidth: 1.5, borderColor: '#FFFFFF' },
+  textoMotivo: { fontFamily: fonts.bold, fontSize: 11, lineHeight: 15, color: '#4B2F86' },
   descripcion: { fontFamily: fonts.semibold, fontSize: 12, lineHeight: 17, color: '#7A6874' },
   descripcionWeb: { fontFamily: fonts.semibold, fontSize: 14, lineHeight: 22, color: '#7A6874' },
   datos: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 16, rowGap: 8 },
@@ -367,6 +367,6 @@ const styles = StyleSheet.create({
   chipBus: { backgroundColor: '#E3F1FB' },
   textoLeyenda: { fontFamily: fonts.extrabold, fontSize: 11, color: '#7A6874' },
   textoBus: { color: '#1F4F73' },
-  lateral: { width: 470, borderRadius: 28, padding: 26, gap: 18 },
-  botonesWeb: { gap: 12, marginTop: 4 },
+  lateral: { width: 470, borderRadius: 28, paddingHorizontal: 28, paddingVertical: 30, gap: 24 },
+  botonesWeb: { gap: 14 },
 });
