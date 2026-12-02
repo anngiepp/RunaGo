@@ -85,6 +85,7 @@ export type Plan = {
   paradas: (Evento & { enPlan: true })[];
   tramos: Tramo[];
   minutosTotales: number;
+  rutas: RutaResumen[]; // rutas agregadas completas (sus eventos están en paradas)
 };
 
 export type EventoResumido = {
@@ -132,6 +133,7 @@ export type PaginaRutas = {
 };
 
 export type RutaDetalle = RutaResumen & {
+  enPlan?: boolean; // solo con sesión
   eventos: Evento[];
   tramos: Tramo[];
   minutosTotales: number;

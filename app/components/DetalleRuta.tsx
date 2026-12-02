@@ -42,7 +42,9 @@ type Props = {
   rutaId?: number;
   esGuardada?: boolean;
   guardadas?: number;
+  enPlan?: boolean; // lo que dice la API (las sugeridas se calculan con sus eventos)
   onAgregarPlan: () => Promise<ResultadoAgregar>;
+  onQuitarPlan?: () => Promise<number>;
 };
 
 function mensajeAgregados({ agregados, yaEstaban }: ResultadoAgregar) {
@@ -72,14 +74,15 @@ export function DetalleRuta({
   rutaId,
   esGuardada = false,
   guardadas = 0,
+  enPlan: enPlanApi,
   onAgregarPlan,
+  onQuitarPlan,
 }: Props) {
   const { cerrarSesion } = useAuth();
   const esMovil = useEsMovil();
   const { recargar, estaEnPlan } = useFavoritos();
-  const [agregada, setAgregada] = useState(false);
-  // Recién quitada: no esperamos a que recargue el plan para cambiar el botón
-  const [quitada, setQuitada] = useState(false);
+  // Lo que pasó en esta pantalla manda sobre lo que llegó al abrirla
+  const [enPlanAhora, setEnPlanAhora] = useState<boolean>();
   const [guardada, setGuardada] = useState(esGuardada);
   const [totalGuardadas, setTotalGuardadas] = useState(guardadas);
   const [guardando, setGuardando] = useState(false);
@@ -110,8 +113,7 @@ export function DetalleRuta({
     try {
       const resultado = await onAgregarPlan();
       recargar();
-      setAgregada(true);
-      setQuitada(false);
+      setEnPlanAhora(true);
       setExito(mensajeAgregados(resultado));
     } catch (e) {
       mostrarError(e, 'No pudimos agregar la ruta a tu plan');
@@ -125,14 +127,17 @@ export function DetalleRuta({
     limpiar();
     setAgregando(true);
     try {
-      const enElPlan = eventos.filter((e) => estaEnPlan(e.id) || agregada);
-      await Promise.all(enElPlan.map((e) => cambiarPlan(e.id, false)));
+      let quitados: number;
+      if (onQuitarPlan) {
+        quitados = await onQuitarPlan();
+      } else {
+        const enElPlan = eventos.filter((e) => estaEnPlan(e.id) || enPlanAhora);
+        await Promise.all(enElPlan.map((e) => cambiarPlan(e.id, false)));
+        quitados = enElPlan.length;
+      }
       recargar();
-      setAgregada(false);
-      setQuitada(true);
-      setExito(
-        `Quitamos ${enElPlan.length} ${enElPlan.length === 1 ? 'evento' : 'eventos'} de tu plan`,
-      );
+      setEnPlanAhora(false);
+      setExito(`Quitamos ${quitados} ${quitados === 1 ? 'evento' : 'eventos'} de tu plan`);
     } catch (e) {
       mostrarError(e, 'No pudimos quitar la ruta de tu plan');
     } finally {
@@ -248,7 +253,7 @@ export function DetalleRuta({
   ) : null;
 
   // Cuando todos sus eventos ya están en el plan, el botón cambia para poder deshacerlo
-  const enPlan = agregada || (!quitada && eventos.length > 0 && eventos.every((e) => estaEnPlan(e.id)));
+  const enPlan = enPlanAhora ?? enPlanApi ?? (eventos.length > 0 && eventos.every((e) => estaEnPlan(e.id)));
   const botonAgregar = enPlan ? (
     <Button titulo="Quitar de mi plan" variante="secundario" iconoIzquierda="x" cargando={agregando} onPress={quitarDelPlan} />
   ) : (
