@@ -884,8 +884,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     marginTop: 'auto',
     paddingTop: 14,
-    borderTopWidth: 1.5,
-    borderColor: '#F3E6E3',
   },
   precio: { fontFamily: fonts.bold, fontSize: 13, color: '#3A2E39' },
   seccionCta: {
