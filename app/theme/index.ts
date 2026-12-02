@@ -5,6 +5,7 @@ export { shadows } from './shadows';
 export { degradados } from './degradados';
 export {
   acentos,
+  brilloTitulo,
   capasPorDefecto,
   type CapaWeb,
   brillos,
