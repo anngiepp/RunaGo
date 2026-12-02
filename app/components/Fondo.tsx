@@ -56,7 +56,15 @@ export function Fondo({ tono, burbujas }: Props) {
             {capas.map((c, i) =>
               c.tipo === 'linea' && !c.difuso ? null : (
                 <Fragment key={i}>
-                  <Filter id={`d${i}`} x="-30%" y="-30%" width="160%" height="160%">
+                  {/* El difuminado cubre todo el lienzo: así no se corta en bordes rectos */}
+                  <Filter
+                    id={`d${i}`}
+                    filterUnits="userSpaceOnUse"
+                    x={-400}
+                    y={-400}
+                    width={2240}
+                    height={alto + 800}
+                  >
                     <FeGaussianBlur stdDeviation={c.difuso ?? 0} />
                   </Filter>
                   {c.tipo === 'banda' ? (
