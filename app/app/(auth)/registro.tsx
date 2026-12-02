@@ -416,7 +416,7 @@ export default function RegistroScreen() {
             contentContainerStyle={styles.scrollMovil}
             keyboardShouldPersistTaps="handled"
           >
-            <View>
+            <View style={styles.flex}>
               <View style={styles.cabeceraMovil}>
                 <Pressable
                   onPress={volver}
@@ -431,7 +431,7 @@ export default function RegistroScreen() {
                 <View style={styles.redondoVacio} />
               </View>
               <View style={styles.cuerpoMovil}>
-                <Titulo texto={textos.titulo} acento={textos.acento} color="coral" tamano={27} />
+                <Titulo texto={textos.titulo} acento={textos.acento} color="coral" tamano={30} />
                 <Text style={styles.introMovil}>{textos.intro}</Text>
                 {formulario}
               </View>
@@ -635,7 +635,7 @@ const styles = StyleSheet.create({
     height: 320,
     borderRadius: 160,
   },
-  scrollMovil: { paddingBottom: 24 },
+  scrollMovil: { flexGrow: 1, paddingBottom: 24 },
   cabeceraMovil: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -652,14 +652,15 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
   redondoVacio: { width: 42 },
-  cuerpoMovil: { paddingHorizontal: 20, paddingTop: 16 },
+  // El formulario queda centrado en el espacio libre (si no entra, se hace scroll)
+  cuerpoMovil: { flex: 1, justifyContent: 'center', paddingHorizontal: 20, paddingVertical: 16 },
   introMovil: {
     fontFamily: fonts.semibold,
     fontSize: 12.5,
     lineHeight: 18,
     color: '#7A6874',
     marginTop: 6,
-    marginBottom: 12,
+    marginBottom: 20,
   },
   destello: {
     position: 'absolute',
