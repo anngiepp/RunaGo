@@ -39,8 +39,14 @@ enum EstadoPago {
 model Usuario {
   id             Int      @id @default(autoincrement())
   nombre         String
-  correo         String   @unique
-  contrasenaHash String   @map("contrasena_hash")
+  // Nombre de usuario único para iniciar sesión (sin @, en minúsculas)
+  usuario        String   @unique
+  // Se registra con correo o con celular, así que los dos son opcionales (pero no ambos)
+  correo         String?  @unique
+  telefono       String?  @unique
+  // null si la cuenta se creó con Google y nunca puso contraseña
+  contrasenaHash String?  @map("contrasena_hash")
+  googleId       String?  @unique @map("google_id")
   rol            Rol      @default(EXPLORADOR)
   // false = desactivado por un administrador: no puede iniciar sesión y su token deja de servir
   activo         Boolean  @default(true)
@@ -55,6 +61,20 @@ model Usuario {
   rutas      RutaGuardada[]
 
   @@map("usuarios")
+}
+
+// Código para verificar el celular al registrarse. El SMS es simulado (costo S/ 0):
+// la API devuelve el código en la respuesta, como los pagos de prueba
+model CodigoVerificacion {
+  id         Int      @id @default(autoincrement())
+  telefono   String
+  codigoHash String   @map("codigo_hash")
+  intentos   Int      @default(0)
+  expiraEn   DateTime @map("expira_en")
+  creadoEn   DateTime @default(now()) @map("creado_en")
+
+  @@index([telefono])
+  @@map("codigos_verificacion")
 }
 
 model Categoria {

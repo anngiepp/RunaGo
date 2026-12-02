@@ -17,6 +17,16 @@ const envSchema = z.object({
     .string({ error: 'JWT_SECRET es obligatoria' })
     .min(32, 'JWT_SECRET debe tener al menos 32 caracteres'),
   JWT_EXPIRES_IN: z.string().default('7d'),
+  // Client ID de Google (web y Android, separados por coma). Opcional: sin él no hay acceso con Google
+  GOOGLE_CLIENT_IDS: z
+    .string()
+    .default('')
+    .transform((valor) =>
+      valor
+        .split(',')
+        .map((id) => id.trim())
+        .filter(Boolean),
+    ),
 });
 
 const result = envSchema.safeParse(process.env);

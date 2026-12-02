@@ -13,3 +13,15 @@ export const limiteLoginAdmin = rateLimit({
     error: 'Demasiados intentos fallidos. Espera 15 minutos antes de volver a intentarlo.',
   },
 });
+
+// Códigos por SMS: 5 pedidos por IP cada 15 minutos (aunque el SMS sea simulado)
+export const limiteCodigo = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 5,
+  standardHeaders: 'draft-8',
+  legacyHeaders: false,
+  message: {
+    ok: false,
+    error: 'Pediste muchos códigos. Espera 15 minutos antes de volver a intentarlo.',
+  },
+});

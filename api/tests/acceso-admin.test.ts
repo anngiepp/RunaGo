@@ -115,17 +115,17 @@ describe('POST /auth/login con un administrador', () => {
     prismaMock.usuario.findUnique.mockResolvedValue(cuenta('ADMIN'));
     const res = await request(app)
       .post('/auth/login')
-      .send({ correo: 'persona@runago.pe', contrasena: CLAVE });
+      .send({ identificador: 'persona@runago.pe', contrasena: CLAVE });
 
     expect(res.status).toBe(401);
-    expect(res.body).toEqual({ ok: false, error: 'Correo o contraseña incorrectos' });
+    expect(res.body).toEqual({ ok: false, error: 'Usuario, correo o contraseña incorrectos' });
   });
 
   it('exploradores y organizadores siguen entrando normalmente', async () => {
     prismaMock.usuario.findUnique.mockResolvedValue(cuenta('ORGANIZADOR'));
     const res = await request(app)
       .post('/auth/login')
-      .send({ correo: 'persona@runago.pe', contrasena: CLAVE });
+      .send({ identificador: 'persona@runago.pe', contrasena: CLAVE });
     expect(res.status).toBe(200);
     expect(res.body.usuario.rol).toBe('ORGANIZADOR');
   });
@@ -136,7 +136,13 @@ describe('POST /auth/registro', () => {
     for (const rol of ['ADMIN', 'SUPERADMIN', 'admin']) {
       const res = await request(app)
         .post('/auth/registro')
-        .send({ nombre: 'Intruso', correo: 'intruso@runago.pe', contrasena: CLAVE, rol });
+        .send({
+          nombre: 'Intruso',
+          usuario: 'intruso',
+          correo: 'intruso@runago.pe',
+          contrasena: CLAVE,
+          rol,
+        });
 
       expect(res.status, rol).toBe(400);
       expect(res.body.error).toBe('El rol debe ser EXPLORADOR u ORGANIZADOR');

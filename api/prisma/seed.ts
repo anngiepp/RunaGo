@@ -588,12 +588,27 @@ function fechaLima(dias: number, hora: number) {
   );
 }
 
+// Usuario a partir del correo: "explorador.gratis@runago.test" → "explorador_gratis"
+function usuarioDe(correo: string) {
+  return correo
+    .split('@')[0]
+    .toLowerCase()
+    .replace(/[^a-z0-9]/g, '_')
+    .slice(0, 20);
+}
+
 async function crearAdmin() {
   const contrasenaHash = await bcrypt.hash(admin.contrasena, 10);
   await prisma.usuario.upsert({
     where: { correo: admin.correo },
     update: { contrasenaHash, rol: 'ADMIN' },
-    create: { nombre: 'Administrador', correo: admin.correo, contrasenaHash, rol: 'ADMIN' },
+    create: {
+      nombre: 'Administrador',
+      usuario: usuarioDe(admin.correo),
+      correo: admin.correo,
+      contrasenaHash,
+      rol: 'ADMIN',
+    },
   });
 }
 
@@ -603,7 +618,13 @@ async function crearOrganizador(nombre: string, correo: string) {
 
   const contrasena = ORGANIZADOR_PASSWORD || randomBytes(9).toString('base64url');
   const organizador = await prisma.usuario.create({
-    data: { nombre, correo, contrasenaHash: await bcrypt.hash(contrasena, 10), rol: 'ORGANIZADOR' },
+    data: {
+      nombre,
+      usuario: usuarioDe(correo),
+      correo,
+      contrasenaHash: await bcrypt.hash(contrasena, 10),
+      rol: 'ORGANIZADOR',
+    },
   });
 
   if (ORGANIZADOR_PASSWORD) {
@@ -697,8 +718,20 @@ async function crearUsuariosDemo(organizadoresDelCatalogo: { id: number }[]) {
   for (const demo of usuariosDemo) {
     const usuario = await prisma.usuario.upsert({
       where: { correo: demo.correo },
-      update: { nombre: demo.nombre, rol: demo.rol, contrasenaHash, activo: true },
-      create: { nombre: demo.nombre, correo: demo.correo, rol: demo.rol, contrasenaHash },
+      update: {
+        nombre: demo.nombre,
+        usuario: usuarioDe(demo.correo),
+        rol: demo.rol,
+        contrasenaHash,
+        activo: true,
+      },
+      create: {
+        nombre: demo.nombre,
+        usuario: usuarioDe(demo.correo),
+        correo: demo.correo,
+        rol: demo.rol,
+        contrasenaHash,
+      },
     });
     await dejarPlan(usuario.id, demo.plan);
 
