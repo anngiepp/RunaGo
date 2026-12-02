@@ -42,12 +42,16 @@ function validar(nombre: string, correo: string, contrasena: string): Errores {
   };
 }
 
+// Alto del título y la frase de arriba del lienzo (web)
+const ALTO_TITULO = 130;
+
 export default function RegistroScreen() {
   // Si la pantalla es baja, se achica el carnet (celular) o el lienzo con burbujas y formulario (web)
   const { width } = useVentana();
   const [altoCarnet, setAltoCarnet] = useState(190);
   const carnet = useEscalaEscena(altoCarnet, { extra: 24, minimo: 0.5 });
-  const lienzo = useEscalaEscena(700, { extra: 44, minimo: 0.6 });
+  // En web el título y el lienzo se escalan juntos: crecen en pantallas grandes y se achican en las bajas
+  const lienzo = useEscalaEscena(ALTO_TITULO + 700, { extra: 44, minimo: 0.6, maximo: 1.25 });
   const escalaLienzo = Math.min(lienzo.escala, (width - 24) / 1440);
   const esMovil = useEsMovil();
   const params = useLocalSearchParams<{ rol?: string }>();
@@ -375,6 +379,13 @@ export default function RegistroScreen() {
               <Logo />
             </View>
           </View>
+        </View>
+        <EscenaEscalada
+          escala={escalaLienzo}
+          ancho={1440}
+          alto={ALTO_TITULO + 700}
+          style={styles.lienzoEscalado}
+        >
           <View style={styles.centro}>
             <Titulo
               texto="Crea tu cuenta"
@@ -387,8 +398,6 @@ export default function RegistroScreen() {
               Guarda planes, arma tu ruta y descubre la movida de todo el Perú.
             </Text>
           </View>
-        </View>
-        <EscenaEscalada escala={escalaLienzo} ancho={1440} alto={700} style={styles.lienzoEscalado}>
           <View style={styles.lienzo}>
             <BurbujaFoto
               foto={fotos.mercado}
@@ -594,11 +603,11 @@ const styles = StyleSheet.create({
     zIndex: 2,
   },
   textoPastilla: { fontFamily: fonts.bold, fontSize: 13, color: '#3A2E39' },
-  centro: { alignItems: 'center' },
+  centro: { alignItems: 'center', height: ALTO_TITULO },
   tituloWeb: { letterSpacing: -1.5, textAlign: 'center' },
   introWeb: { fontFamily: fonts.semibold, fontSize: 16, color: '#7A6874', marginTop: 8 },
   lienzo: { width: 1440, height: 700 },
-  lienzoEscalado: { marginTop: 20, alignSelf: 'center' },
+  lienzoEscalado: { alignSelf: 'center' },
   tile: {
     position: 'absolute',
     zIndex: 4,
