@@ -12,6 +12,7 @@ import { Logo } from './Logo';
 
 export type SeccionOrganizador = 'eventos' | 'crear' | 'rutas' | 'membresia';
 
+// La membresía no va en la barra: se entra desde "Mejorar plan" en Mis eventos o desde los avisos de plan
 const items: {
   clave: SeccionOrganizador;
   titulo: string;
@@ -39,13 +40,6 @@ const items: {
     tituloWeb: 'Mis rutas',
     icono: 'route',
     ruta: '/organizador/rutas',
-  },
-  {
-    clave: 'membresia',
-    titulo: 'Membresía',
-    tituloWeb: 'Membresía',
-    icono: 'crown',
-    ruta: '/membresia',
   },
 ];
 
