@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import {
   Alerta,
   AvatarManzana,
@@ -42,7 +42,14 @@ export default function BuscarScreen() {
   const esMovil = useEsMovil();
   const { width } = useVentana();
 
-  const [texto, setTexto] = useState('');
+  // Al tocar un hashtag en el detalle llega ?q=#jazz
+  const { q } = useLocalSearchParams<{ q?: string }>();
+  const [texto, setTexto] = useState(q ?? '');
+  const [qAnterior, setQAnterior] = useState(q);
+  if (q !== qAnterior) {
+    setQAnterior(q);
+    setTexto(q ?? '');
+  }
   const [categoriaId, setCategoriaId] = useState<number>();
   const [distrito, setDistrito] = useState<string>();
   const [filtroFecha, setFiltroFecha] = useState<FiltroFecha>('todas');

@@ -189,6 +189,7 @@ export type DatosEvento = {
   fechaFin: string | null;
   precio: number | null;
   imagenUrl: string | null;
+  etiquetas: string[];
   latitud: number;
   longitud: number;
 };

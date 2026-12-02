@@ -155,6 +155,18 @@ export function FormularioEvento({ inicial, tituloBoton, nuevo = false, onGuarda
         autoCapitalize="none"
         error={errores.imagenUrl}
       />
+      <Input
+        etiqueta="Hashtags (opcional)"
+        sinEtiqueta={!esMovil}
+        icono="tag"
+        colorIcono="#7350B8"
+        compacto
+        value={valores.etiquetas}
+        onChangeText={(valor) => cambiar('etiquetas', valor)}
+        placeholder="#jazz #airelibre #barranco"
+        autoCapitalize="none"
+        error={errores.etiquetas}
+      />
     </View>
   );
 

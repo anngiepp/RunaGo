@@ -332,9 +332,13 @@ export default function DetalleEventoScreen() {
             {evento.etiquetas.length > 0 ? (
               <View style={styles.filaEtiquetas}>
                 {evento.etiquetas.map((etiqueta) => (
-                  <View key={etiqueta} style={styles.tag}>
-                    <Text style={styles.textoTag}>{etiqueta}</Text>
-                  </View>
+                  <Pressable
+                    key={etiqueta}
+                    style={styles.tag}
+                    onPress={() => router.push({ pathname: '/buscar', params: { q: `#${etiqueta}` } })}
+                  >
+                    <Text style={styles.textoTag}>#{etiqueta}</Text>
+                  </Pressable>
                 ))}
               </View>
             ) : null}
@@ -392,9 +396,13 @@ export default function DetalleEventoScreen() {
                   {evento.etiquetas.length > 0 ? (
                     <View style={styles.filaEtiquetas}>
                       {evento.etiquetas.map((etiqueta) => (
-                        <View key={etiqueta} style={styles.tag}>
-                          <Text style={styles.textoTag}>{etiqueta}</Text>
-                        </View>
+                        <Pressable
+                          key={etiqueta}
+                          style={styles.tag}
+                          onPress={() => router.push({ pathname: '/buscar', params: { q: `#${etiqueta}` } })}
+                        >
+                          <Text style={styles.textoTag}>#{etiqueta}</Text>
+                        </Pressable>
                       ))}
                     </View>
                   ) : null}
