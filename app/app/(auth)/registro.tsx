@@ -216,7 +216,7 @@ export default function RegistroScreen() {
             etiquetaNormal
             icono="user"
             colorIcono={CORAL}
-            placeholder="Ej: Mica Rojas"
+            placeholder="Tu nombre"
             value={nombre}
             onChangeText={(v) => cambiar('nombre', v, setNombre)}
             autoComplete="name"
@@ -229,7 +229,7 @@ export default function RegistroScreen() {
             etiquetaNormal
             icono="at"
             colorIcono={CORAL}
-            placeholder="mica_enruta"
+            placeholder="usuario"
             value={usuario}
             onChangeText={(v) => cambiar('usuario', v, setUsuario)}
             autoCapitalize="none"
@@ -264,7 +264,7 @@ export default function RegistroScreen() {
             etiquetaNormal
             icono="mail"
             colorIcono={CORAL}
-            placeholder="tu_nombre@circuito.pe"
+            placeholder="correo@ejemplo.com"
             value={correo}
             onChangeText={(v) => cambiar('correo', v, setCorreo)}
             keyboardType="email-address"

@@ -79,7 +79,7 @@ export default function LoginScreen() {
         etiquetaNormal
         icono="user"
         colorIcono={LILA}
-        placeholder="mica_enruta o tu_nombre@circuito.pe"
+        placeholder="Usuario o correo"
         value={correo}
         onChangeText={(v) => cambiar('correo', v, setCorreo)}
         keyboardType="email-address"

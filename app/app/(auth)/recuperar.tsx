@@ -122,7 +122,7 @@ export default function RecuperarScreen() {
             setCorreo(v);
             setErrorCorreo('');
           }}
-          placeholder="tu_nombre@circuito.pe"
+          placeholder="correo@ejemplo.com"
           placeholderTextColor="#9A8893"
           keyboardType="email-address"
           autoCapitalize="none"
