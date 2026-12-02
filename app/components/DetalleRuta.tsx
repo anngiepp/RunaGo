@@ -6,6 +6,7 @@ import { useAuth } from '@/context/AuthContext';
 import { useFavoritos } from '@/context/FavoritosContext';
 import { ApiError, esLimitePlan } from '@/lib/api';
 import { volver } from '@/lib/navegacion';
+import { cambiarPlan } from '@/services/favoritos';
 import { guardarRuta, quitarRuta } from '@/services/rutas';
 import { fondoCss, fonts, vidrio } from '@/theme';
 import { useEsMovil } from '@/hooks/useEsMovil';
@@ -77,6 +78,8 @@ export function DetalleRuta({
   const esMovil = useEsMovil();
   const { recargar, estaEnPlan } = useFavoritos();
   const [agregada, setAgregada] = useState(false);
+  // Recién quitada: no esperamos a que recargue el plan para cambiar el botón
+  const [quitada, setQuitada] = useState(false);
   const [guardada, setGuardada] = useState(esGuardada);
   const [totalGuardadas, setTotalGuardadas] = useState(guardadas);
   const [guardando, setGuardando] = useState(false);
@@ -108,9 +111,30 @@ export function DetalleRuta({
       const resultado = await onAgregarPlan();
       recargar();
       setAgregada(true);
+      setQuitada(false);
       setExito(mensajeAgregados(resultado));
     } catch (e) {
       mostrarError(e, 'No pudimos agregar la ruta a tu plan');
+    } finally {
+      setAgregando(false);
+    }
+  }
+
+  // Deshace "Agregar a mi plan": saca del plan los eventos de esta ruta
+  async function quitarDelPlan() {
+    limpiar();
+    setAgregando(true);
+    try {
+      const enElPlan = eventos.filter((e) => estaEnPlan(e.id) || agregada);
+      await Promise.all(enElPlan.map((e) => cambiarPlan(e.id, false)));
+      recargar();
+      setAgregada(false);
+      setQuitada(true);
+      setExito(
+        `Quitamos ${enElPlan.length} ${enElPlan.length === 1 ? 'evento' : 'eventos'} de tu plan`,
+      );
+    } catch (e) {
+      mostrarError(e, 'No pudimos quitar la ruta de tu plan');
     } finally {
       setAgregando(false);
     }
@@ -223,10 +247,10 @@ export function DetalleRuta({
     />
   ) : null;
 
-  // Cuando todos sus eventos ya están en el plan, el botón cambia y lleva a Mi plan
-  const enPlan = agregada || (eventos.length > 0 && eventos.every((e) => estaEnPlan(e.id)));
+  // Cuando todos sus eventos ya están en el plan, el botón cambia para poder deshacerlo
+  const enPlan = agregada || (!quitada && eventos.length > 0 && eventos.every((e) => estaEnPlan(e.id)));
   const botonAgregar = enPlan ? (
-    <Button titulo="En tu plan" variante="secundario" iconoIzquierda="check" onPress={() => router.navigate('/plan')} />
+    <Button titulo="Quitar de mi plan" variante="secundario" iconoIzquierda="x" cargando={agregando} onPress={quitarDelPlan} />
   ) : (
     <Button titulo="Agregar a mi plan" iconoIzquierda="plus" cargando={agregando} onPress={agregar} />
   );
