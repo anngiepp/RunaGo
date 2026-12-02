@@ -140,16 +140,20 @@ async function buscarRuta(id: number) {
 }
 
 export async function obtenerRuta(id: number, usuarioId?: number) {
-  const [ruta, guardadas, favoritos] = await Promise.all([
+  const [ruta, guardadas, favoritos, enPlan] = await Promise.all([
     buscarRuta(id),
     idsRutasGuardadas(usuarioId),
     idsFavoritos(usuarioId),
+    usuarioId
+      ? prisma.rutaEnPlan.findUnique({ where: { usuarioId_rutaId: { usuarioId, rutaId: id } } })
+      : null,
   ]);
   const eventos = ruta.eventos.map(({ evento }) => formatearEvento(evento, favoritos));
   const tramos = calcularTramos(eventos);
 
   return {
     ...resumirRuta(ruta, guardadas),
+    ...(usuarioId && { enPlan: Boolean(enPlan) }),
     eventos,
     tramos,
     minutosTotales: tramos.reduce((suma, tramo) => suma + tramo.minutos, 0),
@@ -201,7 +205,14 @@ export async function agregarRutaAlPlan(usuarioId: number, rutaId: number, rol: 
   const yaEstaban = new Set(yaEnPlan.map((favorito) => favorito.eventoId));
   const nuevos = eventoIds.filter((id) => !yaEstaban.has(id));
 
+  const registrar = prisma.rutaEnPlan.upsert({
+    where: { usuarioId_rutaId: { usuarioId, rutaId } },
+    update: {},
+    create: { usuarioId, rutaId },
+  });
+
   if (nuevos.length === 0) {
+    await registrar;
     return { rutaId, agregados: [], yaEstaban: [...yaEstaban] };
   }
   await verificarLimite(usuarioId, rol, nuevos.length);
@@ -215,9 +226,45 @@ export async function agregarRutaAlPlan(usuarioId: number, rutaId: number, rol: 
       }),
     ),
     prisma.ruta.update({ where: { id: rutaId }, data: { vecesAgregada: { increment: 1 } } }),
+    registrar,
   ]);
 
   return { rutaId, agregados: nuevos, yaEstaban: [...yaEstaban] };
+}
+
+// Deshace "Agregar a mi plan": saca del plan los eventos de la ruta, menos los que también
+// son de otra ruta que sigue en el plan (siguen en favoritos)
+export async function quitarRutaDelPlan(usuarioId: number, rutaId: number) {
+  const [deLaRuta, otras] = await Promise.all([
+    prisma.rutaEvento.findMany({ where: { rutaId }, select: { eventoId: true } }),
+    prisma.rutaEvento.findMany({
+      where: { rutaId: { not: rutaId }, ruta: { enPlanes: { some: { usuarioId } } } },
+      select: { eventoId: true },
+    }),
+  ]);
+  const deOtras = new Set(otras.map((r) => r.eventoId));
+  const eventoIds = deLaRuta.map((r) => r.eventoId).filter((id) => !deOtras.has(id));
+
+  const [quitados] = await prisma.$transaction([
+    prisma.favorito.updateMany({
+      where: { usuarioId, eventoId: { in: eventoIds }, enPlan: true },
+      data: { enPlan: false },
+    }),
+    prisma.rutaEnPlan.deleteMany({ where: { usuarioId, rutaId } }),
+  ]);
+  return { rutaId, quitados: quitados.count };
+}
+
+// Rutas que el usuario agregó a su plan y que todavía tienen algún evento en él
+export async function listarRutasEnPlan(usuarioId: number, idsEnPlan: Set<number>) {
+  const enPlan = await prisma.rutaEnPlan.findMany({
+    where: { usuarioId, ruta: { activa: true } },
+    include: { ruta: { include: incluirRuta() } },
+    orderBy: { agregadaEn: 'desc' },
+  });
+  return enPlan
+    .map(({ ruta }) => resumirRuta(ruta))
+    .filter((ruta) => ruta.eventos.some((evento) => idsEnPlan.has(evento.id)));
 }
 
 // ---------- Rutas sugeridas (se calculan al momento, no se guardan) ----------

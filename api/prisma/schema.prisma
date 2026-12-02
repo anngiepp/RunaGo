@@ -60,6 +60,7 @@ model Usuario {
   resenas      Resena[]
   rutas        RutaGuardada[]
   rutasCreadas Ruta[]
+  rutasEnPlan  RutaEnPlan[]
 
   @@map("usuarios")
 }
@@ -230,6 +231,7 @@ model Ruta {
   organizador Usuario?       @relation(fields: [organizadorId], references: [id], onDelete: Cascade)
   eventos     RutaEvento[]
   guardadas   RutaGuardada[]
+  enPlanes    RutaEnPlan[]
 
   @@index([organizadorId])
   @@map("rutas")
@@ -260,4 +262,18 @@ model RutaGuardada {
   @@id([usuarioId, rutaId])
   @@index([rutaId])
   @@map("rutas_guardadas")
+}
+
+// Rutas que el usuario agregó completas a su plan (para separarlas de los eventos sueltos)
+model RutaEnPlan {
+  usuarioId  Int      @map("usuario_id")
+  rutaId     Int      @map("ruta_id")
+  agregadaEn DateTime @default(now()) @map("agregada_en")
+
+  usuario Usuario @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+  ruta    Ruta    @relation(fields: [rutaId], references: [id], onDelete: Cascade)
+
+  @@id([usuarioId, rutaId])
+  @@index([rutaId])
+  @@map("rutas_en_plan")
 }

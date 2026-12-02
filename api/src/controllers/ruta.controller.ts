@@ -42,6 +42,12 @@ export async function postPlan(req: Request, res: Response) {
   res.json({ ok: true, ...resultado });
 }
 
+export async function deletePlan(req: Request, res: Response) {
+  const { id } = rutaIdSchema.parse(req.params);
+  const resultado = await rutaService.quitarRutaDelPlan(req.usuario!.id, id);
+  res.json({ ok: true, ...resultado });
+}
+
 export async function getMisRutas(req: Request, res: Response) {
   const rutas = await rutaService.listarGuardadas(req.usuario!.id);
   res.json({ ok: true, rutas, total: rutas.length });

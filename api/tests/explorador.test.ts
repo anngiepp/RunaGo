@@ -18,6 +18,7 @@ const prismaMock = vi.hoisted(() => ({
   },
   interesUsuario: { findMany: vi.fn() },
   membresia: { findFirst: vi.fn() },
+  rutaEnPlan: { findMany: vi.fn() },
 }));
 
 vi.mock('../src/lib/prisma', () => ({ prisma: prismaMock }));
@@ -83,6 +84,7 @@ beforeEach(() => {
   prismaMock.favorito.findUnique.mockResolvedValue(null);
   prismaMock.favorito.count.mockResolvedValue(0);
   prismaMock.membresia.findFirst.mockResolvedValue(null);
+  prismaMock.rutaEnPlan.findMany.mockResolvedValue([]);
 });
 
 describe('GET /events', () => {

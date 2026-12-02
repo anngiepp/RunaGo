@@ -1,5 +1,6 @@
 import { Request, Response } from 'express';
 import * as favoritoService from '../services/favorito.service';
+import * as rutaService from '../services/ruta.service';
 import { favoritoParamsSchema } from '../validators/eventos.validator';
 
 export async function postFavorito(req: Request, res: Response) {
@@ -32,5 +33,9 @@ export async function putPlan(req: Request, res: Response) {
 
 export async function getPlan(req: Request, res: Response) {
   const plan = await favoritoService.obtenerPlan(req.usuario!.id);
-  res.json({ ok: true, ...plan });
+  const rutas = await rutaService.listarRutasEnPlan(
+    req.usuario!.id,
+    new Set(plan.paradas.map((parada) => parada.id)),
+  );
+  res.json({ ok: true, ...plan, rutas });
 }
