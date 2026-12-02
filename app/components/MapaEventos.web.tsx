@@ -24,6 +24,7 @@ type Props = {
   onElegir?: (id: number | undefined) => void;
   margenTarjeta?: number; // espacio libre abajo para la tarjeta (barra del celular)
   sinControles?: boolean;
+  sinTarjeta?: boolean; // vista previa: solo los pines, el detalle va fuera del mapa
 };
 
 const LIMA: [number, number] = [-77.0428, -12.0464];
@@ -76,7 +77,7 @@ function crearYo() {
   return punto;
 }
 
-export function MapaEventos({ eventos, onVerDetalle, style, elegidoId, onElegir, margenTarjeta = 0, sinControles = false }: Props) {
+export function MapaEventos({ eventos, onVerDetalle, style, elegidoId, onElegir, margenTarjeta = 0, sinControles = false, sinTarjeta = false }: Props) {
   const esMovil = useEsMovil();
   const contenedor = useRef<HTMLDivElement>(null);
   const mapa = useRef<maplibregl.Map | null>(null);
@@ -174,7 +175,7 @@ export function MapaEventos({ eventos, onVerDetalle, style, elegidoId, onElegir,
           <BotonMapa icono="locate" etiqueta="Centrar en mí" onPress={centrar} />
         </View>
       )}
-      {visible ? (
+      {visible && !sinTarjeta ? (
         <View style={[styles.tarjeta, vidrio, esMovil ? [styles.tarjetaMovil, { bottom: margenTarjeta + 12 }] : styles.tarjetaWeb]}>
           {esMovil ? (
             <PortadaEvento imagenUrl={visible.imagenUrl} categoria={visible.categoria.nombre} style={styles.fotoMovil} tamanoIcono={26} />
