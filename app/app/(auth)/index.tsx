@@ -166,7 +166,7 @@ function BienvenidaMovil() {
                   height: 430,
                 }}
               >
-                <EscenaBienvenida alTocarFoto={(categoria) => irAVistazo({ categoria })}>
+                <EscenaBienvenida>
                   <View style={styles.pastillaMovil}>
                     <PastillaPlanes
                       texto={texto}
@@ -219,9 +219,8 @@ function BienvenidaMovil() {
 
 function TarjetaImperdible({ evento, indice }: { evento: Evento; indice: number }) {
   const cat = estiloDeCategoria(evento.categoria.nombre);
-  const verDetalle = () => irAVistazo({ evento: String(evento.id) });
   return (
-    // Sin onPress propio: adentro ya hay botones (corazón y "Ver detalle") y no se anidan
+    // Sin onPress propio: adentro está el corazón y no se anidan botones
     <Elevable
       inclinacion={[-1.5, 1, -1][indice % 3]}
       contenedor={styles.flex}
@@ -304,7 +303,12 @@ function TarjetaImperdible({ evento, indice }: { evento: Evento; indice: number 
             </Text>
             <View style={styles.pieTarjeta}>
               <Text style={styles.precio}>{precioReferencial(evento.precioReferencia)}</Text>
-              <Button titulo="Ver detalle →" tamano="sm" onPress={verDetalle} />
+              <View style={styles.filaMini}>
+                <Icono nombre="pin" tamano={13} color="#D9483F" />
+                <Text style={styles.textoMini} numberOfLines={1}>
+                  {evento.lugar.distrito}
+                </Text>
+              </View>
             </View>
           </View>
         </>
@@ -439,9 +443,6 @@ function BienvenidaWeb() {
             <Text style={styles.enlaceNav} onPress={() => ir(posiciones.imperdibles)}>
               Imperdibles
             </Text>
-            <Text style={styles.enlaceNav} onPress={() => irAVistazo()}>
-              Ver planes
-            </Text>
             <Text style={styles.enlaceNav} onPress={irALogin}>
               Iniciar sesión
             </Text>
@@ -489,14 +490,13 @@ function BienvenidaWeb() {
                     etiqueta={nombreMood[m] ?? m}
                     icono={c.icono}
                     degradado={[c.mosaico[0], c.mosaico[1]]}
-                    onPress={() => irAVistazo({ categoria: m })}
                   />
                 );
               })}
             </View>
           </View>
           <View style={styles.ladoEscena}>
-            <EscenaBienvenida web alTocarFoto={(categoria) => irAVistazo({ categoria })}>
+            <EscenaBienvenida web>
               {primero ? (
                 <View style={[styles.miniEvento, vidrio]}>
                   {primero.imagenUrl ? (

@@ -232,12 +232,9 @@ function Gota({
 // Ilustración de la bienvenida: mapa redondo con pines y fotos de planes alrededor. Es decoración
 export function EscenaBienvenida({
   web = false,
-  alTocarFoto,
   children,
 }: {
   web?: boolean;
-  // Si se pasa, cada foto se puede tocar y avisa su categoría
-  alTocarFoto?: (categoria: string) => void;
   children?: React.ReactNode;
 }) {
   const e = escenas[web ? 'web' : 'movil'];
@@ -349,12 +346,7 @@ export function EscenaBienvenida({
             duracion={4200 + i * 700}
             retraso={i * 500}
           >
-            <Elevable
-              onPress={alTocarFoto ? () => alTocarFoto(f.categoria) : undefined}
-              etiqueta={alTocarFoto ? `Ver planes de ${f.categoria}` : undefined}
-              contenedor={styles.centroFoto}
-              inclinacion={i % 2 ? 4 : -4}
-            >
+            <Elevable contenedor={styles.centroFoto} inclinacion={i % 2 ? 4 : -4}>
               {(progreso) => (
                 <Animated.View
                   style={{
